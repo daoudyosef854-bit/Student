@@ -1,0 +1,187 @@
+// خادم بسيط بدون مكتبات خارجية — جاهز لـ Railway
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+let cache = {};
+
+const PORT = process.env.PORT || 3000;
+const INDEX = path.join(__dirname, 'index.html');
+const ADMIN_KEY = process.env.ADMIN_KEY || '';            // اختياري: يحمي إعدادات الأدمن
+const AI_KEY = process.env.ANTHROPIC_API_KEY || '';       // اختياري: لتوليد أسئلة الكويز تلقائيًا
+const crypto = require('crypto');
+const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
+const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
+const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
+const tries = new Map();   // حماية من تخمين كلمة السر
+const AI_MODEL = process.env.QUIZ_MODEL || 'claude-sonnet-4-6';
+
+/* ---- المتواجدون الآن (في الذاكرة) ---- */
+const TTL = 45000;
+const online = new Map();            // id -> {name, ts}
+const cfg = { presenceOn: true };
+const ann = [];                      // إعلانات شاشة الدخول (في الذاكرة)    // الأدمن يتحكم في ظهورهم
+const live = () => { const t = Date.now(); for (const [k, v] of online) if (t - v.ts > TTL) online.delete(k); return online; };
+
+const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const body = req => new Promise(r => { let s = ''; req.on('data', c => { s += c; if (s.length > 300000) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(s || '{}')); } catch (e) { r({}); } }); });
+const isAdmin = req => who(req) === 'admin1' || (!!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY);
+const view = () => { const m = live(); return { on: cfg.presenceOn, count: m.size, users: cfg.presenceOn ? [...m].slice(0, 40).map(([id, v]) => ({ id, name: v.name })) : [] }; };
+
+async function genQuiz(text, n) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: AI_MODEL, max_tokens: 4000,
+      system: 'أنت مدرّس رياضيات. اكتب أسئلة اختيار من متعدد بالعربية من نص المحاضرة فقط، لكل سؤال 4 اختيارات وإجابة صحيحة واحدة. رجّع JSON فقط بدون أي شرح: {"qs":[{"q":"...","o":["","","",""],"a":0}]} حيث a رقم الإجابة الصحيحة من 0 إلى 3.',
+      messages: [{ role: 'user', content: 'عدد الأسئلة: ' + n + '\n\nنص المحاضرة:\n' + text }],
+    }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'AI error');
+  const raw = (j.content || []).map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
+  const qs = (JSON.parse(raw).qs || [])
+    .filter(x => x && x.q && Array.isArray(x.o) && x.o.length === 4 && x.a >= 0 && x.a <= 3)
+    .map(x => ({ q: String(x.q), o: x.o.map(String), a: +x.a, img: '' }));
+  if (!qs.length) throw new Error('مفيش أسئلة صالحة');
+  return qs;
+}
+
+/* ---- قاعدة البيانات المشتركة ---- */
+const DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
+const FILE = path.join(DIR, 'db.json');
+const COLS = ['admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing'];
+let DB;
+if (fs.existsSync(FILE)) DB = JSON.parse(fs.readFileSync(FILE));
+else DB = { secret: crypto.randomBytes(32).toString('hex'), auth: {}, c: { settings: { site: { title: 'منصة الطلاب', sub: 'رياضيات: حساب، جبر، حساب مثلثات', notice: '', chatOpen: true, links: [], ad: { on: false } } },
+  subjects: { a: { name: 'الحساب', icon: '🔢', ord: 1 }, b: { name: 'الجبر والمعادلات', icon: '🧮', ord: 2 }, c: { name: 'حساب المثلثات', icon: '📐', ord: 3 } } } };
+for (const c of COLS) DB.c[c] = DB.c[c] || {};
+const ver = Object.fromEntries(COLS.map(c => [c, Date.now()]));
+let timer;
+const save = () => { clearTimeout(timer); timer = setTimeout(() => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(DB)); fs.renameSync(FILE + '.tmp', FILE); }, 300); };
+const sign = u => crypto.createHmac('sha256', DB.secret + (u === 'admin1' ? ADMIN_PASSWORD : '')).update(u).digest('hex');
+const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cookie || ''); return m && safeEq(m[2], sign(m[1])) ? m[1] : null; };
+const cookie = (res, u) => res.setHeader('Set-Cookie', 's=' + (u ? u + '.' + sign(u) : '') + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (u ? 2592000 : 0));
+const big = req => new Promise(r => { const a = []; let n = 0; req.on('data', d => { n += d.length; if (n > 8e6) req.destroy(); else a.push(d); }); req.on('end', () => { try { r(JSON.parse(Buffer.concat(a))); } catch (e) { r({}); } }); });
+const hash = (p, salt) => crypto.scryptSync(String(p), salt, 32).toString('hex');
+function write(uid, { c, i, d }) {
+  if (!COLS.includes(c) || !/^[A-Za-z0-9][\w-]{0,80}$/.test(i)) return false;
+  const col = DB.c[c], old = col[i];
+  if (uid !== 'admin1') {
+    const u = DB.c.users[uid];
+    if (!u || u.banned) return false;
+    if (c === 'users') { if (i !== uid || !d) return false; d = { ...d }; for (const k of ['banned','code','phone','createdAt']) d[k] = u[k]; }
+    else if (c === 'typing') { if (i !== uid) return false; }
+    else if (c === 'likes') { if (!i.endsWith('_' + uid) || (d && d.uid !== uid)) return false; }
+    else if (['chat','comments','summaries','results'].includes(c)) {
+      if (c === 'chat' && DB.c.settings.site.chatOpen === false) return false;
+      if (old && old.uid !== uid && !(c === 'results' && i.endsWith('_' + uid))) return false;
+      if (d) { d = { ...d, uid }; if ('name' in d) d.name = u.name; }
+    } else return false;
+  }
+  if (d && c === 'typing') d.ts = Date.now();
+  if (d) col[i] = d; else delete col[i];
+  ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = (req.url || '/').split('?')[0];
+  if (url === '/api/db' && req.method === 'GET') {
+    const uid = who(req), seen = new URLSearchParams(req.url.split('?')[1] || ''), out = {}, adm = uid === 'admin1';
+    for (const c of COLS) {
+      if (+seen.get(c) === ver[c]) continue;
+      let d = DB.c[c];
+      if (!uid && !['settings','announcements'].includes(c)) d = {};
+      else if (!adm && c === 'users') d = d[uid] ? { [uid]: d[uid] } : {};
+      else if (!adm && c === 'codes') d = {};
+      out[c] = { v: ver[c], d };
+    }
+    return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
+  }
+  if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
+  if (url === '/api/logout') { cookie(res); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, {}); }
+  if (url === '/api/auth' && req.method === 'POST') {
+    const b = await body(req), ph = String(b.phone || '').replace(/\D/g, ''), pw = String(b.password || '');
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0] + ph, t = tries.get(ip) || { n: 0, ts: Date.now() };
+    if (Date.now() - t.ts > 600000) { t.n = 0; t.ts = Date.now(); }
+    if (t.n >= 8) return json(res, 429, { code: 'auth/too-many-requests' });
+    let a = DB.auth[ph];
+    if (b.mode === 'up') {
+      if (a || ph === ADMIN_PHONE) return json(res, 409, { code: 'auth/email-already-in-use' });
+      if (ph.length < 8 || pw.length < 6) return json(res, 400, { code: 'auth/invalid-credential' });
+      const salt = crypto.randomBytes(16).toString('hex'), uid = 'u' + crypto.randomBytes(6).toString('hex');
+      a = DB.auth[ph] = { uid, salt, h: hash(pw, salt) };
+      DB.c.users[uid] = { name: String(b.name || 'طالب').slice(0, 40), phone: ph, code: String(crypto.randomInt(1000, 10000)), banned: false, createdAt: { seconds: Math.floor(Date.now() / 1000) } };
+      ver.users++; save();
+    } else if (!a || !safeEq(hash(pw, a.salt), a.h)) { t.n++; tries.set(ip, t); return json(res, 401, { code: 'auth/invalid-credential' }); }
+    else if (b.newPassword) { if (who(req) !== a.uid || String(b.newPassword).length < 6) return json(res, 403, {}); a.h = hash(b.newPassword, a.salt); save(); }
+    cookie(res, a.uid); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { uid: a.uid });
+  }
+  if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+
+  if (url === '/api/admin-login' && req.method === 'POST') {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0], t = tries.get(ip) || { n: 0, ts: Date.now() };
+    if (Date.now() - t.ts > 600000) { t.n = 0; t.ts = Date.now(); }
+    if (t.n >= 8) return json(res, 429, { ok: false, error: 'محاولات كتير، جرّب بعد شوية' });
+    const b = await body(req);
+    if (!ADMIN_PHONE || !ADMIN_PASSWORD) return json(res, 503, { ok: false, error: 'ضيف ADMIN_PHONE و ADMIN_PASSWORD في Variables على Railway' });
+    const ok = safeEq(String(b.phone || '').replace(/\D/g, ''), ADMIN_PHONE) & safeEq(b.password || '', ADMIN_PASSWORD);
+    if (!ok) { t.n++; tries.set(ip, t); return json(res, 401, { ok: false }); }
+    tries.delete(ip); DB.c.admins.admin1 = { ok: true }; DB.c.users.admin1 = { code: '1001', banned: false, ...DB.c.users.admin1, name: ADMIN_NAME, phone: ADMIN_PHONE }; save(); cookie(res, 'admin1'); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { ok: true, name: ADMIN_NAME });
+  }
+  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: 'منصة الطلاب', short_name: 'منصة الطلاب', start_url: '/', scope: '/', display: 'standalone', dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] })); }
+  if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});"); }
+  if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
+  if (url === '/api/ping' && req.method === 'POST') {
+    const b = await body(req);
+    if (b.id) online.set(String(b.id).slice(0, 40), { name: String(b.name || 'طالب').slice(0, 30), ts: Date.now() });
+    return json(res, 200, view());
+  }
+  if (url === '/api/leave' && req.method === 'POST') { const b = await body(req); online.delete(String(b.id || '')); return json(res, 200, { ok: 1 }); }
+  if (url === '/api/online') return json(res, 200, view());
+  if (url === '/api/presence-config' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await body(req); cfg.presenceOn = !!b.on; return json(res, 200, view());
+  }
+  if (url === '/api/announce' && req.method === 'GET') return json(res, 200, { list: ann.slice(-5).reverse() });
+  if (url === '/api/announce' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await body(req); const text = String(b.text || '').slice(0, 600);
+    if (!text) return json(res, 400, { error: 'empty' });
+    ann.push({ ts: +b.ts || Date.now(), title: String(b.title || '').slice(0, 80), text }); if (ann.length > 20) ann.shift();
+    return json(res, 200, { ok: 1 });
+  }
+  if (url === '/api/announce-del' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await body(req); const i = ann.findIndex(x => x.ts === +b.ts); if (i >= 0) ann.splice(i, 1);
+    return json(res, 200, { ok: 1 });
+  }
+  if (url === '/api/quiz-gen' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    if (!AI_KEY) return json(res, 501, { error: 'ضيف ANTHROPIC_API_KEY في Variables على Railway' });
+    const b = await body(req);
+    const text = String(b.text || '').slice(0, 12000), n = Math.min(15, Math.max(1, +b.n || 5));
+    if (text.length < 40) return json(res, 400, { error: 'النص قصير' });
+    try { return json(res, 200, { qs: await genQuiz(text, n) }); } catch (e) { return json(res, 502, { error: 'فشل التوليد: ' + e.message }); }
+  }
+
+  fs.stat(INDEX, (err, st) => {
+    if (err) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('index.html غير موجود'); }
+    if (cache.m !== st.mtimeMs) {
+      const raw = fs.readFileSync(INDEX);
+      cache = { m: st.mtimeMs, raw, gz: zlib.gzipSync(raw, { level: 9 }), br: zlib.brotliCompressSync(raw), tag: '"' + st.mtimeMs + '-' + raw.length + '"' };
+    }
+    const h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'ETag': cache.tag, 'Vary': 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
+    if (req.headers['if-none-match'] === cache.tag) { res.writeHead(304, h); return res.end(); }
+    const ae = String(req.headers['accept-encoding'] || '');
+    let out = cache.raw;
+    if (/\bbr\b/.test(ae)) { h['Content-Encoding'] = 'br'; out = cache.br; }
+    else if (/\bgzip\b/.test(ae)) { h['Content-Encoding'] = 'gzip'; out = cache.gz; }
+    res.writeHead(200, h);
+    res.end(out);
+  });
+});
+
+server.listen(PORT, '0.0.0.0', () => { console.log('Server running on port ' + PORT); console.log(ADMIN_PHONE && ADMIN_PASSWORD ? 'Admin login: configured (ADMIN_PHONE=' + ADMIN_PHONE.slice(0, 3) + '*******)' : 'WARNING: set ADMIN_PHONE and ADMIN_PASSWORD in Railway Variables to enable admin login'); });
