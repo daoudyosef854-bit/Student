@@ -53,6 +53,9 @@ async function genQuiz(text, n) {
 /* ---- قاعدة البيانات المشتركة ---- */
 const DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const FILE = path.join(DIR, 'db.json');
+const UP = path.join(DIR, 'uploads');
+const MAXUP = (+process.env.MAX_UPLOAD_MB || 2048) * 1048576;
+const MIME = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
 const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing','msgs'];
 let DB;
 if (fs.existsSync(FILE)) DB = JSON.parse(fs.readFileSync(FILE));
@@ -163,7 +166,7 @@ const server = http.createServer(async (req, res) => {
       else if (!adm && c === 'codes') d = {};
       else if (!adm && c === 'msgs') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'answers') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
-      else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { iid: v.iid, uid: v.uid, pct: v.pct }]));
+      else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.uid === uid ? { iid: v.iid, uid: v.uid, pct: v.pct, sec: v.sec, dur: v.dur } : { iid: v.iid, uid: v.uid, pct: v.pct }]));
       out[c] = { v: ver[c], d };
     }
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
@@ -190,6 +193,38 @@ const server = http.createServer(async (req, res) => {
     } else if (!a || !safeEq(hash(pw, a.salt), a.h)) { t.n++; tries.set(ip, t); return json(res, 401, { code: 'auth/invalid-credential' }); }
     else if (b.newPassword) { if (who(req) !== a.uid || String(b.newPassword).length < 6) return json(res, 403, {}); a.h = hash(b.newPassword, a.salt); save(); }
     cookie(res, a.uid); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { uid: a.uid });
+  }
+  if (url === '/api/upload' && req.method === 'PUT') {
+    if (!isAdmin(req)) { req.resume(); return json(res, 401, { error: 'للأدمن فقط' }); }
+    const q = new URLSearchParams(req.url.split('?')[1] || '');
+    const nm = String(q.get('name') || 'file').replace(/[^\w.\-]/g, '_').slice(-80) || 'file';
+    const fn = Date.now() + '-' + crypto.randomBytes(3).toString('hex') + '-' + nm;
+    fs.mkdirSync(UP, { recursive: true });
+    const ws = fs.createWriteStream(path.join(UP, fn)); let n = 0, bad = false;
+    req.on('data', d => { n += d.length; if (n > MAXUP && !bad) { bad = true; ws.destroy(); fs.unlink(path.join(UP, fn), () => {}); json(res, 413, { error: 'الملف كبير' }); req.destroy(); } });
+    req.pipe(ws);
+    ws.on('finish', () => { if (!bad) json(res, 200, { url: '/files/' + fn }); });
+    ws.on('error', () => { if (!bad) json(res, 500, { error: 'تعذّر حفظ الملف' }); });
+    return;
+  }
+  if (url.startsWith('/files/') && (req.method === 'GET' || req.method === 'HEAD')) {
+    if (!who(req)) { res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('سجّل الدخول الأول'); }
+    const fn = path.basename(decodeURIComponent(url.slice(7))), fp = path.join(UP, fn);
+    fs.stat(fp, (err, st) => {
+      if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('الملف غير موجود'); }
+      const h = { 'Content-Type': MIME[path.extname(fn).toLowerCase()] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' };
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      let a = 0, b = st.size - 1, code = 200;
+      if (m && (m[1] || m[2])) {
+        if (m[1] === '') a = Math.max(0, st.size - +m[2]); else { a = +m[1]; if (m[2]) b = Math.min(b, +m[2]); }
+        if (a > b || a >= st.size) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); return res.end(); }
+        code = 206; h['Content-Range'] = 'bytes ' + a + '-' + b + '/' + st.size;
+      }
+      h['Content-Length'] = b - a + 1; res.writeHead(code, h);
+      if (req.method === 'HEAD') return res.end();
+      const rs = fs.createReadStream(fp, { start: a, end: b }); rs.on('error', () => res.destroy()); rs.pipe(res); res.on('close', () => rs.destroy());
+    });
+    return;
   }
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
@@ -257,4 +292,5 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+server.requestTimeout = 0; server.headersTimeout = 60000; server.keepAliveTimeout = 65000;
 server.listen(PORT, '0.0.0.0', () => { console.log('Server running on port ' + PORT); console.log(ADMIN_PHONE && ADMIN_PASSWORD ? 'Admin login: configured (ADMIN_PHONE=' + ADMIN_PHONE.slice(0, 3) + '*******)' : 'WARNING: set ADMIN_PHONE and ADMIN_PASSWORD in Railway Variables to enable admin login'); });
