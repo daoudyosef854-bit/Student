@@ -2,6 +2,7 @@
   "name": "students-platform",
   "version": "5.0.0",
   "private": true,
+  "dependencies": {"web-push": "^3.6.7"},
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" }
 }

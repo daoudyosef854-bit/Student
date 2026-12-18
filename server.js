@@ -52,11 +52,15 @@ async function genQuiz(text, n) {
 /* ---- قاعدة البيانات المشتركة ---- */
 const DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const FILE = path.join(DIR, 'db.json');
-const COLS = ['admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing'];
+const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing'];
 let DB;
 if (fs.existsSync(FILE)) DB = JSON.parse(fs.readFileSync(FILE));
 else DB = { secret: crypto.randomBytes(32).toString('hex'), auth: {}, c: { settings: { site: { title: 'منصة الطلاب', sub: 'رياضيات: حساب، جبر، حساب مثلثات', notice: '', chatOpen: true, links: [], ad: { on: false } } },
   subjects: { a: { name: 'الحساب', icon: '🔢', ord: 1 }, b: { name: 'الجبر والمعادلات', icon: '🧮', ord: 2 }, c: { name: 'حساب المثلثات', icon: '📐', ord: 3 } } } };
+let wp = null; try { wp = require('web-push'); } catch (e) {}
+DB.push = DB.push || {};
+if (wp) { DB.vapid = DB.vapid || wp.generateVAPIDKeys(); wp.setVapidDetails('mailto:admin@students.app', DB.vapid.publicKey, DB.vapid.privateKey); }
+function notify(title, body) { if (!wp) return; const p = JSON.stringify({ title, body, url: '/' }); for (const [k, sub] of Object.entries(DB.push)) wp.sendNotification(sub.s, p).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) { delete DB.push[k]; save(); } }); }
 for (const c of COLS) DB.c[c] = DB.c[c] || {};
 const ver = Object.fromEntries(COLS.map(c => [c, Date.now()]));
 let timer;
@@ -79,9 +83,16 @@ function write(uid, { c, i, d }) {
       if (c === 'chat' && DB.c.settings.site.chatOpen === false) return false;
       if (old && old.uid !== uid && !(c === 'results' && i.endsWith('_' + uid))) return false;
       if (d) { d = { ...d, uid }; if ('name' in d) d.name = u.name; }
+    } else if (c === 'answers') {
+      if (!i.endsWith('_' + uid) || !d) return false;
+      d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: /^data:image\//.test(d.img || '') ? d.img : '', ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
+    } else if (c === 'views') {
+      if (!i.endsWith('_' + uid) || !d) return false;
+      d = { iid: String(d.iid || ''), uid, name: u.name, pct: Math.min(100, +d.pct || 0), sec: Math.max(0, +d.sec || 0), dur: Math.max(0, +d.dur || 0), ts: Date.now() };
     } else return false;
   }
   if (d && c === 'typing') d.ts = Date.now();
+  if (uid === 'admin1' && d && !old) { const t = d.title || d.name || String(d.text || '').slice(0, 60); const N = { items: 'محاضرة جديدة', announcements: 'إعلان جديد', quizzes: 'اختبار جديد', subjects: 'مادة جديدة', summaries: 'ملخص جديد' }[c]; if (N) setImmediate(() => notify(N, t || 'افتح المنصة')); }
   if (d) col[i] = d; else delete col[i];
   ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
 }
@@ -96,11 +107,15 @@ const server = http.createServer(async (req, res) => {
       if (!uid && !['settings','announcements'].includes(c)) d = {};
       else if (!adm && c === 'users') d = d[uid] ? { [uid]: d[uid] } : {};
       else if (!adm && c === 'codes') d = {};
+      else if (!adm && c === 'answers') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
+      else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { iid: v.iid, uid: v.uid, pct: v.pct }]));
       out[c] = { v: ver[c], d };
     }
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
   }
   if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
+  if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
+  if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (!uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
   if (url === '/api/logout') { cookie(res); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, {}); }
   if (url === '/api/auth' && req.method === 'POST') {
     const b = await body(req), ph = String(b.phone || '').replace(/\D/g, ''), pw = String(b.password || '');
@@ -132,7 +147,7 @@ const server = http.createServer(async (req, res) => {
     tries.delete(ip); DB.c.admins.admin1 = { ok: true }; DB.c.users.admin1 = { code: '1001', banned: false, ...DB.c.users.admin1, name: ADMIN_NAME, phone: ADMIN_PHONE }; save(); cookie(res, 'admin1'); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { ok: true, name: ADMIN_NAME });
   }
   if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: 'منصة الطلاب', short_name: 'منصة الطلاب', start_url: '/', scope: '/', display: 'standalone', dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] })); }
-  if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});"); }
+  if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(_){}e.waitUntil(self.registration.showNotification(d.title||'منصة الطلاب',{body:d.body||'',icon:'/icon.svg',badge:'/icon.svg',data:d.url||'/'}))});self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(l=>l[0]?l[0].focus():clients.openWindow('/')))});"); }
   if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
   if (url === '/api/ping' && req.method === 'POST') {
     const b = await body(req);
