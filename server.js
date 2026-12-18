@@ -52,7 +52,7 @@ async function genQuiz(text, n) {
 /* ---- قاعدة البيانات المشتركة ---- */
 const DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data');
 const FILE = path.join(DIR, 'db.json');
-const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing'];
+const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing','msgs'];
 let DB;
 if (fs.existsSync(FILE)) DB = JSON.parse(fs.readFileSync(FILE));
 else DB = { secret: crypto.randomBytes(32).toString('hex'), auth: {}, c: { settings: { site: { title: 'منصة الطلاب', sub: 'رياضيات: حساب، جبر، حساب مثلثات', notice: '', chatOpen: true, links: [], ad: { on: false } } },
@@ -81,10 +81,11 @@ function write(uid, { c, i, d }) {
     else if (c === 'likes') { if (!i.endsWith('_' + uid) || (d && d.uid !== uid)) return false; }
     else if (['chat','comments','summaries','results'].includes(c)) {
       if (c === 'chat' && DB.c.settings.site.chatOpen === false) return false;
+      if (c === 'results' && old) return false;   // محاولة واحدة فقط
       if (old && old.uid !== uid && !(c === 'results' && i.endsWith('_' + uid))) return false;
       if (d) { d = { ...d, uid }; if ('name' in d) d.name = u.name; }
     } else if (c === 'answers') {
-      if (!i.endsWith('_' + uid) || !d) return false;
+      if (!i.endsWith('_' + uid) || !d || old) return false;   // الإجابة تتسلّم مرة واحدة
       d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: /^data:image\//.test(d.img || '') ? d.img : '', ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
     } else if (c === 'views') {
       if (!i.endsWith('_' + uid) || !d) return false;
@@ -92,7 +93,9 @@ function write(uid, { c, i, d }) {
     } else return false;
   }
   if (d && c === 'typing') d.ts = Date.now();
-  if (uid === 'admin1' && d && !old) { const t = d.title || d.name || String(d.text || '').slice(0, 60); const N = { items: 'محاضرة جديدة', announcements: 'إعلان جديد', quizzes: 'اختبار جديد', subjects: 'مادة جديدة', summaries: 'ملخص جديد' }[c]; if (N) setImmediate(() => notify(N, t || 'افتح المنصة')); }
+  if (d && c === 'msgs') d.ts = Date.now();
+  if (uid === 'admin1' && d && !old) { const t = d.title || d.name || String(d.text || '').slice(0, 60); const N = { items: '🎬 محاضرة جديدة اتضافت', announcements: '📢 إعلان جديد', quizzes: '📝 كويز جديد جاهز', subjects: '📚 مادة جديدة', summaries: '📄 ملخص جديد' }[c]; if (N) setImmediate(() => notify(N, (t ? t + ' — ' : '') + 'افتح المنصة وابدأ دلوقتي 💪')); }
+  if (uid === 'admin1' && c === 'settings' && d && d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) setImmediate(() => notify('📢 ' + (d.ad.title || 'إعلان جديد'), String(d.ad.text).slice(0, 140)));
   if (d) col[i] = d; else delete col[i];
   ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
 }
@@ -107,6 +110,7 @@ const server = http.createServer(async (req, res) => {
       if (!uid && !['settings','announcements'].includes(c)) d = {};
       else if (!adm && c === 'users') d = d[uid] ? { [uid]: d[uid] } : {};
       else if (!adm && c === 'codes') d = {};
+      else if (!adm && c === 'msgs') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'answers') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { iid: v.iid, uid: v.uid, pct: v.pct }]));
       out[c] = { v: ver[c], d };
