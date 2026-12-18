@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b2a78">
+<meta name="theme-color" content="#1b2a78"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="المنسق يوسف محمد"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>منصة الطلاب</title><meta name="description" content="منصة الطلاب: محاضرات فيديو، ملفات، كويزات، ودردشة في مكان واحد"><meta property="og:title" content="منصة الطلاب"><meta property="og:description" content="مقرراتك ومحاضراتك وملفاتك في مكان واحد"><meta property="og:type" content="website">
 <meta name="claude:search" content="معاينة منصة تعليمية لطلاب الرياضيات: شريط لكل محاضرة بفيديو كبير ولايك وتعليقات وكويز وملفات، أنيميشن رياضيات متحرك، عدّاء على شبكة، مهام مذاكرة، شات، إعلانات ولوحة تحكم. بيانات تجريبية.">
 <link rel="preconnect" href="https://www.youtube-nocookie.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Readex+Pro:wght@500;700&display=swap" rel="stylesheet">
@@ -674,6 +674,8 @@ a.fc:hover{box-shadow:0 18px 36px -10px #000a,0 0 0 1px #ffffff44}
 <script type="module">
 
 /* ===== معاينة: Firebase متبدّل ببيانات تجريبية في المتصفح ===== */
+function moDeb(f){let q=0;return()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;f()})}}
+const isOpen=k=>{try{return FOPEN.has(k)}catch(e){return false}};
 const pnow=()=>Math.floor(Date.now()/1000),pcl=x=>JSON.parse(JSON.stringify(x));
 let PV;try{PV=JSON.parse(localStorage.getItem('pv12'))}catch(e){}
 if(!PV){const t={seconds:pnow()},T=n=>Date.now()-n*60000;PV={sess:null,
@@ -763,18 +765,19 @@ onAuthStateChanged(auth,async u=>{subs.forEach(f=>f());subs=[];me=u;adm=false;st
  on(query(collection(db,'chat'),orderBy('ts','desc'),limit(150)),s=>CH=L(s).reverse());
  on(query(collection(db,'summaries'),orderBy('ts','desc'),limit(40)),s=>SM=L(s));
  on(collection(db,'schedule'),s=>SCH=L(s));
- on(collection(db,'announcements'),s=>{ANN=L(s);showAd()});on(collection(db,'quizzes'),s=>QZ=L(s));on(collection(db,'likes'),s=>LK=L(s));on(collection(db,'views'),s=>{VW=L(s);paintSeen()});on(collection(db,'answers'),s=>{ANS=L(s);const a=$('#ansl');if(a)a.innerHTML=ansHTML()});on(collection(db,'comments'),s=>CM=L(s));on(collection(db,'msgs'),s=>{MSG=L(s);msgTick()});
+ on(collection(db,'announcements'),s=>{ANN=L(s);showAd()});on(collection(db,'quizzes'),s=>QZ=L(s));on(collection(db,'likes'),s=>LK=L(s));on(collection(db,'views'),s=>{VW=L(s);paintSeen()});on(collection(db,'answers'),s=>{ANS=L(s);const a=$('#ansl');if(a&&isOpen('إجابات المقالي'))a.innerHTML=ansHTML()});on(collection(db,'comments'),s=>CM=L(s));on(collection(db,'msgs'),s=>{MSG=L(s);msgTick()});
  on(collection(db,'results'),s=>{RS=L(s);const e=$('#mst');if(e)e.innerHTML=statsInner()});on(collection(db,'typing'),s=>{TY=L(s);typUI()});if(adm)on(collection(db,'users'),s=>(USR=L(s).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)),paintSeen()));
  render();setTimeout(pingOnl,1200);0});
 
 /* ---- routing ---- */
 const MENU=[['','🏠','الرئيسية'],['chat','💬','محادثة الطلاب'],['sum','📝','الملخصات'],['sched','🗓️','الجدول'],['me','👤','حسابي']];
-function render(a=true){anim=a;const h=location.hash;$('#outB').hidden=!me;$('#admB').hidden=!(adm&&!stu);$('#stuB').hidden=!adm;$('#stuB').textContent=stu?'العودة للأدمن':'عرض كطالب';
+function render(a=true){anim=a;document.body.classList.remove('adm');const h=location.hash;$('#outB').hidden=!me;$('#admB').hidden=!(adm&&!stu);$('#stuB').hidden=!adm;$('#stuB').textContent=stu?'العودة للأدمن':'عرض كطالب';
  $('#menu').innerHTML=me?MENU.map(m=>`<a class="lk ${m[0]?h==='#/'+m[0]:(h===''||h==='#/'||h.startsWith('#/s/'))?'on':''}" href="#/${m[0]}"><i>${m[1]}</i><span>${m[2]}</span></a>`).join(''):'';
  if(!me)return authView();if(!$('#main'))$('#app').innerHTML='<div class="lay"><aside class="side" id="side"></aside><div id="main"></div></div>';
  if(h==='#/admin'&&adm&&!stu)adminView();else{if(h==='#/chat')chatView();else if(h==='#/sum')sumView();else if(h==='#/sched')schedView();else if(h==='#/me')meView();else if(h.startsWith('#/s/'))subjView(h.slice(4));else if(h==='#/seen')seenView();else if(h.startsWith('#/q/'))quizView(h.slice(4));else homeView();sideSubjects();document.querySelectorAll('[data-to]').forEach(e=>anim?cnt(e,+e.dataset.to):(e.textContent=e.dataset.to))}}
+let _al=0;function adminLazy(){if(_al)return;_al=setTimeout(()=>{_al=0;if(cur==='admin')adminLists()},1500)}
 let _rf=0;function refresh(){if(_rf)return;_rf=requestAnimationFrame(()=>{_rf=0;refreshNow()})}
-function refreshNow(){if(cur==='auth')return;if(document.querySelector('.vp.pl'))return;if(cur==='admin'){adminLists();return}if(cur==='chat'){chatMsgs();return}if(cur==='me'||cur==='quiz')return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.keep)return;if([...document.querySelectorAll('video')].some(v=>!v.paused))return;render(false)}
+function refreshNow(){if(cur==='auth')return;if(document.querySelector('.vp.pl'))return;if(cur==='admin'){adminLazy();return}if(cur==='chat'){chatMsgs();return}if(cur==='me'||cur==='quiz')return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.keep)return;if([...document.querySelectorAll('video')].some(v=>!v.paused))return;render(false)}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ---- views ---- */
@@ -783,7 +786,7 @@ const mkLeft=()=>{window._mk0=window._mk0||Date.now();return 60000-(Date.now()-w
 function startMk(){clearTimeout(window._mkT);window._mkT=setTimeout(()=>{const e=$('#mkw');if(e){e.classList.add('gone');setTimeout(()=>e.remove(),700)}},Math.max(0,mkLeft()))}
 const FLG=[['monkey','🐒','القرد على الأرجوحة (دقيقة)',true],['bgfx','✨','أشكال الخلفية المتحركة',true],['calm','🧘','وضع الهدوء (إيقاف الحركات)',false],['nosignup','🔒','قفل إنشاء حسابات جديدة',false],['nologin','⛔','قفل دخول الطلاب (صيانة)',false]];
 const flagOn=k=>{const f=FLG.find(x=>x[0]===k);return SET[k]===undefined?f[3]:!!SET[k]};
-const flagBoxA=()=>`<div class="box"><h3>⚡ تحكم سريع</h3><div class="flags">${FLG.map(f=>`<button class="flag ${flagOn(f[0])?'on':''}" data-a="flag" data-id="${f[0]}"><i>${f[1]}</i><span>${f[2]}</span><em>${flagOn(f[0])?'شغّال':'مقفول'}</em></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn bad" data-a="mnton">🛠️ ابدأ وضع الصيانة</button><button class="btn" data-a="mntoff">✅ انتهت الصيانة (افتح الدخول)</button><button class="btn ghost" data-a="clearchat">🧹 امسح الدردشة</button></div><label>رسالة الصيانة اللي بتظهر للطلاب</label><textarea id="mmsg" rows="3" maxlength="400" placeholder="سيبها فاضية لاستخدام الرسالة المطمئنة الافتراضية">${esc(SET.mmsg||"")}</textarea><div class="row"><button class="btn" data-a="savemm">احفظ الرسالة</button></div></div>`;
+const flagBoxA=()=>`<div class="box"><h3>⚡ تحكم سريع</h3><div class="flags">${FLG.map(f=>`<button class="flag ${flagOn(f[0])?'on':''}" data-a="flag" data-id="${f[0]}"><i>${f[1]}</i><span>${f[2]}</span><em>${flagOn(f[0])?'شغّال':'مقفول'}</em></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn bad" data-a="mnton">🛠️ ابدأ وضع الصيانة</button><button class="btn" data-a="mntoff">✅ انتهت الصيانة (افتح الدخول)</button><button class="btn ghost" data-a="clearchat">🧹 امسح الدردشة</button><button class="btn ghost" data-a="pushtest">🔔 إشعار تجريبي</button></div><label>رسالة الصيانة اللي بتظهر للطلاب</label><textarea id="mmsg" rows="3" maxlength="400" placeholder="سيبها فاضية لاستخدام الرسالة المطمئنة الافتراضية">${esc(SET.mmsg||"")}</textarea><div class="row"><button class="btn" data-a="savemm">احفظ الرسالة</button></div></div>`;
 function applyFlags(){document.documentElement.classList.toggle('calm',flagOn('calm'));const b=$('#bgs');if(b)b.hidden=!flagOn('bgfx')}
 let AUTHANN=[];
 const authAnn=()=>`<div id="aan" class="aan">${AUTHANN.slice(0,3).map(a=>`<div class="ann"><b>📢 ${esc(a.title||'إعلان')}</b> ${esc(a.text)}</div>`).join('')}</div>`;
@@ -798,9 +801,9 @@ function authView(){cur='auth';const lock=flagOn('nosignup'),up=mode==='up'&&!lo
 const BSH=['π','∑','∫','√','★','◆','●','✦','+','×'],BCL=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8','#ff8a3d'];
 document.addEventListener('click',e=>{if(document.documentElement.classList.contains('calm')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const t=e.target.closest('#menu .lk,.sc,.fc,.si,.sv,.ic');if(!t)return;const ic=t.querySelector('i,.ic,.sv')||t,r=ic.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
  for(let i=0;i<10;i++){const p=document.createElement('span');p.className='bst';p.textContent=BSH[i%BSH.length];p.style.cssText=`left:${x}px;top:${y}px;color:${BCL[i%5]};font-size:${14+(Math.random()*16|0)}px`;document.body.appendChild(p);const a=Math.random()*6.283,d=50+Math.random()*80;p.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) rotate(${Math.random()*540-270}deg) scale(1.1)`,opacity:0}],{duration:650+Math.random()*450,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}},true);
-let ADMTAB='over';const ATABS=[['over','📊','نظرة عامة'],['cont','📚','المحتوى'],['ann','📣','الإعلانات والموقع'],['acc','👥','الحسابات']];
+let ADMTAB='over',UPG=25;const ATABS=[['over','📊','نظرة عامة'],['cont','📚','المحتوى'],['ann','📣','الإعلانات والموقع'],['acc','👥','الحسابات']];
 const atabOf=t=>/تقرير|النشطون|الحصة|الدردشة|تحكم/.test(t)?'over':/الإعلانات|الموقع/.test(t)?'ann':/الحسابات/.test(t)?'acc':'cont';
-function adminTabs(){const a=$('#ast');if(!a)return;a.insertAdjacentHTML('afterend',`<div class="atabs">${ATABS.map(t=>`<button class="atab ${ADMTAB===t[0]?'on':''}" data-a="atab" data-id="${t[0]}"><i>${t[1]}</i> ${t[2]}</button>`).join('')}</div>`);document.querySelectorAll('#main main>.box').forEach(b=>{const h=b.querySelector('h3');b.hidden=atabOf(h?h.textContent:'')!==ADMTAB})}
+function adminTabs(){const a=$('#ast');if(!a)return;a.insertAdjacentHTML('afterend',`<div class="atabs">${ATABS.map(t=>`<button class="atab ${ADMTAB===t[0]?'on':''}" data-a="atab" data-id="${t[0]}"><i>${t[1]}</i> ${t[2]}</button>`).join('')}</div>`);document.querySelectorAll('#main main>.box').forEach(b=>{const h=b.querySelector('h3');if(atabOf(h?h.textContent:'')!==ADMTAB)b.remove()})}
 function adminSide(){$('#side').innerHTML='<h4>لوحة التحكم</h4>'+ATABS.map(t=>`<button class="si ${ADMTAB===t[0]?'on':''}" data-a="atab" data-id="${t[0]}"><span class="sv" style="--c1:#0b3c49;--c2:#1f7a8c">${t[1]}</span><span class="sn">${t[2]}</span></button>`).join('')}
 function heroHTML(){const fn=(MY.name||'').trim().split(/\s+/)[0]||'بك',v=ITM.filter(x=>x.kind==='video').length,f=ITM.filter(x=>x.kind==='pdf').length;
  return`<section class="hero" ${https(SET.hero)?`style="background-image:linear-gradient(#0008,#000a),url('${esc(SET.hero)}')"`:''}><svg viewBox="0 0 800 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="lane" d="M-20 120C60 20 140 220 220 120S380 20 460 120 620 220 700 120 820 40 840 90"/><path class="lane" style="animation-duration:9s" d="M-20 150C60 50 140 250 220 150S380 50 460 150 620 250 700 150 820 70 840 120"/><path class="lane" style="animation-duration:12s" d="M-20 90C60 -10 140 190 220 90S380 -10 460 90 620 190 700 90 820 10 840 60"/></svg>
@@ -819,8 +822,8 @@ function subjView(id){cur='subj';const s=SUB.find(x=>x.id===id);if(!s)return hom
  sec('link','روابط',(x,i)=>https(x.url)?`<div class="pr ${a}" style="--i:${i}"><span class="pi l">رابط</span><div><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">افتح</a></div>`:'')+(it.length?'':'<p class="empty">المادة دي لسه فاضية.</p>')+'</main>'}
 
 /* ---- admin ---- */
-function adminView(){cur='admin';const l=LIVE||{};
- $('#main').innerHTML=`<main><h2>لوحة التحكم</h2><div class="box"><h3>✍️ إجابات المقالي للتصحيح</h3><div id="ansl">${ansHTML()}</div></div><div class="box"><h3>👁 الرؤية — مين شاف كل محاضرة</h3><div id="seenl">${adminSeen()}</div></div><div class="box"><h3>➕ أضف مادة جديدة</h3><div class="addm"><span id="npv">${mico('')}</span><input id="nsn" placeholder="اسم المادة" maxlength="40"><select id="nsh" aria-label="شكل الأيقونة"><option value="">الشكل تلقائي من الاسم</option>${[['مثلث','مثلث'],['هندس','أشكال هندسية'],['جبر','معادلة'],['تكامل','منحنى'],['إحصاء','أعمدة'],['مصفوف','مصفوفة'],['حساب','عمليات حسابية'],['ذرة','ذرة']].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select><label>اللون <input id="nsc" type="color" value="#4f5bd5"></label><button class="btn" id="nsb">إضافة المادة</button></div></div><div class="astat" id="ast"></div><div class="box"><h3>📄 تقرير درجات الكويزات</h3><div class="row"><select id="rq"><option value="">كل الكويزات</option>${QZ.map(q=>`<option value="${esc(q.id)}">${esc((ITM.find(i=>i.id===q.id)||{}).title||q.title||"كويز")}</option>`).join("")}</select><button class="btn" id="pdfb" data-a="pdfx">⬇️ تصدير PDF</button></div></div>
+function adminView(){cur='admin';document.body.classList.add('adm');const l=LIVE||{};
+ $('#main').innerHTML=`<main><h2>لوحة التحكم</h2><div class="box"><h3>✍️ إجابات المقالي للتصحيح</h3><div id="ansl">${isOpen('إجابات المقالي')?ansHTML():'<p class="empty">اضغط على العنوان لعرض الإجابات</p>'}</div></div><div class="box"><h3>👁 الرؤية — مين شاف كل محاضرة</h3><div id="seenl">${isOpen('الرؤية')?adminSeen():'<p class="empty">اضغط على العنوان لعرض مين شاف كل محاضرة</p>'}</div></div><div class="box"><h3>➕ أضف مادة جديدة</h3><div class="addm"><span id="npv">${mico('')}</span><input id="nsn" placeholder="اسم المادة" maxlength="40"><select id="nsh" aria-label="شكل الأيقونة"><option value="">الشكل تلقائي من الاسم</option>${[['مثلث','مثلث'],['هندس','أشكال هندسية'],['جبر','معادلة'],['تكامل','منحنى'],['إحصاء','أعمدة'],['مصفوف','مصفوفة'],['حساب','عمليات حسابية'],['ذرة','ذرة']].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select><label>اللون <input id="nsc" type="color" value="#4f5bd5"></label><button class="btn" id="nsb">إضافة المادة</button></div></div><div class="astat" id="ast"></div><div class="box"><h3>📄 تقرير درجات الكويزات</h3><div class="row"><select id="rq"><option value="">كل الكويزات</option>${QZ.map(q=>`<option value="${esc(q.id)}">${esc((ITM.find(i=>i.id===q.id)||{}).title||q.title||"كويز")}</option>`).join("")}</select><button class="btn" id="pdfb" data-a="pdfx">⬇️ تصدير PDF</button></div></div>
  <div class="box"><h3>الحصة المباشرة</h3><div class="row"><input id="lt" placeholder="عنوان الحصة" value="${esc(l.title)}"><input id="lu" dir="ltr" placeholder="https://..." value="${esc(l.url)}"><button class="btn bad" data-a="liveon">فعّل</button><button class="btn ghost" data-a="liveoff">أوقف</button></div></div>
  ${flagBox()}<div class="box"><h3>🟢 النشطون الآن</h3><div class="row"><span class="tag" id="pst">...</span><button class="btn" data-a="onlon">أظهرهم</button><button class="btn ghost" data-a="onloff">أخفهم</button></div><small class="empty" style="padding:0">بيظهروا للطلاب أسفل الصفحة الرئيسية.</small></div><div class="box"><h3>الموقع والشكل</h3><div class="row"><input id="st" placeholder="اسم الموقع" value="${esc(SET.title)}"><input id="ss" placeholder="جملة تحت الاسم" value="${esc(SET.sub)}"></div><div class="row"><input id="sn" placeholder="إعلان للطلاب (اختياري)" value="${esc(SET.notice)}"></div>
  <div class="row"><label>اللون الأساسي <input id="cdp" type="color" value="${SET.deep||'#0b3c49'}"></label><label>لون التمييز <input id="cac" type="color" value="${SET.acc||'#ffc933'}"></label></div>
@@ -828,21 +831,23 @@ function adminView(){cur='admin';const l=LIVE||{};
  <div class="row"><label class="btn ghost sm">شعار<input type="file" accept="image/*" hidden data-img="logo"></label><label class="btn ghost sm">صورة الواجهة<input type="file" accept="image/*" hidden data-img="hero"></label><button class="btn ghost sm" data-a="resetlook">الشكل الافتراضي</button><button class="btn" data-a="savesite">حفظ</button></div></div>
  <div class="box"><h3>المواد</h3><div class="row"><input id="sname" placeholder="اسم المادة"><input id="sicon" placeholder="🏃" style="flex:0 1 70px"><button class="btn" data-a="adds">أضف</button></div><div id="aS"></div></div>
  <div class="box"><h3>رفع محتوى</h3><div class="row"><select id="xs"></select><select id="xk" data-a="kind"><option value="video">فيديو</option><option value="pdf">PDF</option><option value="link">رابط (يوتيوب أو غيره)</option></select></div>
- <div class="row"><select id="xl" title="ربط الملف بمحاضرة"></select></div><div class="row"><textarea id="xd" rows="2" maxlength="600" placeholder="وصف المحاضرة (اختياري)"></textarea></div><div class="row"><input id="xt" placeholder="العنوان"><input id="xf" type="file" accept="video/*"><input id="xu" dir="ltr" placeholder="https://..." hidden><button class="btn" id="xb" data-a="upload">ارفع</button></div><small id="xp" class="empty"></small></div>
+ <div class="row"><select id="xg" title="ضم المحاضرة لشريط"></select></div><div class="row"><select id="xl" title="ربط الملف بمحاضرة" hidden></select></div><div class="row"><textarea id="xd" rows="2" maxlength="600" placeholder="وصف المحاضرة (اختياري)"></textarea></div><div class="row"><input id="xt" placeholder="العنوان"><input id="xf" type="file" accept="video/*"><input id="xu" dir="ltr" placeholder="https://..." hidden><button class="btn" id="xb" data-a="upload">ارفع</button></div><small id="xp" class="empty"></small></div>
  <div class="box"><h3>المحتوى المنشور</h3><div id="aI"></div></div>
- <div class="box"><h3>كويز المحاضرة (اختياري)</h3><div class="row"><select id="qi"></select><input id="qt2" placeholder="عنوان الكويز"></div><div class="row"><select id="qm"><option value="t">أسئلة مكتوبة أو بالصور</option><option value="p">أسئلة من ملف PDF + مفتاح الإجابات</option></select></div><div id="qp" class="row" hidden><label class="btn ghost sm">📄 ملف الأسئلة (PDF)<input id="qpf" type="file" accept="application/pdf" hidden></label><input id="qnum" type="number" min="1" max="100" placeholder="عدد الأسئلة" style="max-width:130px"><button class="btn sm" data-a="mkkey">جهّز مفتاح الإجابات</button></div><div class="row"><textarea id="qgt" rows="3" placeholder="✨ الصق نص المحاضرة هنا (أو سيبها فاضية وهنستخدم وصف المحاضرة)"></textarea></div><div class="row"><input id="qgn" type="number" min="1" max="15" value="5" style="max-width:100px"><button class="btn y" data-a="qgen">✨ ولّد أسئلة تلقائيًا</button></div><div id="qb2"></div><div class="row"><button class="btn ghost" id="qaddb" data-a="addq">+ سؤال</button><button class="btn" data-a="saveq">احفظ الكويز</button><button class="btn bad" data-a="delq">احذف الكويز</button></div><small class="empty" style="padding:0">السؤال يكون نص أو صورة أو الاتنين. علّم الدايرة جنب الإجابة الصح. اختار المحاضرة الأول عشان يظهر الكويز الحالي ونتايج الطلبة.</small><div id="qres"></div></div>
- <div class="box"><h3>🎞️ أنيميشن الموقع (الواجهة الرئيسية)</h3><p class="empty" style="padding:0;text-align:start">اختار واحد من الـ 5 واضغط «نشر»، وهيظهر لكل الطلاب في الصفحة الرئيسية.</p><div id="animgrid">${ANIMS.map(a=>`<div class="anc ${(SET.anim||'graphs')===a[0]?'on':''}"><canvas data-k="${a[0]}"></canvas><div><b>${a[1]}</b><button class="btn sm" data-a="animpub" data-id="${a[0]}">${(SET.anim||'graphs')===a[0]?'✔ منشور':'نشر'}</button></div></div>`).join('')}</div></div>
+ <div class="box" id="qbox"><h3>📝 كويز المحاضرة (إضافة أو تعديل)</h3><div class="row"><select id="qi"></select><input id="qt2" placeholder="عنوان الكويز"></div><div class="row"><select id="qm"><option value="t">أسئلة مكتوبة أو بالصور</option><option value="p">أسئلة من ملف PDF + مفتاح الإجابات</option></select></div><div id="qp" class="row" hidden><label class="btn ghost sm">📄 ملف الأسئلة (PDF)<input id="qpf" type="file" accept="application/pdf" hidden></label><input id="qnum" type="number" min="1" max="100" placeholder="عدد الأسئلة" style="max-width:130px"><button class="btn sm" data-a="mkkey">جهّز مفتاح الإجابات</button></div><div class="row"><textarea id="qgt" rows="3" placeholder="✨ الصق نص المحاضرة هنا (أو سيبها فاضية وهنستخدم وصف المحاضرة)"></textarea></div><div class="row"><input id="qgn" type="number" min="1" max="15" value="5" style="max-width:100px"><button class="btn y" data-a="qgen">✨ ولّد أسئلة تلقائيًا</button></div><div id="qb2"></div><div class="row"><button class="btn ghost" id="qaddb" data-a="addq">+ سؤال</button><button class="btn" data-a="saveq">احفظ الكويز</button><button class="btn bad" data-a="delq">احذف الكويز</button></div><small class="empty" style="padding:0">السؤال يكون نص أو صورة أو الاتنين. علّم الدايرة جنب الإجابة الصح. اختار المحاضرة الأول عشان يظهر الكويز الحالي ونتايج الطلبة.</small><div id="qres"></div></div>
+ <div class="box"><h3>🎞️ أنيميشن الموقع (الواجهة الرئيسية)</h3><div class="row"><select id="animsel" aria-label="الأنيميشن">${ANIMS.map(a=>`<option value="${a[0]}" ${(SET.anim||'graphs')===a[0]?'selected':''}>${a[1]}${(SET.anim||'graphs')===a[0]?' ✔ (منشور حاليًا)':''}</option>`).join('')}</select><button class="btn" data-a="animpub">نشر</button></div><canvas id="animprev" class="anprev"></canvas></div>
   <div class="box"><h3>الإعلانات</h3><p class="empty" style="padding:0;text-align:start">الإعلان بيظهر لكل مستخدم كرسالة أول ما يدخل، وبيفضل في الصفحة الرئيسية. تقدر تضيف أكتر من إعلان وتحذف أي واحد.</p><div class="row"><input id="adt" placeholder="عنوان الإعلان"></div><div class="row"><textarea id="adx" rows="3" placeholder="نص الإعلان"></textarea></div><div class="row"><button class="btn" data-a="annadd">انشر الإعلان</button></div><div id="aA"></div></div>
  <div class="box"><h3>الدردشة</h3><p>الحالة: <b id="cst"></b></p><div class="row"><button class="btn" data-a="chatop">افتح الدردشة</button><button class="btn bad" data-a="chatcl">اقفل الدردشة</button></div></div>
  <div class="box"><h3>الجدول</h3><div class="row"><select id="cl">${LV.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('')}</select><select id="cd">${DAYS.map(d=>`<option>${d}</option>`).join('')}</select><input id="ct" placeholder="الوقت 10:00 - 12:00"></div><div class="row"><input id="cs" placeholder="المادة"><input id="cp" placeholder="المكان"><button class="btn" id="cb" data-a="addrow">أضف</button></div><small class="empty" style="padding:0">الجدول بيترتب تلقائيًا بالفرقة ثم اليوم ثم الوقت.</small><div id="aC"></div></div>
- <div class="box"><h3>الحسابات</h3><p id="acount" class="empty" style="padding:0;text-align:start"></p><div class="row"><button class="btn ghost sm" data-a="muteall">🔇 اكتم الكل</button><button class="btn ghost sm" data-a="unmuteall">🔊 فك كتم الكل</button><button class="btn ghost sm" data-a="unbanall">✅ فك حظر الكل</button><button class="btn ghost sm" data-a="csv">⬇️ تصدير الحسابات</button></div><input id="uq" placeholder="بحث بالاسم أو الرقم أو الكود"><div id="aU"></div></div></main>`;adminTabs();adminSide();adminLists()}
-function adminLists(){if(!$('#aS'))return;
+ <div class="box"><h3>الحسابات</h3><p id="acount" class="empty" style="padding:0;text-align:start"></p><div class="row"><button class="btn ghost sm" data-a="muteall">🔇 اكتم الكل</button><button class="btn ghost sm" data-a="unmuteall">🔊 فك كتم الكل</button><button class="btn ghost sm" data-a="unbanall">✅ فك حظر الكل</button><button class="btn ghost sm" data-a="csv">⬇️ تصدير الحسابات</button></div><input id="uq" placeholder="بحث بالاسم أو الرقم أو الكود"><div id="aU"></div></div></main>`;adminTabs();adminSide();adminLists();animPrev()}
+function animPrev(){const c=$('#animprev');if(!c||c.dataset.on)return;c.dataset.on=1;const o={k:($('#animsel')||{}).value||'graphs',cx:.5,n:6};c._o=o;mathScene(c,o)}
+function adminLists(){adminStats();if($('#aS'))adminCont();if($('#aU'))adminUsers();if($('#aA'))annList();adminSch()}
+function adminCont(){
  $('#aS').innerHTML=SUB.map(s=>`<div class="li"><input id="sn_${s.id}" value="${esc(s.name)}"><input id="si_${s.id}" value="${esc(s.icon||'')}" style="flex:0 1 56px"><button class="btn sm" data-a="saves" data-id="${s.id}">حفظ</button><label class="btn ghost sm">غلاف<input type="file" accept="image/*" hidden data-cover="${s.id}"></label><button class="btn ghost sm" data-a="dels" data-id="${s.id}">احذف</button></div>`).join('')||'<p class="empty">لسه مفيش مواد.</p>';
  const v=$('#xs').value;$('#xs').innerHTML=SUB.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(v)$('#xs').value=v;
- $('#aI').innerHTML=ITM.map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<div class="li"><span>${esc(x.title)}<br><small>${esc(s?s.name:'-')}، ${{video:'فيديو',pdf:'PDF',link:'رابط'}[x.kind]}${QZ.some(q=>q.id===x.id)?'، 📝 كويز':''}${x.desc?'، له وصف':''}</small></span><button class="btn ghost sm" data-a="iedit" data-id="${x.id}">عنوان</button><button class="btn ghost sm" data-a="imove" data-id="${x.id}">نقل</button>${x.kind==='video'?`<button class="btn ghost sm" data-a="idesc" data-id="${x.id}">وصف</button>`:''}<button class="btn ghost sm" data-a="deli" data-id="${x.id}">احذف</button></div>`}).join('')||'<p class="empty">لسه مفيش محتوى.</p>';adminUsers();adminSch();qsel();annList();adminStats()}
+ $('#aI').innerHTML=ITM.map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<div class="li"><span>${esc(x.title)}<br><small>${esc(s?s.name:'-')}، ${{video:'فيديو',pdf:'PDF',link:'رابط'}[x.kind]}${QZ.some(q=>q.id===x.id)?'، 📝 كويز':''}${x.desc?'، له وصف':''}${x.par&&ITM.some(y=>y.id===x.par)?'، ضمن شريط: '+esc(ITM.find(y=>y.id===x.par).title):''}</small></span><button class="btn ghost sm" data-a="iedit" data-id="${x.id}">عنوان</button><button class="btn ghost sm" data-a="imove" data-id="${x.id}">نقل</button>${x.kind==='video'?`<button class="btn ghost sm" data-a="idesc" data-id="${x.id}">وصف</button><button class="btn sm" data-a="qedit" data-id="${x.id}">${QZ.some(q=>q.id===x.id)?'✏️ تعديل الكويز':'📝 كويز'}</button><button class="btn ghost sm" data-a="ipar" data-id="${x.id}">${x.par?'فصل':'ضم لشريط'}</button>`:''}<button class="btn ghost sm" data-a="deli" data-id="${x.id}">احذف</button></div>`}).join('')||'<p class="empty">لسه مفيش محتوى.</p>';qsel()}
 function adminUsers(){const q=($('#uq').value||'').trim(),all=USR.filter(u=>u.id!==me.uid),l=all.filter(u=>((u.name||'')+(u.phone||'')+(u.code||'')).includes(q));
  $('#acount').textContent=`${all.length} حساب، ${all.filter(u=>u.banned).length} محظور، ${all.filter(u=>u.muted).length} مكتوم`;
- $('#aU').innerHTML=l.map(u=>`<div class="li"><span><a href="#" data-a="uinfo" data-id="${u.id}" class="ulnk">${esc(u.name)} 👁️</a> <span class="tag">#${esc(u.code||'----')}</span><br><small dir="ltr">${esc(u.phone)}</small><br><small>سجّل ${dt(u.createdAt&&u.createdAt.seconds*1000)}${u.lastLogin?'، آخر دخول '+dt(u.lastLogin*1000):''}</small></span><span class="tag ${u.banned?'off':''}" style="flex:0 0 auto">${u.banned?'محظور':'نشط'}${u.muted?' (مكتوم)':''}</span><button class="btn ghost sm" data-a="uedit" data-id="${u.id}">تعديل</button><button class="btn ghost sm" data-a="upw" data-id="${u.id}">كلمة سر</button><button class="btn ghost sm" data-a="mute" data-id="${u.id}">${u.muted?'فك الكتم':'اكتم'}</button><button class="btn ${u.banned?'':'bad'} sm" data-a="ban" data-id="${u.id}">${u.banned?'فك الحظر':'احظر'}</button><button class="btn ghost sm" data-a="udel" data-id="${u.id}">احذف</button></div>`).join('')||'<p class="empty">مفيش حسابات.</p>'}
+ $('#aU').innerHTML=l.slice(0,UPG).map(u=>`<div class="li"><span><a href="#" data-a="uinfo" data-id="${u.id}" class="ulnk">${esc(u.name)} 👁️</a> <span class="tag">#${esc(u.code||'----')}</span><br><small dir="ltr">${esc(u.phone)}</small><br><small>سجّل ${dt(u.createdAt&&u.createdAt.seconds*1000)}${u.lastLogin?'، آخر دخول '+dt(u.lastLogin*1000):''}</small></span><span class="tag ${u.banned?'off':''}" style="flex:0 0 auto">${u.banned?'محظور':'نشط'}${u.muted?' (مكتوم)':''}</span><button class="btn ghost sm" data-a="uedit" data-id="${u.id}">تعديل</button><button class="btn ghost sm" data-a="upw" data-id="${u.id}">كلمة سر</button><button class="btn ghost sm" data-a="mute" data-id="${u.id}">${u.muted?'فك الكتم':'اكتم'}</button><button class="btn ${u.banned?'':'bad'} sm" data-a="ban" data-id="${u.id}">${u.banned?'فك الحظر':'احظر'}</button><button class="btn ghost sm" data-a="udel" data-id="${u.id}">احذف</button></div>`).join('')+(l.length>UPG?`<button class="btn ghost" data-a="umore">عرض المزيد (${l.length-UPG})</button>`:'')||'<p class="empty">مفيش حسابات.</p>'}
 function up(file,folder,cb){return new Promise((res,rej)=>{const p='files/'+folder+'/'+Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_'),t=uploadBytesResumable(ref(st,p),file);
  t.on('state_changed',s=>cb&&cb(Math.round(s.bytesTransferred/s.totalBytes*100)),rej,async()=>res({url:await getDownloadURL(t.snapshot.ref),path:p}))})}
 const saveSet=d=>setDoc(doc(db,'settings','site'),d,{merge:true});
@@ -873,7 +878,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  adok:()=>{const v=LSG('seenA_');ANN.forEach(a=>v[a.id]=1);LSS('seenA_',v);const m=$('#adbox');if(m)m.remove()},
  annadd:()=>W(async()=>{const x=$('#adx').value.trim();if(!x)return toast('اكتب نص الإعلان');const ts=Date.now();await addDoc(collection(db,'announcements'),{title:$('#adt').value.trim(),text:x.slice(0,600),ts});adminReq('/api/announce',{title:$('#adt').value.trim(),text:x.slice(0,600),ts}).catch(()=>{});$('#adt').value=$('#adx').value='';toast('الإعلان اتنشر')}),
  anndel:()=>arm(b,()=>W(async()=>{const a=ANN.find(x=>x.id===id);if(a)adminReq('/api/announce-del',{ts:a.ts}).catch(()=>{});await deleteDoc(doc(db,'announcements',id))})),
- animpub:()=>W(async()=>{await saveSet({anim:id});toast('الأنيميشن اتنشر في الواجهة الرئيسية ✅')}),
+ animpub:()=>W(async()=>{const sel=$('#animsel');await saveSet({anim:sel?sel.value:id});toast('الأنيميشن اتنشر في الواجهة الرئيسية ✅')}),
  adpub:()=>W(async()=>{const x=$('#adx').value.trim();if(!x)return toast('اكتب نص الإعلان');await saveSet({ad:{on:true,title:$('#adt').value.trim(),text:x,id:String(Date.now())}});toast('الإعلان اتنشر')}),
  adoff:()=>W(async()=>{await saveSet({ad:{on:false}});toast('الإعلان اتوقف')}),
  chatop:()=>W(async()=>{await saveSet({chatOpen:true});toast('الدردشة مفتوحة')}),
@@ -885,19 +890,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  mute:()=>W(async()=>{const u=USR.find(x=>x.id===id);await updateDoc(doc(db,'users',id),{muted:!u.muted});toast(u.muted?'اتفك الكتم':'اتكتم من الدردشة')}),
  udel:()=>arm(b,()=>W(async()=>{await API('DELETE','/api/admin/user/'+id);kick();toast('الحساب اتحذف')})),
  like:()=>W(async()=>{const k=id+'_'+me.uid,was=b.classList.contains('on');b.classList.toggle('on');b.firstChild.textContent=was?'🤍':'❤️';b.lastChild.textContent=' '+Math.max(0,parseInt(b.lastChild.textContent)+(was?-1:1));was?await deleteDoc(doc(db,'likes',k)):await setDoc(doc(db,'likes',k),{iid:id,uid:me.uid})}),
- cm:()=>{OPENCM.has(id)?OPENCM.delete(id):OPENCM.add(id);b.closest('.lec').querySelector('.cmb').hidden=!OPENCM.has(id);b.classList.toggle('on')},
+ cm:()=>{OPENCM.has(id)?OPENCM.delete(id):OPENCM.add(id);b.closest('.lx').querySelector('.cmb').hidden=!OPENCM.has(id);b.classList.toggle('on')},
  cmsend:()=>W(async()=>{const i=$('#ci_'+id),t=i.value.trim();if(!t)return;i.value='';await addDoc(collection(db,'comments'),{iid:id,uid:me.uid,name:MY.name||'مشرف',text:t.slice(0,300),ts:Date.now()});OPENCM.add(id);setTimeout(()=>render(false),250)}),
  cmdel:()=>W(()=>deleteDoc(doc(db,'comments',id))),
  done:()=>{if((LSG('wp_')[id]||0)<90){toast('لازم تكمّل مشاهدة المحاضرة (٩٠٪ على الأقل) عشان إنجازك يتسجّل');return}const d=LSG('done_'),wasd=d[id];d[id]=1;LSS('done_',d);render(false);if(!wasd)showThanks(id)},
  qz:()=>{location.hash='#/q/'+id},retry:()=>quizView(id),qsub:()=>W(()=>gradeQ(id)),
+ pushtest:()=>W(async()=>{const r=await enablePush();if(r==='demo')return toast('الإشعارات الحقيقية بتشتغل بعد الرفع على Railway');if(r!=='granted')return toast('فعّل الإشعارات من إعدادات المتصفح الأول');await adminReq('/api/push/test',{});toast('🔔 اتبعت إشعار تجريبي لأجهزتك')}),
+ qedit:()=>{const e=$('#qi');e.value=id;loadQ();const bx=$('#qbox');bx&&bx.scrollIntoView({behavior:'smooth',block:'start'});toast(QZ.some(q=>q.id===id)?'عدّل الأسئلة واضغط «احفظ الكويز»':'ضيف الأسئلة واضغط «احفظ الكويز»')},
+ ipar:()=>W(async()=>{const x=ITM.find(y=>y.id===id);if(!x)return;if(x.par){await updateDoc(doc(db,'items',id),{par:''});return toast('اتفصلت: بقت شريط لوحدها')}if(lxKids(x).length)return toast('المحاضرة دي فيها محاضرات مضمومة، افصلهم الأول');const t=ITM.filter(y=>y.kind==='video'&&!y.par&&!y.lid&&y.sid===x.sid&&y.id!==id);if(!t.length)return toast('مفيش محاضرة تانية في نفس المادة تضمها ليها');const n=prompt('ضم المحاضرة دي في نفس شريط أنهي محاضرة؟ اكتب رقمها:\n'+t.map((v,i)=>(i+1)+'. '+v.title).join('\n'));if(!n)return;const v=t[+n-1];if(!v)return toast('رقم غلط');await updateDoc(doc(db,'items',id),{par:v.id});toast('اتضمّت في نفس الشريط')}),
  idesc:()=>W(async()=>{const x=ITM.find(y=>y.id===id),d=prompt('وصف المحاضرة',x.desc||'');if(d===null)return;await updateDoc(doc(db,'items',id),{desc:d.trim().slice(0,600)});toast('اتحفظ')}),
  iedit:()=>W(async()=>{const x=ITM.find(y=>y.id===id),t=prompt('عنوان المحتوى',x.title||'');if(t===null||!t.trim())return;await updateDoc(doc(db,'items',id),{title:t.trim().slice(0,120)});toast('اتحفظ')}),
- imove:()=>W(async()=>{const l=SUB.map((v,i)=>(i+1)+'. '+v.name).join('\n'),n=prompt('انقل لأنهي مادة؟ اكتب رقمها:\n'+l);if(!n)return;const v=SUB[+n-1];if(!v)return toast('رقم غلط');await updateDoc(doc(db,'items',id),{sid:v.id});for(const y of ITM.filter(z=>z.lid===id))await updateDoc(doc(db,'items',y.id),{sid:v.id});toast('اتنقل')}),
+ imove:()=>W(async()=>{const l=SUB.map((v,i)=>(i+1)+'. '+v.name).join('\n'),n=prompt('انقل لأنهي مادة؟ اكتب رقمها:\n'+l);if(!n)return;const v=SUB[+n-1];if(!v)return toast('رقم غلط');await updateDoc(doc(db,'items',id),{sid:v.id});for(const y of ITM.filter(z=>z.lid===id||z.par===id))await updateDoc(doc(db,'items',y.id),{sid:v.id});toast('اتنقل')}),
  mkkey:()=>{const n=Math.min(100,+$('#qnum').value||0);if(!n)return toast('اكتب عدد الأسئلة');$('#qb2').innerHTML='';for(let i=0;i<n;i++)addK(i)},
  onlon:()=>W(async()=>{const j=await adminReq('/api/presence-config',{on:true});PON=j.on;paintOnl();toast('النشطون ظاهرين للطلاب')}),
  onloff:()=>W(async()=>{const j=await adminReq('/api/presence-config',{on:false});PON=j.on;paintOnl();toast('النشطون مخفيين')}),
  qgen:()=>W(async()=>{const iid=$('#qi').value;if(!iid)return toast('اختار محاضرة');const it=ITM.find(x=>x.id===iid)||{},t=$('#qgt').value.trim()||[it.title,it.desc].filter(Boolean).join('\n');if(t.length<40)return toast('الصق نص المحاضرة أو اكتب وصفها');b.disabled=true;toast('بنولّد الأسئلة...');try{const j=await adminReq('/api/quiz-gen',{text:t,n:+$('#qgn').value||5});$('#qm').value='t';$('#qp').hidden=true;j.qs.forEach(q=>addQ(q));toast('اتولّد '+j.qs.length+' سؤال، راجعهم واضغط احفظ')}finally{b.disabled=false}}),
- atab:()=>{ADMTAB=id;adminView()},
+ atab:()=>{ADMTAB=id;UPG=25;adminView()},umore:()=>{UPG+=25;adminUsers()},
  flag:()=>W(async()=>{await saveSet({[id]:!flagOn(id)});toast('اتحدّث')}),
  muteall:()=>arm(b,()=>W(async()=>{for(const u of USR.filter(x=>x.id!==me.uid&&!x.muted))await updateDoc(doc(db,'users',u.id),{muted:true});toast('اتكتم الكل')})),
  unmuteall:()=>W(async()=>{for(const u of USR.filter(x=>x.muted))await updateDoc(doc(db,'users',u.id),{muted:false});toast('اتفك الكتم عن الكل')}),
@@ -913,10 +921,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  delq:()=>arm(b,()=>W(async()=>{await deleteDoc(doc(db,'quizzes',$('#qi').value));$('#qb2').innerHTML='';toast('الكويز اتحذف')})),
  ban:()=>W(async()=>{const u=USR.find(x=>x.id===id);await updateDoc(doc(db,'users',id),{banned:!u.banned});toast(u.banned?'اتفك الحظر':'اتحظر')})}[b.dataset.a]||(()=>{}))()});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.a==='kind'){const k=t.value;$('#xf').hidden=k==='link';$('#xu').hidden=k!=='link';$('#xf').accept=k==='pdf'?'application/pdf':'video/*'}
+ if(t.dataset.a==='kind'){const k=t.value;$('#xf').hidden=k==='link';$('#xu').hidden=k!=='link';$('#xf').accept=k==='pdf'?'application/pdf':'video/*';$('#xg').hidden=k==='pdf';$('#xl').hidden=k==='video'}
  if(t.dataset.img||t.dataset.cover)W(async()=>{const f=t.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('اختار صورة');toast('بنرفع الصورة...');const r=await up(f,'public',null);
   if(t.dataset.img)await saveSet({[t.dataset.img]:r.url});else await updateDoc(doc(db,'subjects',t.dataset.cover),{cover:r.url});toast('تم')})});
-document.addEventListener('input',e=>{if(e.target.id==='uq')adminUsers()});
+document.addEventListener('input',e=>{if(e.target.id==='uq'){UPG=25;adminUsers()}});document.addEventListener('change',e=>{if(e.target.id==='animsel'){const c=$('#animprev');if(c&&c._o)c._o.k=e.target.value}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ctx'){e.preventDefault();W(sendMsg)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='cimg')W(()=>sendImg(t));if(t.id==='pimg')W(()=>setPhoto(t));if(t.id==='qi')loadQ();if(t.id==='qm'){const p=t.value==='p';$('#qp').hidden=!p;$('#qaddb').hidden=p;$('#qb2').innerHTML=''}if(t.dataset&&t.dataset.qimg!==undefined)W(async()=>{const f=t.files[0];if(!f)return;const b=t.closest('.box');b.dataset.img=await shrink(f,900,.7);const m=b.querySelector('.qthumb');m.src=b.dataset.img;m.hidden=false})});
 async function delItem(x){if(!x)return;if(x.path)try{await deleteObject(ref(st,x.path))}catch(e){}await deleteDoc(doc(db,'items',x.id))}
@@ -924,7 +932,7 @@ async function doUpload(){const sid=$('#xs').value,k=$('#xk').value,t=$('#xt').v
  try{if(k==='link'){const u=$('#xu').value.trim();if(!https(u))return toast('الرابط لازم يبدأ بـ https://');d.url=u;const y=ytid(u);if(y){d.kind='video';d.yt=y}else if(DRV(u)||/\.(mp4|webm|ogg|m4v|mov)(\?|#|$)/i.test(u))d.kind='video'}
  else{const f=$('#xf').files[0];if(!f)return toast('اختار ملف');if(k==='pdf'&&f.type!=='application/pdf')return toast('لازم PDF');if(k==='video'&&!f.type.startsWith('video/'))return toast('لازم فيديو');
   const r=await up(f,'private/'+sid,p=>$('#xp').textContent='جاري الرفع '+p+'%');d.url=r.url;d.path=r.path}
- await addDoc(collection(db,'items'),d);$('#xt').value='';$('#xd').value='';$('#xf').value='';$('#xu').value='';$('#xp').textContent='';toast('اترفع ✅')}catch(e){toast('حصل خطأ في الرفع، جرّب تاني: '+((e&&e.message)||''))}finally{$('#xb').disabled=false}}
+ if(d.kind==='video'&&!d.lid&&$('#xg').value)d.par=$('#xg').value;await addDoc(collection(db,'items'),d);$('#xt').value='';$('#xd').value='';$('#xf').value='';$('#xu').value='';$('#xp').textContent='';toast(d.kind==='video'?'اترفعت ✅ — تقدر تضيف كويز من زر «📝 كويز» في المحتوى المنشور':'اترفع ✅')}catch(e){toast('حصل خطأ في الرفع، جرّب تاني: '+((e&&e.message)||''))}finally{$('#xb').disabled=false}}
 async function doAuth(){const er=m=>{$('#er').textContent=m},ph=dg($('#ap').value),pw=$('#aw').value;
  if(ph.length<8||ph.length>15)return er('رقم التليفون لازم يكون من ٨ لـ ١٥ رقم');if(pw.length<6)return er('كلمة السر ٦ حروف على الأقل');er('');$('#ab').disabled=true;
  try{if(mode==='up'){if(pw!==$('#aw2').value)return er('كلمتين السر مش زي بعض');await createUserWithEmailAndPassword(auth,mail(ph),pw,$('#an').value.trim())}
@@ -993,33 +1001,47 @@ const tasks=()=>{const lec=ITM.filter(x=>x.kind==='video'),dn=LSG('done_'),res=L
  const msg=!total?'أهلاً بك! لسه مفيش مهام':left?`فاضل لك ${left} ${left>2?'مهام':'مهمة'}. يلا نذاكر! 📚`:'خلّصت كل مهامك! برافو 🎉';
  return`<h2>🎯 مهامك ومذاكرتك</h2><div class="task ${anim?'rise':''}">${monkey(msg,'sm')}<div class="tl"><div class="pbar"><i style="width:${pct}%"></i></div><small>${pct}% إنجاز</small>${todo.slice(0,4).map(x=>`<a class="tk" href="#/s/${esc(x.sid)}">⬜ ذاكر: ${esc(x.title)}</a>`).join('')}${qz.slice(0,3).map(q=>{const x=ITM.find(y=>y.id===q.id);return`<a class="tk" href="#/q/${esc(q.id)}">📝 حل كويز: ${esc(x.title)}</a>`}).join('')}</div></div>`};
 
-/* ---- المحاضرات: شريط لكل محاضرة ---- */
+/* ---- المحاضرات: شريط أنيق لكل محاضرة، والمحتوى يظهر عند الضغط ---- */
 const OPENCM=new Set();
-const OPNLC=new Set();
-document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.lc){d.open?OPNLC.add(d.dataset.lc):OPNLC.delete(d.dataset.lc)}},true);
-function lcPanel(x,qz){const f=ITM.filter(y=>y.lid===x.id),id=esc(x.id),op=k=>OPNLC.has(id+k)?' open':'',rows=[];
- if(x.desc)rows.push(`<details class="lci" data-lc="${id}n"${op('n')}><summary><i>📝</i> ملاحظات المحاضرة</summary><div class="lcb">${esc(x.desc)}</div></details>`);
- f.forEach(y=>{if(y.kind==='pdf'||https(y.url))rows.push(`<a class="lci lrow" href="${esc(y.url)}" target="_blank" rel="noopener"><i>${y.kind==='pdf'?'📄':'🔗'}</i> ${esc(y.title)}<em>فتح ↗</em></a>`)});
- if(qz)rows.push(`<button class="lci lrow" data-a="qz" data-id="${id}"><i>📝</i> اختبار المحاضرة<em>ابدأ ↗</em></button>`);
- return`<details class="lcx" data-lc="${id}m"${op('m')}><summary><i>📚</i> محتوى المحاضرة <span class="bdg">${rows.length}</span></summary><div class="lcl">${rows.join('')||'<p class="empty">لسه مفيش محتوى مضاف للمحاضرة دي.</p>'}</div></details>`}
-function lecs(it){const l=it.filter(x=>x.kind==='video');if(!l.length)return'';
- return`<h3>🎓 المحاضرات</h3><div class="lecs">${l.map((x,i)=>{const lk=LK.filter(y=>y.iid===x.id).length,liked=LK.some(y=>y.id===x.id+'_'+me.uid),cm=CM.filter(y=>y.iid===x.id).sort((p,q)=>p.ts-q.ts),qz=QZ.find(y=>y.id===x.id),dn=isDone(x.id),r=resOf(x.id),id=esc(x.id);
- return`<article class="lec ${anim?'rise':''} ${(dn||adm)?'':'lkd'}" style="--i:${i}" data-f="${FM[i%FM.length]}"><header class="lh"><span class="lnum">${i+1}</span><div class="lt"><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><span class="lbd ${dn?'ok':''}">${dn?'✔ مكتملة':'جديدة'}</span></header>
- <div class="stage">${vp(x)}</div>
+const OPNLX=new Set();
+const LXC=[['#ffc933','#ff7a59'],['#3ddcff','#7a6bff'],['#ff6ad5','#9a5cff'],['#9ef0b8','#14b8a6']];
+const LXT={pdf:['📄','PDF','فتح الملف','pdf'],link:['🔗','رابط','افتح الرابط','lnk']};
+const lxFiles=x=>ITM.filter(y=>y.lid===x.id&&(y.kind==='pdf'||https(y.url)));
+function lxContent(x,qz){const id=esc(x.id),cards=[];
+ lxFiles(x).forEach(y=>{const t=LXT[y.kind]||LXT.link;cards.push(`<a class="lxf ${t[3]}" href="${esc(y.url)}" target="_blank" rel="noopener"><span class="lxi">${t[0]}</span><span class="lxx"><b>${esc(y.title)}</b><small>${t[1]} · ${t[2]}</small></span><span class="lxa">↗</span></a>`)});
+ if(qz)cards.push(`<button class="lxf qz" data-a="qz" data-id="${id}"><span class="lxi">📝</span><span class="lxx"><b>اختبار المحاضرة</b><small>${qz.qs&&qz.qs.length?qz.qs.length+' سؤال · ':''}محاولة واحدة</small></span><span class="lxa">←</span></button>`);
+ return`<section class="lxk"><h4><i>📚</i> محتويات المحاضرة <span class="bdg">${cards.length}</span></h4>${cards.length?`<div class="lxg2">${cards.join('')}</div>`:'<p class="empty">لسه مفيش محتوى مضاف للمحاضرة دي.</p>'}</section>`}
+function lxBody(x){const id=esc(x.id),lk=LK.filter(y=>y.iid===x.id).length,liked=LK.some(y=>y.id===x.id+'_'+me.uid),cm=CM.filter(y=>y.iid===x.id).sort((p,q)=>p.ts-q.ts),qz=QZ.find(y=>y.id===x.id),dn=isDone(x.id),r=resOf(x.id);
+ return`${x.desc&&x.desc.length>90?`<p class="lxdesc">${esc(x.desc)}</p>`:''}<div class="stage">${vp(x)}</div>${VINF}
  <div class="rx"><button class="act lk3 ${liked?'on':''}" data-a="like" data-id="${id}"><i>${liked?'❤️':'🤍'}</i><span>${lk}</span><em>إعجاب</em></button><button class="act ${OPENCM.has(x.id)?'on':''}" data-a="cm" data-id="${id}"><i>💬</i><span>${cm.length}</span><em>تعليقات</em></button>${qz?`<button class="act q" data-a="qz" data-id="${id}"><i>📝</i><span>${r?r:'·'}</span><em>اختبار</em></button>`:''}<button class="act ${dn?'on':''}" data-a="done" data-id="${id}"><i>${dn?'✅':'⬜'}</i><span>·</span><em>${dn?'تمت المذاكرة':'خلّصتها'}</em></button></div>
  ${(dn||adm)?'':'<p class="lkh">🔒 الإعجاب والتعليق بيتفتحوا بعد ما تخلّص المحاضرة</p>'}
- <div class="cmb" ${OPENCM.has(x.id)?'':'hidden'}>${cm.map(c=>`<div class="cmt"><i class="avt" style="background:hsl(${hue(c.name)},55%,45%)">${esc((nm2(c.name)||'?')[0])}</i><div><b>${esc(nm2(c.name))}</b> <small>${tm(c.ts)}</small><p>${esc(c.text)}</p></div>${c.uid===me.uid||adm?`<button class="lk2" data-a="cmdel" data-id="${esc(c.id)}">حذف</button>`:''}</div>`).join('')||'<p class="empty">كن أول من يعلّق.</p>'}<div class="row"><input data-keep="1" id="ci_${id}" placeholder="اكتب تعليقك..." maxlength="300"><button class="btn sm" data-a="cmsend" data-id="${id}">إرسال</button></div></div>
- ${lcPanel(x,qz)}</article>`}).join('')}</div>`}
+ <div class="cmb" ${OPENCM.has(x.id)?'':'hidden'}>${cm.map((c,k)=>`<div class="cmt" style="--k:${Math.min(k,8)}"><i class="avt" style="background:hsl(${hue(c.name)},55%,45%)">${esc((nm2(c.name)||'?')[0])}</i><div><b>${esc(nm2(c.name))}</b> <small>${tm(c.ts)}</small><p>${esc(c.text)}</p></div>${c.uid===me.uid||adm?`<button class="lk2" data-a="cmdel" data-id="${esc(c.id)}">حذف</button>`:''}</div>`).join('')||'<p class="empty">كن أول من يعلّق.</p>'}<div class="row"><input data-keep="1" id="ci_${id}" placeholder="اكتب تعليقك..." maxlength="300"><button class="btn sm" data-a="cmsend" data-id="${id}">إرسال</button></div></div>
+ ${lxContent(x,qz)}`}
+const PART={};
+const lxKids=x=>ITM.filter(y=>y.kind==='video'&&y.par===x.id).sort((p,q)=>(p.ts||0)-(q.ts||0));
+const lxTop=it=>{const ids=new Set(it.filter(x=>x.kind==='video').map(x=>x.id));return it.filter(x=>x.kind==='video'&&!x.lid&&!(x.par&&ids.has(x.par)))};
+function lxFull(x){const k=lxKids(x);if(!k.length)return lxBody(x);const ps=[x,...k],i=Math.min(PART[x.id]||0,ps.length-1);
+ return`<div class="lxtabs" role="tablist">${ps.map((p,j)=>`<button class="lxtab ${j===i?'on':''}" role="tab" data-a="lxp" data-id="${esc(x.id)}" data-i="${j}"><span>${j+1}</span><b>${esc(p.title)}</b>${isDone(p.id)?'<i>✓</i>':''}</button>`).join('')}</div>${lxBody(ps[i])}`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-a="lxp"]');if(!t)return;e.stopImmediatePropagation();const x=ITM.find(y=>y.id===t.dataset.id),bx=t.closest('.lxb');if(!x||!bx)return;PART[x.id]=+t.dataset.i;bx.innerHTML=lxFull(x)},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('lxd'))return;const id=d.dataset.lx,b=d.querySelector('.lxb');if(!b)return;
+ if(d.open){const fresh=!OPNLX.has(id);OPNLX.clear();OPNLX.add(id);
+  document.querySelectorAll('.lxd[open]').forEach(o=>{if(o!==d)o.open=false});
+  if(!b.firstChild){const x=ITM.find(y=>y.id===id);if(x)b.innerHTML=lxFull(x)}
+  if(fresh)setTimeout(()=>{const a=d.closest('.lx');a&&a.scrollIntoView({behavior:'smooth',block:'start'})},90)}
+ else{OPNLX.delete(id);b.innerHTML=''}},true);
+function lecs(it){const l=lxTop(it);if(!l.length)return'';const wp=LSG('wp_');
+ return`<h3 class="lxh3">🎓 المحاضرات <span class="bdg">${l.length}</span></h3><p class="lxhint">اضغط على أي محاضرة عشان تفتح الفيديو ومحتوياتها</p><div class="lecs">${l.map((x,i)=>{const ks=lxKids(x),ps=[x,...ks],dn=ps.every(y=>isDone(y.id)),c=LXC[i%4],op=OPNLX.has(x.id),nf=ps.reduce((n,y)=>n+lxFiles(y).length+(QZ.some(z=>z.id===y.id)?1:0),0),w=dn?100:Math.round(ps.reduce((n,y)=>n+(isDone(y.id)?100:(wp[y.id]||0)),0)/ps.length),id=esc(x.id),nq=ps.filter(y=>QZ.some(z=>z.id===y.id)).length;
+ return`<article class="lx ${anim?'rise':''} ${(dn||adm)?'':'lkd'}" style="--i:${Math.min(i,8)};--a1:${c[0]};--a2:${c[1]};--p:${w}%"><details class="lxd" data-lx="${id}"${op?' open':''}><summary><span class="lxn">${dn?'✓':i+1}</span><span class="lxt"><b>${esc(x.title)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${ks.slice(0,3).map(y=>`<span class="lxk2">＋ ${esc(y.title)}</span>`).join('')}<span class="lxm"><em>📅 ${dt(x.ts)}</em>${ks.length?`<em>🎬 ${ps.length===2?'محاضرتان':ps.length+' محاضرات'}</em>`:''}${nq?`<em>📝 ${nq===1?'كويز':nq+' كويزات'}</em>`:''}${nf-nq>0?`<em>📎 ${nf-nq} ملف</em>`:''}</span></span><span class="lbd2 ${dn?'ok':''}">${dn?'✔ مكتملة':'جديدة'}</span><span class="lxc"></span><i class="lxp"></i></summary><div class="lxb">${op?lxFull(x):''}</div></details></article>`}).join('')}</div>`}
 
 /* ---- الكويز ---- */
 function quizView(id){cur='quiz';const q=QZ.find(x=>x.id===id),it=ITM.find(x=>x.id===id);
  if(!q){$('#main').innerHTML='<main><p class="empty">مفيش اختبار للمحاضرة دي.</p></main>';return}
  const rd=me&&RS.find(r=>r.id===id+'_'+me.uid);if(rd&&!adm){$('#main').innerHTML=`<main><a class="btn ghost sm" href="#/s/${esc(it?it.sid:'')}">رجوع للمحاضرة</a><h2>📝 ${esc(q.title||'اختبار')}</h2>${quizLocked(q,id,rd)}</main>`;return}
- $('#main').innerHTML=`<main><a class="btn ghost sm" href="#/s/${esc(it?it.sid:'')}">رجوع للمحاضرة</a><h2>📝 ${esc(q.title||'اختبار')}</h2><p class="empty" style="text-align:start;padding:0">${esc(it?it.title:'')}</p>${q.pdf?`<a class="btn" href="${esc(q.pdf)}" target="_blank" rel="noopener">📄 افتح ملف الأسئلة</a>`:''}${q.qs.map((s,i)=>`<div class="box qbx"><b>${i+1}. ${esc(s.q||'')}</b>${/^data:image\//.test(s.img||'')?`<img class="qimg" src="${s.img}" alt="">`:''}${qOpts(s,i,id)}</div>`).join('')}<button class="btn" id="qs" data-a="qsub" data-id="${esc(id)}">سلّم واعرف نتيجتك</button><div id="qr"></div></main>`}
+ $('#main').innerHTML=`<main><a class="btn ghost sm" href="#/s/${esc(it?it.sid:'')}">رجوع للمحاضرة</a><div class="qhero"><span class="qhi">📝</span><div><h2>${esc(q.title||'اختبار')}</h2><small>${esc(it?it.title:'')} · ${q.qs.length} سؤال · محاولة واحدة</small></div></div><div class="qpg" id="qpg"><span>أجبت 0 من ${q.qs.filter(s=>s.t!=='essay').length}</span><u><i></i></u></div>${q.pdf?`<a class="btn" href="${esc(q.pdf)}" target="_blank" rel="noopener">📄 افتح ملف الأسئلة</a>`:''}${q.qs.map((s,i)=>`<div class="box qbx"><b>${i+1}. ${esc(s.q||'')}</b>${/^data:image\//.test(s.img||'')?`<img class="qimg" src="${s.img}" alt="">`:''}${qOpts(s,i,id)}</div>`).join('')}<button class="btn" id="qs" data-a="qsub" data-id="${esc(id)}">سلّم واعرف نتيجتك</button><div id="qr"></div></main>`}
 async function gradeQ(id){const q=QZ.find(x=>x.id===id);let sc=0;if(!adm&&RS.some(r=>r.id===id+'_'+me.uid))return toast('الاختبار ده اتحلّ قبل كده');const qb=$('#qs');if(qb){if(qb.dataset.l)return;qb.dataset.l=1}const MT=q.qs.filter(x=>x.t!=='essay').length||1;await sendEssays(q,id);
  q.qs.forEach((s,i)=>{if(s.t==='essay')return;const c=document.querySelector(`input[name=q${i}]:checked`);if(c&&+c.value===s.a)sc++;document.querySelectorAll(`input[name=q${i}]`).forEach(r=>{r.disabled=true;const l=r.parentElement;if(+r.value===s.a)l.classList.add('ok');else if(r.checked)l.classList.add('no')})});
  $('#qs').hidden=true;const p=Math.round(sc/MT*100);
- $('#qr').innerHTML=`<div class="box res rise"><div class="big">${p>=50?'🎉':'💪'} ${sc} / ${MT}</div><b>${p}%</b><p>${p>=85?'ممتاز! استمر':p>=50?'كويس، راجع الأسئلة اللي غلطت فيها':'محتاج مراجعة أكتر'}</p><p class="empty">محاولة واحدة فقط ✔</p></div>`;
+ $('#qr').innerHTML=`<div class="box res rise"><div class="qrg" style="--p:${p}"><b>${p}%</b></div><div class="big">${p>=50?'🎉':'💪'} ${sc} / ${MT}</div><p>${p>=85?'ممتاز! استمر':p>=50?'كويس، راجع الأسئلة اللي غلطت فيها':'محتاج مراجعة أكتر'}</p><p class="empty">محاولة واحدة فقط ✔</p></div>`;
  $('#qr').scrollIntoView({behavior:'smooth'});const r=LSG('res_');r[id]={s:sc,t:MT};LSS('res_',r);const d=LSG('done_');d[id]=1;LSS('done_',d);
  await setDoc(doc(db,'results',id+'_'+me.uid),{qid:id,uid:me.uid,name:MY.name||'',score:sc,total:MT,ts:Date.now()})}
 let qn=0;
@@ -1033,7 +1055,7 @@ function addQ(s){const n=qn++,d=document.createElement('div');d.className='box';
 function addK(i){const n=qn++,d=document.createElement('div');d.className='box';d.innerHTML=`<b>سؤال ${i+1}</b>${['أ','ب','ج','د'].map((l,j)=>`<label class="opt" style="display:inline-flex;margin:4px"><input type="radio" name="r${n}" value="${j}" ${j?'':'checked'}> ${l}</label>`).join('')}`;$('#qb2').appendChild(d)}
 function loadQ(){const q=QZ.find(x=>x.id===$('#qi').value),p=!!(q&&q.pdf);$('#qb2').innerHTML='';$('#qt2').value=q?q.title:'';$('#qm').value=p?'p':'t';$('#qp').hidden=!p;$('#qaddb').hidden=p;
  if(q)q.qs.forEach((s,i)=>{if(p){addK(i);$('#qb2').lastChild.querySelector(`input[value="${s.a}"]`).checked=true}else addQ(s)});qsel()}
-function qsel(){const xl=$('#xl');if(xl){const w=xl.value;xl.innerHTML='<option value="">بدون ربط بمحاضرة (يظهر لوحده)</option>'+ITM.filter(x=>x.kind==='video').map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<option value="${esc(x.id)}">ملف ضمن: ${esc(s?s.name:'')} - ${esc(x.title)}</option>`}).join('');xl.value=w}const e=$('#qi');if(!e)return;const v=e.value;e.innerHTML=ITM.filter(x=>x.kind==='video').map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<option value="${esc(x.id)}">${esc(s?s.name:'')} - ${esc(x.title)}</option>`}).join('');if(v)e.value=v;
+function qsel(){const xg=$('#xg');if(xg){const w=xg.value,ids=new Set(ITM.filter(x=>x.kind==='video').map(x=>x.id));xg.innerHTML='<option value="">محاضرة في شريط جديد لوحدها</option>'+ITM.filter(x=>x.kind==='video'&&!x.lid&&!(x.par&&ids.has(x.par))).map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<option value="${esc(x.id)}">أضفها في نفس شريط: ${esc(s?s.name:'')} - ${esc(x.title)}</option>`}).join('');xg.value=w}const xl=$('#xl');if(xl){const w=xl.value;xl.innerHTML='<option value="">بدون ربط بمحاضرة (يظهر لوحده)</option>'+ITM.filter(x=>x.kind==='video').map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<option value="${esc(x.id)}">ملف ضمن: ${esc(s?s.name:'')} - ${esc(x.title)}</option>`}).join('');xl.value=w}const e=$('#qi');if(!e)return;const v=e.value;e.innerHTML=ITM.filter(x=>x.kind==='video').map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<option value="${esc(x.id)}">${esc(s?s.name:'')} - ${esc(x.title)}</option>`}).join('');if(v)e.value=v;
  $('#qres').innerHTML=RS.filter(r=>r.qid===e.value).sort((a,b)=>b.ts-a.ts).map(r=>`<div class="li"><span>${esc(r.name)}</span><b>${r.score}/${r.total}</b></div>`).join('')||'<p class="empty">لسه محدش حل كويز المحاضرة دي.</p>'}
 
 /* ---- العدّاء + النشطون + الإعلانات ---- */
@@ -1072,19 +1094,21 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#instB').
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ===== v4: مشغّل محاضرات بدون تحكم في الشريط الزمني ===== */
-function vp(x){return `<div class="vp" data-id="${esc(x.id)}" ${x.yt?`data-yt="${esc(x.yt)}"`:`data-src="${esc(x.url)}"`}><div class="vps"></div><div class="vpo" data-a="vpp"></div><div class="vbar"><button class="vpb1" data-a="vpp" aria-label="تشغيل / إيقاف">▶</button><div class="vtr"><i></i></div><small class="vpt">0:00</small><span title="التقدّم بيتسجّل تلقائي">🔒</span>${x.yt?'<button class="vpb1" data-a="vnat" aria-label="مشغّل كامل" title="لو الفيديو مش بيشتغل اضغط هنا">🎬</button>':''}<button class="vpb1" data-a="vwd" aria-label="عرض أكبر">↔</button><button class="vpb1" data-a="vfs" aria-label="ملء الشاشة">⛶</button></div></div>`}
+function vp(x){return `<div class="vp nat" data-id="${esc(x.id)}" ${x.yt?`data-yt="${esc(x.yt)}"`:`data-src="${esc(x.url)}"`}><div class="vps"></div></div>`}
+const VINF=`<div class="vinf"><div class="vih"><span class="vpl">📊 أنجزت <b class="vpc">0%</b> من المحاضرة</span><small class="vpt">0:00</small><span class="vst">⏳ جاري المتابعة</span></div><div class="vtr"><i></i></div></div>`;
+const VQ=(el,q)=>el.querySelector(q)||(el.closest('.lx')&&el.closest('.lx').querySelector(q))||{style:{},textContent:''};
 const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function vui(el,pl){el._pl=pl;el.classList.toggle('pl',pl);const b=el.querySelector('.vpb1');if(b)b.textContent=pl?'⏸':'▶'}
-function vprog(el,t,d){if(!d||!isFinite(d))return;const id=el.dataset.id,p=Math.min(100,Math.floor(t/d*100));el.querySelector('.vpt').textContent=fmt(t)+' / '+fmt(d)+' · أنجزت '+p+'%';el.querySelector('.vtr i').style.width=p+'%';
+function vprog(el,t,d){if(!d||!isFinite(d))return;const id=el.dataset.id,p=Math.min(100,Math.floor(t/d*100));VQ(el,'.vpt').textContent=fmt(t)+' / '+fmt(d);VQ(el,'.vpc').textContent=p+'%';{const f=VQ(el,'.vinf');if(f.classList){f.classList.toggle('done',p>=90);VQ(el,'.vst').textContent=p>=90?'✅ أنجزت المحاضرة':'⏳ جاري المتابعة'}};VQ(el,'.vtr i').style.width=p+'%';
  const w=LSG('wp_');if(p>(w[id]||0)){w[id]=p;LSS('wp_',w)}
  if(p>=90){const dn=LSG('done_');if(!dn[id]){dn[id]=1;LSS('done_',dn);toast('اتسجّل إنجازك ✅ خلّصت المحاضرة');showThanks(id);const b=document.querySelector(`[data-a="done"][data-id="${id}"]`);if(b){b.classList.add('on');b.innerHTML='<i>✅</i> تمت المذاكرة'}}}}
-function vinit0(el){el.dataset.ok=1;const s=el.querySelector('.vps'),id=el.dataset.id,w=LSG('wp_')[id]||0;el.querySelector('.vtr i').style.width=w+'%';
- if(el.dataset.yt){const f=document.createElement('iframe');f.src=YTU(el.dataset.yt,0);f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.setAttribute('tabindex','-1');f.onload=()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}};s.style.background='#000 url(https://i.ytimg.com/vi/'+el.dataset.yt+'/hqdefault.jpg) center/cover';const go=()=>{s.appendChild(f);el._f=f};if('IntersectionObserver' in window){const o=new IntersectionObserver(a=>{if(a[0].isIntersecting){o.disconnect();go()}},{rootMargin:'600px'});o.observe(el)}else go()}
+function vinit0(el){el.dataset.ok=1;const s=el.querySelector('.vps'),id=el.dataset.id,w=LSG('wp_')[id]||0;VQ(el,'.vtr i').style.width=w+'%';VQ(el,'.vpc').textContent=w+'%';if(w>=90){const f=VQ(el,'.vinf');if(f.classList){f.classList.add('done');VQ(el,'.vst').textContent='✅ أنجزت المحاضرة'}};
+ if(el.dataset.yt){const f=document.createElement('iframe');f.src=YTU(el.dataset.yt,1);f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.setAttribute('tabindex','-1');f.onload=()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*');f.contentWindow.postMessage(JSON.stringify({event:'command',func:'setPlaybackQuality',args:['hd1080']}),'*')}catch(e){}};s.style.background='#000';const go=()=>{s.appendChild(f);el._f=f};if('IntersectionObserver' in window){const o=new IntersectionObserver(a=>{if(a[0].isIntersecting){o.disconnect();go()}},{rootMargin:'600px'});o.observe(el)}else go()}
  else if(DRV(el.dataset.src)){const f=document.createElement('iframe');f.src='https://drive.google.com/file/d/'+DRV(el.dataset.src)+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;s.appendChild(f);el.classList.add('nat');setTimeout(()=>vprog(el,90,100),60000)}
- else{const v=document.createElement('video');v.src=el.dataset.src;v.preload='metadata';v.playsInline=true;v.disablePictureInPicture=true;v.setAttribute('controlsList','nodownload noplaybackrate');let mx=0;
+ else{const v=document.createElement('video');v.src=el.dataset.src;v.controls=true;v.preload='metadata';v.playsInline=true;v.disablePictureInPicture=true;v.setAttribute('controlsList','nodownload noplaybackrate');let mx=0;
   v.ontimeupdate=()=>{if(!v.seeking&&v.currentTime>mx)mx=v.currentTime;vprog(el,v.currentTime,v.duration)};v.onseeking=()=>{if(v.currentTime>mx+1)v.currentTime=mx};v.onended=()=>vprog(el,v.duration,v.duration);v.onplay=()=>vui(el,true);v.onpause=()=>vui(el,false);v.oncontextmenu=e=>e.preventDefault();el._v=v;s.appendChild(v)}}
 function vscan(){document.querySelectorAll('.vp:not([data-ok])').forEach(vinit)}
-new MutationObserver(vscan).observe(document.body,{childList:true,subtree:true});vscan();
+new MutationObserver(moDeb(vscan)).observe(document.body,{childList:true,subtree:true});vscan();
 addEventListener('message',e=>{if(!/youtube/.test(e.origin))return;let d;try{d=JSON.parse(e.data)}catch(_){return}if(!d.info)return;const el=[...document.querySelectorAll('.vp')].find(x=>x._f&&x._f.contentWindow===e.source);if(!el)return;const i=d.info;if(i.playerState!==undefined){vui(el,i.playerState===1);if(i.playerState===1)trackView(el.dataset.id);else if(i.playerState===2||i.playerState===0)trackView(el.dataset.id,1)};if(i.duration)el._d=i.duration;if(i.currentTime!==undefined){el._t=i.currentTime;if(i.currentTime>1)trackView(el.dataset.id)};if(el._d&&el._t!==undefined)vprog(el,el._t,el._d)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a="vpp"],[data-a="vfs"]');if(!b)return;const el=b.closest('.vp');if(!el)return;
  if(b.dataset.a==='vfs'){document.fullscreenElement?document.exitFullscreen():el.requestFullscreen&&el.requestFullscreen();return}
@@ -1267,7 +1291,7 @@ g.innerHTML=h})();
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="vwd"]');if(!b)return;const el=b.closest('.vp');if(!el)return;e.stopImmediatePropagation();e.preventDefault();const w=el.classList.toggle('vwide');b.textContent=w?'⇲':'↔';el.scrollIntoView({block:'center',behavior:'smooth'})},true);
 
 /* ===== v14 JS ===== */
-const YTU=(id,c)=>'https://www.youtube-nocookie.com/embed/'+id+'?controls='+c+'&disablekb='+(c?0:1)+'&modestbranding=1&rel=0&playsinline=1&fs=0&showinfo=0&iv_load_policy=3&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+const YTU=(id,c)=>'https://www.youtube-nocookie.com/embed/'+id+'?controls='+c+'&disablekb='+(c?0:1)+'&modestbranding=1&rel=0&playsinline=1&fs=1&showinfo=0&iv_load_policy=3&vq=hd1080&hl=ar&color=white&enablejsapi=1&origin='+encodeURIComponent(location.origin);
 const DRV=u=>{const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);return m?m[1]:''};
 function vnat(el){if(el.classList.contains('nat')||!el._f||!el.dataset.yt)return;el.classList.add('nat');el._f.src=YTU(el.dataset.yt,1)}
 addEventListener('message',e=>{if(!/youtube/.test(e.origin))return;const el=[...document.querySelectorAll('.vp')].find(x=>x._f&&x._f.contentWindow===e.source);if(el)el._got=1});
@@ -1307,7 +1331,7 @@ const TIPS_L=t=>esc(t),ILLU=`<svg class="dil" viewBox="0 0 150 120" aria-hidden=
 <g transform="rotate(16 134 70)"><rect x="130" y="34" width="9" height="56" rx="2" fill="#ffd24a"/><rect x="130" y="34" width="9" height="10" rx="2" fill="#ff6a7a"/><path d="M130 90l4.5 12 4.5-12z" fill="#f1d2a8"/><path d="M133 99l1.5 3 1.5-3z" fill="#333"/></g>
 <path d="M14 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"><animate attributeName="opacity" values="1;.15;1" dur="1.8s" repeatCount="indefinite"/></path><path d="M126 14l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#ffe27a"><animate attributeName="opacity" values=".2;1;.2" dur="2.2s" repeatCount="indefinite"/></path></svg>`;
 function putDash(){const h=document.querySelector('.hero2');if(!h||!me)return;let d=$('#dash');if(!d){d=document.createElement('section');d.id='dash';h.insertAdjacentElement('afterend',d)}const html=dashHTML();if(d.dataset.h!==html){d.innerHTML=html;d.dataset.h=html}}
-new MutationObserver(putDash).observe(document.body,{childList:true,subtree:true});setInterval(putDash,3000);
+new MutationObserver(moDeb(putDash)).observe(document.body,{childList:true,subtree:true});setInterval(putDash,3000);
 
 function welcome(){welcomeX();return;try{if(sessionStorage.getItem('wl'))return;sessionStorage.setItem('wl','1')}catch(e){return}
 const fn=nm2(MY.name)||'بطل',T=['جاهز لرحلة جديدة مع الأرقام؟','كل مسألة بتحلها بتقربك من هدفك','المثلثات أسهل لما تفهم دايرة الوحدة','المعادلة لغز، وإنت اللي هتحله','غلطتك النهاردة هي درسك بكرة'];
@@ -1377,14 +1401,27 @@ addEventListener('click',e=>{const t=e.target;if(t.matches('.qadd')){const d=t.c
 const OPENSN=new Set();
 function adminSeen(){const V=ITM.filter(x=>x.kind==='video');return V.map((x,i)=>{const v=VW.filter(y=>y.iid===x.id).sort((a,b)=>(b.ts||0)-(a.ts||0)),avg=v.length?Math.round(v.reduce((s,y)=>s+(y.pct||0),0)/v.length):0,sb=SUB.find(s=>s.id===x.sid);
 return `<details class="sa"><summary><span class="lnum">${i+1}</span><div><b>${esc(x.title)}</b><small>${esc(sb?sb.name:'')} · ${v.length} حساب شاف</small></div><span class="ring" style="--p:${avg}"><b>${avg}%</b></span></summary>${v.map(y=>{const u=USR.find(z=>z.id===y.uid)||{},n=y.name||u.name||'طالب',p=Math.round(y.pct||0);return `<div class="sr"><i class="avt" style="background:hsl(${hue(n)},55%,45%)">${esc((nm2(n)||'?')[0])}</i><div><b>${esc(n)}</b><small dir="ltr">${esc(u.phone||'')}</small></div><div class="sbar"><u><i style="width:${p}%"></i></u><span>⏱ وقف عند <b>${fmt(y.sec||0)}</b>${y.dur?' من '+fmt(y.dur):''} · ${p}%</span></div><small>${tm(y.ts)}</small></div>`}).join('')||'<p class="empty">لسه ما حدش شاف المحاضرة.</p>'}</details>`}).join('')||'<p class="empty">لسه مفيش محاضرات فيديو.</p>'}
-function paintSeen(){const e=$('#seenl');if(e&&adm)e.innerHTML=adminSeen()}
+function paintSeen(){const e=$('#seenl');if(e&&adm&&isOpen('الرؤية'))e.innerHTML=adminSeen()}
 const tv={};function trackView(id,force){if(adm||!me)return;const el=document.querySelector('.vp[data-id="'+id+'"]');if(!el)return;if(!force&&Date.now()-(tv[id]||0)<15000)return;const sec=Math.floor(el._t||0),dur=Math.floor(el._d||0);if(!sec&&!force)return;tv[id]=Date.now();setDoc(doc(db,'views',id+'_'+me.uid),{iid:id,uid:me.uid,name:MY.name||'',pct:Math.max(LSG('wp_')[id]||0,dur?Math.round(sec/dur*100):0),sec,dur,ts:Date.now()})}
 document.addEventListener('visibilitychange',()=>{});
 const b64=k=>Uint8Array.from(atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function enablePush(){if(!NET)return toast('الإشعارات بتشتغل بعد رفع الموقع على السيرفر');if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))return toast('على الآيفون: ثبّت التطبيق من «إضافة إلى الشاشة الرئيسية» الأول');
- try{if(await Notification.requestPermission()!=='granted')return toast('لازم توافق على الإشعارات');const k=(await (await fetch('/api/push/key')).json()).key;if(!k)return toast('الإشعارات مش مفعّلة على السيرفر');const r=await navigator.serviceWorker.ready;const s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)});await api('/api/push/sub',s.toJSON());localStorage.setItem('pushOn','1');$('#ntB')?.remove();toast('🔔 الإشعارات اتفعّلت')}catch(e){toast('ماقدرتش أفعّل الإشعارات')}}
-addEventListener('click',e=>{if(e.target.id==='ntB')enablePush();const b=e.target.closest('[data-seen]');if(b){const id=b.dataset.seen,p=document.querySelector('.seenp[data-id="'+id+'"]');if(!p)return;p.hidden=!p.hidden;b.classList.toggle('on',!p.hidden);p.hidden?OPENSN.delete(id):OPENSN.add(id)}});
-new MutationObserver(()=>{if(me&&!adm&&!$('#ntB')&&localStorage.getItem('pushOn')!=='1'&&(!('Notification' in window)||Notification.permission!=='denied')){const t=document.querySelector('.top');if(t){const b=document.createElement('button');b.id='ntB';b.className='lk';b.textContent='🔔 إشعارات';t.appendChild(b)}}}).observe(document.body,{childList:true,subtree:true});
+const PUSHOK=()=>'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+async function pushSub(){const k=(await (await fetch('/api/push/key')).json()).key;if(!k)return false;const r=await navigator.serviceWorker.ready;let sb=await r.pushManager.getSubscription();if(!sb)sb=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)});await api('/api/push/sub',sb.toJSON());try{localStorage.setItem('pushOn','1')}catch(e){}return true}
+async function enablePush(){if(!NET)return'demo';if(!PUSHOK())return'unsupported';try{let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted')return p;await pushSub();return'granted'}catch(e){return'error'}}
+const PGM='<div class="pg-mock"><span class="pg-ic">π</span><div><b>🎥 محاضرة جديدة</b><em>«الفصل الأول: النهايات»</em><small>منصة المنسق يوسف محمد · دلوقتي</small></div></div>';
+function pgHTML(den){return`<div class="pg-bg"><i></i><i></i><i></i></div><div class="pg-card"><div class="pg-bell"><span>${den?'🔕':'🔔'}</span><i></i><i></i></div><small class="pg-brand">منصة المنسق يوسف محمد</small>${den?`<h2>الإشعارات متقفلة على جهازك</h2><p>عشان توصلك المحاضرات والكويزات والإعلانات فورًا: افتح إعدادات المتصفح أو الموقع، اختار «الإشعارات» ثم «السماح»، وبعدها حدّث الصفحة.</p><button class="btn y pg-go" data-a="pgskip">تمام، كمّل</button>`:`<h2>فعّل الإشعارات عشان ما يفوتكش حاجة</h2><p>هتوصلك رسالة على جهازك أول ما تنزل محاضرة جديدة، أو كويز، أو إعلان، أو بث مباشر، أو يبدأ وضع الصيانة.</p>${PGM}<button class="btn y pg-go" data-a="pgon">🔔 تفعيل الإشعارات</button><small class="pg-note">اضغط «السماح» في الرسالة اللي هتظهر لك بعد الضغط</small>`}</div>`}
+function pushGate(){if($('#pgate'))return;const sup=PUSHOK();if(NET){if(!sup)return;if(Notification.permission==='granted'){pushSub().catch(()=>{});return}}
+ const g=document.createElement('div');g.id='pgate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.innerHTML=pgHTML(NET&&Notification.permission==='denied');document.body.appendChild(g);document.documentElement.classList.add('pg-lock')}
+const pgClose=()=>{const g=$('#pgate');if(g){g.classList.add('out');setTimeout(()=>g.remove(),300)}document.documentElement.classList.remove('pg-lock')};
+addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-a="pgon"],[data-a="pgskip"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();
+ if(a.dataset.a==='pgskip')return pgClose();a.disabled=true;const r=await enablePush();a.disabled=false;
+ if(r==='granted'){toast('🔔 تمام! الإشعارات اتفعّلت');pgClose()}
+ else if(r==='demo'){toast('دي معاينة شكل الرسالة. الإشعارات الحقيقية بتشتغل بعد الرفع على Railway');pgClose()}
+ else if(r==='denied'){const g=$('#pgate');if(g)g.innerHTML=pgHTML(true)}
+ else if(r==='default'){const n=document.querySelector('#pgate .pg-note');if(n){n.textContent='لازم تضغط «السماح» عشان تكمّل 👆';n.classList.add('warn')}}
+ else pgClose()},true);
+addEventListener('click',e=>{const b=e.target.closest('[data-seen]');if(b){const id=b.dataset.seen,p=document.querySelector('.seenp[data-id="'+id+'"]');if(!p)return;p.hidden=!p.hidden;b.classList.toggle('on',!p.hidden);p.hidden?OPENSN.delete(id):OPENSN.add(id)}});
+new MutationObserver(moDeb(()=>{if(me){if(!window._pgd&&(!adm||!NET)){window._pgd=1;pushGate()}}else window._pgd=0})).observe(document.body,{childList:true,subtree:true});
 
 function seenView(){cur='seen';const V=ITM.filter(x=>x.kind==='video'),ppl=new Set(VW.map(x=>x.uid)).size,tot=VW.length;
 $('#main').innerHTML=`<main class="sn"><section class="snh"><span>👁</span><div><h2>الرؤية</h2><p>مين شاف المحاضرات وأنجز كام في المية</p></div></section>
@@ -1437,7 +1474,7 @@ const CXS=`<svg class="cx" viewBox="0 0 460 420"><defs><linearGradient id="cg1" 
 
 function welcomeX0(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
- const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button>${push?'<button class="btn ghost" data-a="wlpush">🔔 فعّل الإشعارات</button>':''}</div></div>`;document.body.appendChild(w);
+ const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,7500)}
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a="wlgo"],[data-a="wlpush"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const w=$('#wlc');if(a.dataset.a==='wlgo'){w&&w._c&&w._c()}else{enablePush();a.remove()}},true);
 function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(prefers-reduced-motion:reduce)').matches,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
@@ -1470,7 +1507,7 @@ function epi(){mathScene(document.getElementById('mx'))}
 function welcomeX(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
  const w=document.createElement('div');w.id='wlc';w.className='wp';w.setAttribute('role','dialog');
- w.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wp-card"><div class="wp-av"><b>${esc([...fn][0]||'؟')}</b></div><small>${gr}</small><h1>أهلاً بك يا <span class="nm">${esc(fn)}</span></h1><p>${esc(SET.title||DT)} — رحلتك في الرياضيات تبدأ من هنا</p><div class="wp-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wp-bar"><i></i></div><div class="wp-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button>${push?'<button class="btn ghost" data-a="wlpush">🔔 فعّل الإشعارات</button>':''}</div></div>`;
+ w.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wp-card"><div class="wp-av"><b>${esc([...fn][0]||'؟')}</b></div><small>${gr}</small><h1>أهلاً بك يا <span class="nm">${esc(fn)}</span></h1><p>${esc(SET.title||DT)} — رحلتك في الرياضيات تبدأ من هنا</p><div class="wp-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wp-bar"><i></i></div><div class="wp-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;
  document.body.appendChild(w);mathScene(w.querySelector('canvas'),{n:22});
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,6500)}
 function showAd(){if(!me||$('#adbox'))return;const v=LSG('seenA_'),n=ANN.filter(a=>!v[a.id]).sort((a,b)=>a.ts-b.ts);if(!n.length)return;const d=document.createElement('div');d.id='adbox';d.className='modal';
@@ -1512,7 +1549,7 @@ function mathScene(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'
  const f=()=>{if(!c.isConnected){removeEventListener('resize',fit);return}g.clearRect(0,0,W,H);const k=SC[o.k||(typeof SET!=='undefined'&&SET.anim)||'graphs']||SC.graphs;g.lineWidth=1;g.strokeStyle='#ffffff0d';for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   try{k(g,W,H,t,S,X)}catch(e){}
   g.textAlign='center';Q.forEach(p=>{p.y-=p.v;p.a+=.02;if(p.y<-.1){p.y=1.1;p.x=Math.random()}g.globalAlpha=.14+.14*Math.sin(p.a);g.fillStyle='#fff';g.font=`600 ${p.z}px Cambria,serif`;g.fillText(p.s,p.x*W,p.y*H)});g.globalAlpha=1;t+=.016;if(!still)requestAnimationFrame(f)};f()}
-new MutationObserver(()=>document.querySelectorAll('#animgrid canvas:not([data-on])').forEach(c=>{c.dataset.on=1;mathScene(c,{k:c.dataset.k,cx:.5,n:6})})).observe(document.body,{childList:true,subtree:true});
+
 function vErr(el){if(!el||el.querySelector('.verr'))return;const u=el.dataset.src||(el.dataset.yt?'https://youtu.be/'+el.dataset.yt:''),d=document.createElement('div');d.className='verr';d.innerHTML='<b>⚠️ الفيديو مش راضي يشتغل</b><small>اتأكد من النت أو جرّب تاني بعد شوية</small>'+(/^https:/.test(u)?`<a class="btn y sm" href="${esc(u)}" target="_blank" rel="noopener">افتح الفيديو في تبويب جديد</a>`:'');el.appendChild(d)}
 function vinit(el){try{vinit0(el)}catch(e){vErr(el);return}if(el._v){el._v.addEventListener('error',()=>vErr(el));el._v.addEventListener('loadeddata',()=>el.querySelector('.verr')?.remove())}}
 
@@ -1522,9 +1559,12 @@ addEventListener('message',e=>{if(!/youtube/.test(e.origin))return;let d;try{d=J
 
 const FOLD=/إجابات المقالي|الرؤية/,FOPEN=new Set();
 function foldInit(){document.querySelectorAll('#main main>.box:not([data-fd])').forEach(b=>{const h=b.querySelector(':scope>h3');if(!h)return;const m=FOLD.exec(h.textContent);if(!m)return;b.dataset.fd=m[0];b.classList.add('fold');if(FOPEN.has(m[0]))b.classList.add('open');h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded',FOPEN.has(m[0]))})}
-new MutationObserver(foldInit).observe(document.body,{childList:true,subtree:true});foldInit();
-const foldTog=e=>{const h=e.target.closest&&e.target.closest('.box.fold>h3');if(!h||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const b=h.parentNode,k=b.dataset.fd,o=b.classList.toggle('open');o?FOPEN.add(k):FOPEN.delete(k);h.setAttribute('aria-expanded',o)};
+new MutationObserver(moDeb(foldInit)).observe(document.body,{childList:true,subtree:true});foldInit();
+const foldTog=e=>{const h=e.target.closest&&e.target.closest('.box.fold>h3');if(!h||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const b=h.parentNode,k=b.dataset.fd,o=b.classList.toggle('open');o?FOPEN.add(k):FOPEN.delete(k);if(o){if(k==='الرؤية')paintSeen();else if(k==='إجابات المقالي'){const e=$('#ansl');if(e)e.innerHTML=ansHTML()}}h.setAttribute('aria-expanded',o)};
 addEventListener('click',foldTog);addEventListener('keydown',foldTog);
+(function(){const t=new WeakMap(),show=el=>{el.classList.add('vhov');clearTimeout(t.get(el));t.set(el,setTimeout(()=>el.classList.remove('vhov'),2600))};['pointermove','pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,e=>{const el=e.target.closest&&e.target.closest('.vp');if(el)show(el)},{passive:true}))})();
+(function(){addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.lk3');if(!b)return;setTimeout(()=>{if(!b.classList.contains('on'))return;b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),700);const r=b.getBoundingClientRect();for(let i=0;i<7;i++){const h=document.createElement('span');h.className='hfx';h.textContent=['❤️','💖','💗','✨'][i%4];h.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px`;document.body.appendChild(h);h.animate([{transform:'translate(-50%,-50%) scale(.5)',opacity:1},{transform:`translate(calc(-50% + ${(Math.random()-.5)*110}px),${-60-Math.random()*70}px) scale(1.2)`,opacity:0}],{duration:800+Math.random()*400,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>h.remove()}},60)});
+document.addEventListener('change',e=>{if(!e.target.matches||!e.target.matches('.qbx input[type=radio]'))return;const mc=[...document.querySelectorAll('.qbx')].filter(b=>b.querySelector('input[type=radio]')),an=mc.filter(b=>b.querySelector('input:checked')).length,pg=document.getElementById('qpg');if(pg){pg.querySelector('i').style.width=(mc.length?an/mc.length*100:0)+'%';pg.querySelector('span').textContent='أجبت '+an+' من '+mc.length}})})();
 </script>
 <style>
 .chat{border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px #1b2a7833;background:var(--panel)}
@@ -1757,6 +1797,223 @@ main:has(.qbx){max-width:780px;padding-bottom:130px}#qs{position:sticky;bottom:9
 <style>
 .box.fold>h3{cursor:pointer;user-select:none;justify-content:space-between}.box.fold>h3::after{content:"▾";font-size:1.1rem;opacity:.8;transition:transform .25s}.box.fold.open>h3::after{transform:rotate(180deg)}
 .box.fold:not(.open)>*:not(h3){display:none!important}.box.fold:not(.open)>h3{margin-bottom:0!important;padding-bottom:0!important;border-bottom:0!important}
+</style>
+<style>
+/* ===== v5.7: مشغّل بنسبته الحقيقية + لوحة تحكم خفيفة ===== */
+.vp{--arn:1.7778;--vh:78vh;aspect-ratio:var(--arn)!important;width:min(100%,calc(var(--vh)*var(--arn)))!important;margin-inline:auto!important;height:auto!important;max-height:none!important;border-radius:14px!important}
+.vp .vps video{object-fit:contain!important;background:#000}
+.vp .vbar{transition:opacity .3s}.vp.pl:not(.vhov) .vbar{opacity:0!important;pointer-events:none}
+.vp.vwide{--vh:calc(100dvh - 64px);width:min(100%,calc(var(--vh)*var(--arn)))!important;margin-inline:auto!important;border-radius:0!important}
+body:has(.vp.vwide) .side{display:none!important}
+body:has(.vp.vwide) .lay{grid-template-columns:minmax(0,1fr)!important;max-width:none!important}
+body:has(.vp.vwide) main{max-width:none!important;padding-inline:0!important}
+body:has(.vp.vwide) .lec{padding:0 0 12px!important;border-radius:0!important;border-inline:0!important}
+body:has(.vp.vwide) .lec>*:not(.stage){margin-inline:14px}
+.vp:fullscreen,.vp:-webkit-full-screen,.vp.vfx{width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;border-radius:0!important;margin:0!important}
+@media(min-width:1000px){.lay{max-width:1600px!important}body:not(:has(.qbx)):not(.adm) main{max-width:1360px!important}}
+/* لوحة التحكم */
+body.adm .fx,body.adm #bgs{display:none!important}
+body.adm *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.adm .box{content-visibility:auto;contain-intrinsic-size:auto 200px;animation:none!important;box-shadow:none!important}
+body.adm .li{flex-wrap:wrap;gap:6px}
+body.adm #aU,body.adm #aI{max-height:70vh;overflow:auto}
+.anprev{width:100%;height:clamp(150px,26vw,240px);display:block;margin-top:10px;border-radius:16px;background:linear-gradient(135deg,#1b2a78,#4b2fb5 60%,#0b6b8a)}
+@media(min-width:900px){body.adm main{max-width:1240px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}body.adm main>h2,body.adm main>.atabs,body.adm main>.astat{grid-column:1/-1}body.adm main>.box{margin:0}body.adm main>.box:has(#aU),body.adm main>.box:has(#aI),body.adm main>.box:has(#ansl),body.adm main>.box:has(#seenl){grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.vp .vbar{transition:none}}
+</style>
+<style>
+/* ===== v5.8: مشغّل عادي زي منصات الأفلام ===== */
+.vp .vps{background:#000!important}
+.vp .vps iframe{top:0!important;left:0!important;width:100%!important;height:100%!important;pointer-events:auto!important}
+.vp .vbar,.vp .vpo{display:none!important}
+.vp{box-shadow:0 18px 50px -12px #000c;border:1px solid #ffffff14}
+.vinf{display:flex;align-items:center;gap:10px;margin:8px 4px 0;direction:rtl}
+.vinf .vtr{flex:1;height:5px;background:#ffffff26;border-radius:9px;overflow:hidden}.vinf .vtr i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddcff,#7a6bff,#ff6ad5);transition:width .4s}
+.vinf .vpt{color:var(--mute);white-space:nowrap;font-size:.82rem}
+</style>
+<style>
+/* ===== v5.9 ===== */
+.vp,.vp.vwide{--arn:1.7778!important;aspect-ratio:16/9!important;width:100%!important;margin-inline:0!important;border-radius:18px!important;background:#000}
+.vinf{display:block;margin:12px 2px 2px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#ffffff12,#ffffff06);border:1px solid #ffffff1c}
+.vinf .vih{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.vinf .vpl{font-weight:700}.vinf .vpc{color:#ffe27a;font-size:1.1rem}
+.vinf .vpt{margin-inline-start:auto;color:var(--mute);direction:ltr}
+.vinf .vst{padding:3px 11px;border-radius:99px;font-size:.78rem;background:#ffc93326;border:1px solid #ffc93355}
+.vinf.done .vst{background:#2fbf7133;border-color:#2fbf7188}
+.vinf .vtr{height:10px!important;border-radius:99px;background:#ffffff22 repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#ffffff44 calc(25% - 1px) 25%)!important;position:relative}
+.vinf .vtr i{height:100%;border-radius:99px;background:linear-gradient(90deg,#3ddcff,#7a6bff,#ff6ad5);position:relative;overflow:hidden}
+.vinf .vtr i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff66 50%,transparent 70%);translate:-100% 0;animation:shn 2.6s ease-in-out infinite}
+.vinf.done .vtr i{background:linear-gradient(90deg,#2fbf71,#9ef0b8)}
+@media(max-width:640px){.lec .stage{margin-inline:-10px!important;padding:0!important;border-radius:0!important;background:#000!important}.vp,.vp.vwide{border-radius:0!important;border:0!important;box-shadow:none!important}}
+/* لايك وتعليقات */
+.lec .rx{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px!important;padding:8px;border-radius:22px;background:linear-gradient(135deg,#ffffff14,#ffffff06);border:1px solid #ffffff1f;box-shadow:inset 0 1px 0 #ffffff1a}
+.lec .rx .act{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px!important;border:1px solid transparent!important;background:transparent!important;transition:transform .2s,background .25s,box-shadow .25s}
+.lec .rx .act i{font-style:normal;font-size:1.4rem;transition:transform .25s}
+.lec .rx .act:hover{background:#ffffff12!important;transform:translateY(-3px)}.lec .rx .act:hover i{transform:scale(1.2) rotate(-6deg)}.lec .rx .act:active{transform:scale(.94)}
+.lec .rx .act span{font-weight:800;font-size:1rem}.lec .rx .act em{font-style:normal;font-size:.74rem;opacity:.75}
+.lec .rx .lk3.on{background:linear-gradient(135deg,#ff4d8d55,#ff9a5a33)!important;border-color:#ff4d8d99!important;box-shadow:0 8px 22px #ff4d8d44}
+.lec .rx .lk3.on i{animation:hrt 1.6s ease-in-out infinite}.lec .rx .lk3.pop i{animation:hpop .6s cubic-bezier(.2,1.6,.4,1)}
+.lec .rx .act.on:not(.lk3){background:linear-gradient(135deg,#7a6bff55,#3ddcff33)!important;border-color:#7a6bff99!important}
+.lec .rx .act.q{background:linear-gradient(135deg,#ffc93333,#ff6ad522)!important;border-color:#ffc93388!important}
+@keyframes hrt{0%,100%{transform:scale(1)}15%{transform:scale(1.28)}30%{transform:scale(1)}45%{transform:scale(1.16)}}
+@keyframes hpop{0%{transform:scale(.3) rotate(-25deg)}60%{transform:scale(1.5) rotate(8deg)}100%{transform:scale(1)}}
+.hfx{position:fixed;z-index:9999;pointer-events:none;font-size:18px}
+.cmb{border-radius:20px!important;padding:14px!important;background:linear-gradient(160deg,#13205e,#0b1235)!important;border:1px solid #ffffff1c;box-shadow:0 16px 40px -14px #000}
+.cmb:not([hidden]){animation:cmo .35s cubic-bezier(.2,.9,.3,1) both}
+@keyframes cmo{from{opacity:0;transform:translateY(-10px) scale(.98)}}
+.cmt{animation:cmi .45s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--k,0)*70ms)}
+@keyframes cmi{from{opacity:0;transform:translateX(18px)}}
+.cmt>div{flex:1;min-width:0;background:#ffffff10;border:1px solid #ffffff14;border-radius:6px 18px 18px 18px;padding:8px 13px}
+.cmt>div p{margin:3px 0 0;line-height:1.7;overflow-wrap:anywhere}
+.cmt .avt{box-shadow:0 0 0 2px #ffffff30,0 6px 14px #0006;flex:none}
+.cmb .row{margin-top:10px;padding:5px;border-radius:99px;background:#ffffff10;border:1px solid #ffffff1c;flex-wrap:nowrap}
+.cmb .row input{border:0!important;background:transparent!important;border-radius:99px;min-width:0}
+.cmb .row .btn{border-radius:99px!important;flex:none}
+/* كويز */
+.qhero{display:flex;align-items:center;gap:14px;padding:18px;margin:12px 0;border-radius:24px;background:linear-gradient(135deg,#3346c8,#7a3fd1 60%,#c23fa6);box-shadow:0 18px 44px -12px #7a3fd199;position:relative;overflow:hidden}
+.qhero::after{content:"∑ ∫ π √";position:absolute;inset-inline-end:14px;bottom:-8px;font:800 3rem Cambria,serif;opacity:.12;letter-spacing:.2em}
+.qhero h2{margin:0;font-size:1.25rem;color:#fff}.qhero small{color:#e5ddff}
+.qhi{flex:none;width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:1.7rem;background:#ffffff26;animation:wpf 3s ease-in-out infinite}
+.qpg{position:sticky;top:60px;z-index:6;display:grid;gap:6px;padding:10px 14px;margin-bottom:12px;border-radius:16px;background:#0b1235ee;border:1px solid #ffffff1c}
+.qpg span{font-size:.85rem;color:#cfe0ff}.qpg u{height:7px;border-radius:9px;background:#ffffff1f;overflow:hidden}.qpg u i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c83ff,#3ddcff,#2ecc71);transition:width .4s}
+.qbx{counter-reset:o;position:relative;border-radius:22px!important;padding:18px!important;transition:border-color .25s,box-shadow .25s;animation:pop .4s backwards}
+.qbx:has(input:checked){border-color:#7c83ff!important;box-shadow:0 10px 30px -12px #7c83ff88}
+.qbx>b{font-size:1.1rem!important}
+@counter-style abj{system:fixed;symbols:'أ' 'ب' 'ج' 'د' 'هـ' 'و';suffix:''}
+.qbx .opt{counter-increment:o;display:flex!important;align-items:center;gap:12px;min-height:54px;border-radius:16px!important;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.qbx .opt::before{content:counter(o,abj);flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:#ffffff14;border:1px solid #ffffff22;transition:background .2s}
+.qbx .opt:hover{transform:translateX(-3px)}
+.qbx .opt input{position:absolute;opacity:0;pointer-events:none}
+.qbx .opt:has(input:checked)::before{background:linear-gradient(135deg,#7c83ff,#3ddcff);color:#06102e;border-color:transparent}
+.qbx .opt.ok::before{background:#2ecc71;color:#04210f}.qbx .opt.no::before{background:#e5383b}
+.qrg{width:130px;height:130px;margin:6px auto 12px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#3ddcff calc(var(--p)*1%),#ffffff1f 0);animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+.qrg b{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:#0b1235;font-size:1.7rem;color:#ffe27a}
+.res{text-align:center;border-radius:24px!important}
+.lci.lrow[data-a="qz"]{background:linear-gradient(135deg,#ffc93333,#ff6ad522)!important;border-color:#ffc93388!important}
+#qb2>.box{border-radius:18px;border:1px solid #ffffff1f;background:#ffffff08;padding:12px;margin:10px 0}
+@media(prefers-reduced-motion:reduce){.vinf .vtr i::after,.lec .rx .lk3.on i,.qhi,.cmt,.cmb{animation:none!important}}
+</style>
+<style>
+@media(max-width:640px){main:has(.lecs){padding-inline:0!important}main:has(.lecs)>h3,main:has(.lecs)>.sh2{margin-inline:14px}.lecs .lec{border-radius:0!important;border-inline:0!important;padding:10px!important}.lecs .lec .vinf,.lecs .lec .rx,.lecs .lec .cmb{margin-inline:4px}}
+.lec .stage{padding:0!important;background:#000!important;border-radius:18px!important;overflow:hidden}
+</style>
+<style>
+/* ===== v6.0: شريط المحاضرات (أكورديون) ===== */
+.lxh3{display:flex;align-items:center;gap:8px;margin:18px 4px 4px}
+.lxhint{margin:0 4px 14px;color:var(--mute);font-size:.85rem}
+.lecs{gap:12px!important}
+.lx{--a1:#ffc933;--a2:#ff7a59;position:relative;width:100%;border-radius:22px;background:linear-gradient(160deg,#18327f,#0f1d52);border:1px solid #ffffff22;box-shadow:0 12px 30px -16px #000c;overflow:hidden;color:#fff;transition:border-color .3s,box-shadow .3s,transform .25s}
+.lx::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:5px;background:linear-gradient(180deg,var(--a1),var(--a2));z-index:1}
+.lx:not(:has(.lxd[open])){content-visibility:auto;contain-intrinsic-size:auto 88px}
+@media(hover:hover){.lx:hover{transform:translateY(-2px);border-color:#ffffff4d}}
+.lx:has(.lxd[open]){border-color:var(--a1);box-shadow:0 18px 44px -18px var(--a2);transform:none}
+.lxd{scroll-margin-top:70px}.lx{scroll-margin-top:70px}
+.lxd>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px;padding-inline-start:20px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;user-select:none}
+.lxd>summary::-webkit-details-marker{display:none}
+.lxn{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font:800 1.15rem/1 'Readex Pro',sans-serif;color:#1d1030;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 18px -6px var(--a2)}
+.lxt{flex:1;min-width:0}
+.lxt b{display:block;font-size:1.04rem;line-height:1.5;color:#fff;overflow-wrap:anywhere}
+.lxt small{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:.78rem;line-height:1.7;color:#b9c8f5}
+.lxm{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.lxm em{font-style:normal;font-size:.72rem;padding:2px 9px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff1a;color:#d6e0ff}
+.lbd2{flex:none;padding:4px 11px;border-radius:99px;font-size:.74rem;font-weight:700;background:#ffc93326;color:#ffe08a;border:1px solid #ffc93355}
+.lbd2.ok{background:#2ecc7126;color:#9ef0b8;border-color:#2ecc7166}
+.lxc{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#ffffff16;transition:transform .3s,background .3s}
+.lxc::before{content:"";width:8px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.lxd[open] .lxc{transform:rotate(180deg);background:linear-gradient(135deg,var(--a1),var(--a2))}
+.lxd[open] .lxc::before{border-color:#1d1030}
+.lxp{position:absolute;inset-inline-start:0;bottom:0;height:3px;width:var(--p,0%);background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:0 3px 3px 0}
+.lxb:not(:empty){padding:6px 14px 16px;padding-inline-start:20px;animation:lxin .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes lxin{from{opacity:0;transform:translateY(-8px)}}
+.lx .stage{margin:0!important;padding:0!important;border-radius:18px!important;overflow:hidden;background:#000!important;animation:none!important;box-shadow:0 14px 34px -12px #000}
+.lxdesc{margin:4px 2px 12px;line-height:1.9;color:#d6e0ff;font-size:.92rem;white-space:pre-wrap}
+.lx .rx{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px!important;padding:8px;border-radius:22px;background:linear-gradient(135deg,#ffffff14,#ffffff06);border:1px solid #ffffff1f;box-shadow:inset 0 1px 0 #ffffff1a}
+.lx .rx .act{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px!important;border:1px solid transparent!important;background:transparent!important;transition:transform .2s,background .25s,box-shadow .25s}
+.lx .rx .act i{font-style:normal;font-size:1.4rem;transition:transform .25s}
+.lx .rx .act:hover{background:#ffffff12!important;transform:translateY(-3px)}.lx .rx .act:hover i{transform:scale(1.2) rotate(-6deg)}.lx .rx .act:active{transform:scale(.94)}
+.lx .rx .act span{font-weight:800;font-size:1rem}.lx .rx .act em{font-style:normal;font-size:.74rem;opacity:.75}
+.lx .rx .lk3.on{background:linear-gradient(135deg,#ff4d8d55,#ff9a5a33)!important;border-color:#ff4d8d99!important;box-shadow:0 8px 22px #ff4d8d44}
+.lx .rx .lk3.on i{animation:hrt 1.6s ease-in-out infinite}.lx .rx .lk3.pop i{animation:hpop .6s cubic-bezier(.2,1.6,.4,1)}
+.lx .rx .act.on:not(.lk3){background:linear-gradient(135deg,#7a6bff55,#3ddcff33)!important;border-color:#7a6bff99!important}
+.lx .rx .act.q{background:linear-gradient(135deg,#ffc93333,#ff6ad522)!important;border-color:#ffc93388!important}
+.lx .cmb,.lx .lkh{margin-top:10px}
+.lxk{margin-top:18px}
+.lxk h4{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font-size:1rem;color:#fff}
+.lxg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.lxf{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:linear-gradient(135deg,#ffffff14,#ffffff08);border:1px solid #ffffff1f;color:#fff;text-decoration:none;font:inherit;text-align:start;cursor:pointer;width:100%;transition:transform .2s,background .2s,border-color .2s,box-shadow .2s}
+.lxf:hover{transform:translateY(-3px);background:#ffffff1c;border-color:var(--a1);box-shadow:0 12px 26px -14px var(--a2)}
+.lxf:active{transform:scale(.97)}
+.lxi{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:1.4rem;background:#ffffff1a}
+.lxf.pdf .lxi{background:linear-gradient(135deg,#ff6b6b,#ff9a5a)}
+.lxf.lnk .lxi{background:linear-gradient(135deg,#3ddcff,#7a6bff)}
+.lxf.qz{background:linear-gradient(135deg,#ffc93333,#ff6ad522);border-color:#ffc93388}
+.lxf.qz .lxi{background:linear-gradient(135deg,#ffc933,#ff6ad5)}
+.lxx{flex:1;min-width:0}.lxx b{display:block;overflow-wrap:anywhere;line-height:1.5}.lxx small{color:#b9c8f5;font-size:.76rem}
+.lxa{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffffff16;font-size:.9rem}
+@media(max-width:640px){.lecs{margin-inline:10px}.lxhint{margin-inline:14px}.lx{border-radius:18px}.lxd>summary{padding:12px;padding-inline-start:17px;gap:10px}.lxn{width:40px;height:40px;border-radius:13px}.lbd2{display:none}.lxb:not(:empty){padding:4px 14px 14px}.lx .stage{margin-inline:-14px!important;border-radius:0!important}.lxg2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.lxb,.lx,.lxf,.lxc{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* ===== v6.1: شريط بمحاضرتين، بوابة الإشعارات، ملاءمة الأجهزة ===== */
+.lxk2{display:block;margin-top:3px;font-size:.8rem;line-height:1.5;color:var(--a1);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lxtabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.lxtabs::-webkit-scrollbar{display:none}
+.lxtab{flex:1 0 auto;min-width:140px;max-width:78%;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;border:1px solid #ffffff22;background:#ffffff0d;color:#d6e0ff;font:inherit;cursor:pointer;text-align:start;scroll-snap-align:start;transition:transform .2s,background .25s,box-shadow .25s}
+.lxtab:active{transform:scale(.96)}
+.lxtab span{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:#ffffff1f;font-weight:800;font-size:.82rem}
+.lxtab b{font-size:.88rem;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lxtab i{font-style:normal;margin-inline-start:auto;font-weight:800}
+.lxtab.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#1d1030;border-color:transparent;box-shadow:0 10px 20px -10px var(--a2)}
+.lxtab.on span{background:#ffffff66}
+
+/* بوابة الإشعارات */
+.pg-lock,.pg-lock body{overflow:hidden!important}
+#pgate{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:radial-gradient(120% 90% at 50% 0%,#2a1a9a,#0a1230 70%);overflow-y:auto;animation:pgin .45s cubic-bezier(.2,.9,.3,1)}
+#pgate.out{opacity:0;transition:opacity .3s}
+@keyframes pgin{from{opacity:0;transform:scale(1.03)}}
+.pg-bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;pointer-events:none}
+.pg-bg i:nth-child(1){width:260px;height:260px;background:#7a3fd1;top:-60px;inset-inline-start:-60px}
+.pg-bg i:nth-child(2){width:300px;height:300px;background:#3ddcff55;bottom:-90px;inset-inline-end:-80px}
+.pg-bg i:nth-child(3){width:180px;height:180px;background:#ff6ad555;top:40%;inset-inline-end:10%}
+.pg-card{position:relative;width:min(440px,100%);margin:auto;padding:30px 22px 22px;border-radius:30px;text-align:center;color:#fff;background:linear-gradient(160deg,#ffffff1f,#ffffff0a);border:1px solid #ffffff2e;box-shadow:0 30px 70px -20px #000c,inset 0 1px 0 #ffffff33;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.pg-bell{position:relative;width:92px;height:92px;margin:0 auto 12px;display:grid;place-items:center;border-radius:30px;background:linear-gradient(135deg,#ffc933,#ff6ad5 60%,#7a6bff);box-shadow:0 18px 40px -10px #ff6ad599}
+.pg-bell span{font-size:2.6rem;display:block;transform-origin:50% 8%;animation:pgring 2.6s ease-in-out infinite}
+.pg-bell i{position:absolute;inset:-8px;border-radius:36px;border:2px solid #ffffff55;animation:pgwave 2.6s ease-out infinite}
+.pg-bell i:nth-child(3){animation-delay:1.3s}
+@keyframes pgring{0%,55%,100%{transform:rotate(0)}6%{transform:rotate(16deg)}12%{transform:rotate(-14deg)}18%{transform:rotate(10deg)}24%{transform:rotate(-8deg)}30%{transform:rotate(4deg)}}
+@keyframes pgwave{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.35)}}
+.pg-brand{display:inline-block;padding:3px 12px;border-radius:99px;background:#ffffff1a;border:1px solid #ffffff2a;color:#ffe08a;font-weight:700;font-size:.78rem}
+.pg-card h2{margin:12px 0 8px;font-size:1.35rem;line-height:1.5;color:#fff}
+.pg-card p{margin:0 0 14px;line-height:1.9;color:#d6e0ff;font-size:.95rem}
+.pg-mock{display:flex;align-items:center;gap:12px;text-align:start;margin:0 0 16px;padding:12px;border-radius:18px;background:#0b1235cc;border:1px solid #ffffff22;box-shadow:0 12px 26px -14px #000;animation:pgfloat 3.4s ease-in-out infinite}
+@keyframes pgfloat{50%{transform:translateY(-4px)}}
+.pg-ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font:700 1.6rem Georgia,serif;color:#fff;background:linear-gradient(135deg,#1b2a78,#7a3fd1 60%,#ff6ad5)}
+.pg-mock b{display:block;font-size:.95rem}.pg-mock em{display:block;font-style:normal;color:#d6e0ff;font-size:.85rem}.pg-mock small{color:#8fa3e0;font-size:.74rem}
+.pg-go{width:100%;min-height:52px;font-size:1.05rem;border-radius:16px}
+.pg-note{display:block;margin-top:10px;color:#9fb0e6;font-size:.8rem}.pg-note.warn{color:#ffd24a;font-weight:700}
+@media(prefers-reduced-motion:reduce){.pg-bell span,.pg-bell i,.pg-mock,#pgate{animation:none!important}}
+
+/* ملاءمة الأجهزة: موبايل / آيفون / تابلت */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;min-height:100vh;min-height:100dvh}
+img,video,iframe,canvas,svg{max-width:100%}
+.lay{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+@supports(-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
+@media(pointer:coarse){.btn,.lxd>summary,.lxf,.lxtab,.rx .act{min-height:44px}.lxd>summary{-webkit-touch-callout:none}}
+@media(min-width:641px) and (max-width:1100px){
+ main:has(.lecs){padding-inline:22px!important}
+ .lecs,.lxh3,.lxhint{max-width:900px;margin-inline:auto}
+ .lxh3,.lxhint{padding-inline:4px}
+ .lxg2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lxn{width:52px;height:52px;font-size:1.25rem}
+ .lxt b{font-size:1.12rem}.lxt small{font-size:.84rem}
+ .lxb:not(:empty){padding:8px 20px 20px}
+ .lxtab{min-width:200px}
+ .pg-card{width:min(520px,100%);padding:38px 32px 28px}
+}
+@media(min-width:1101px){.lecs{max-width:1000px;margin-inline:auto}.lxh3,.lxhint{max-width:1000px;margin-inline:auto}}
+@media(max-height:520px) and (orientation:landscape){#pgate{place-items:start center}.pg-card{padding:16px}.pg-bell{width:60px;height:60px;border-radius:20px}.pg-bell span{font-size:1.7rem}.pg-mock{display:none}.lx .stage{max-height:80vh}}
+@media(max-width:360px){.lxn{width:36px;height:36px;font-size:1rem}.lxt b{font-size:.96rem}.lxtab{min-width:120px}.pg-card h2{font-size:1.15rem}}
 </style>
 </body>
 </html>

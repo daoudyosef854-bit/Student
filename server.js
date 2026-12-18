@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
+const PLATFORM = process.env.PLATFORM_NAME || 'منصة المنسق يوسف محمد';   // الاسم اللي بيظهر في الإشعارات
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
 const AI_MODEL = process.env.QUIZ_MODEL || 'claude-sonnet-4-6';
@@ -60,7 +61,35 @@ else DB = { secret: crypto.randomBytes(32).toString('hex'), auth: {}, c: { setti
 let wp = null; try { wp = require('web-push'); } catch (e) {}
 DB.push = DB.push || {};
 if (wp) { DB.vapid = DB.vapid || wp.generateVAPIDKeys(); wp.setVapidDetails('mailto:admin@students.app', DB.vapid.publicKey, DB.vapid.privateKey); }
-function notify(title, body) { if (!wp) return; const p = JSON.stringify({ title, body, url: '/' }); for (const [k, sub] of Object.entries(DB.push)) wp.sendNotification(sub.s, p).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) { delete DB.push[k]; save(); } }); }
+// إرسال إشعار لكل أجهزة الطلاب المشتركين (الأدمن مستثنى إلا لو NOTIFY_ADMIN=1 أو إشعار تجريبي)
+function notify(kind, title, text, url, withAdmin) {
+  if (!wp) return;
+  const p = JSON.stringify({ title, body: (text ? text + '\n' : '') + PLATFORM, url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
+  for (const [k, sub] of Object.entries(DB.push)) {
+    if (sub.u === 'admin1' && !withAdmin && process.env.NOTIFY_ADMIN !== '1') continue;
+    wp.sendNotification(sub.s, p, { TTL: 86400, urgency: 'high' }).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) { delete DB.push[k]; save(); } });
+  }
+}
+// الأحداث اللي بتبعت إشعار للطلاب: محاضرة، ملف، كويز، إعلان، مادة، ملخص، بث، صيانة
+function triggers(c, i, d, old) {
+  if (!d) return;
+  const t = String(d.title || d.name || '').slice(0, 80), q = t ? '«' + t + '»' : '';
+  if (c === 'items' && !old) {
+    if (d.kind === 'video') return notify('lec', '🎥 محاضرة جديدة', q, '/#/s/' + (d.sid || ''));
+    if (!d.lid) return notify('file', '📎 ملف جديد', q, '/#/s/' + (d.sid || ''));
+  }
+  if (c === 'quizzes' && !old) { const it = DB.c.items[i]; return notify('quiz', '📝 كويز جديد', it && it.title ? '«' + String(it.title).slice(0, 80) + '»' : q, '/#/q/' + i); }
+  if (c === 'announcements' && !old) return notify('ann', '📢 ' + (t || 'إعلان جديد'), String(d.text || '').slice(0, 120), '/');
+  if (c === 'subjects' && !old) return notify('sub', '📚 مادة جديدة', q, '/#/s/' + i);
+  if (c === 'summaries' && !old) return notify('sum', '📄 ملخص جديد', q, '/#/sum');
+  if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', '🔴 بث مباشر الآن', String(d.title || '').slice(0, 100), '/');
+  if (c === 'settings') {
+    const was = !!(old && old.nologin), now = !!d.nologin;
+    if (!was && now) notify('mnt', '🛠️ المنصة في صيانة', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
+    else if (was && !now) notify('mnt', '✅ انتهت الصيانة', 'المنصة رجعت تشتغل، ادخل كمّل مذاكرتك', '/');
+    if (d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) notify('ad', '📢 ' + (d.ad.title || 'إعلان جديد'), String(d.ad.text).slice(0, 140), '/');
+  }
+}
 for (const c of COLS) DB.c[c] = DB.c[c] || {};
 const ver = Object.fromEntries(COLS.map(c => [c, Date.now()]));
 let timer;
@@ -94,12 +123,34 @@ function write(uid, { c, i, d }) {
   }
   if (d && c === 'typing') d.ts = Date.now();
   if (d && c === 'msgs') d.ts = Date.now();
-  if (uid === 'admin1' && d && !old) { const t = d.title || d.name || String(d.text || '').slice(0, 60); const N = { items: '🎬 محاضرة جديدة اتضافت', announcements: '📢 إعلان جديد', quizzes: '📝 كويز جديد جاهز', subjects: '📚 مادة جديدة', summaries: '📄 ملخص جديد' }[c]; if (N) setImmediate(() => notify(N, (t ? t + ' — ' : '') + 'افتح المنصة وابدأ دلوقتي 💪')); }
-  if (uid === 'admin1' && c === 'settings' && d && d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) setImmediate(() => notify('📢 ' + (d.ad.title || 'إعلان جديد'), String(d.ad.text).slice(0, 140)));
+  if (uid === 'admin1' && d) { const oc = old ? JSON.parse(JSON.stringify(old)) : old, dc = JSON.parse(JSON.stringify(d)); setImmediate(() => triggers(c, i, dc, oc)); }
   if (d) col[i] = d; else delete col[i];
   ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
 }
 
+const SW_JS = `
+const NAME = ${JSON.stringify(PLATFORM)};
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', () => {});
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || NAME, {
+    body: d.body || '', icon: '/icon-192.png', badge: '/badge.png', dir: 'rtl', lang: 'ar',
+    tag: d.tag || 'msg', renotify: true, vibrate: [120, 60, 120], timestamp: d.ts || Date.now(),
+    data: { url: d.url || '/' }, actions: [{ action: 'open', title: 'افتح المنصة' }]
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const u = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    for (const c of l) { if ('focus' in c) { c.focus(); if ('navigate' in c) c.navigate(u).catch(() => {}); return; } }
+    return clients.openWindow(u);
+  }));
+});
+`;
+const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/badge.png': 'badge.png' };
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/api/db' && req.method === 'GET') {
@@ -120,6 +171,8 @@ const server = http.createServer(async (req, res) => {
   if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
   if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (!uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
+  if (url === '/api/push/test' && req.method === 'POST') { if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' }); notify('test', '🔔 إشعار تجريبي', 'كده شكل الرسالة اللي هتوصل للطلاب', '/', true); return json(res, 200, { ok: !!wp }); }
+  if (ICONS[url]) { return fs.readFile(path.join(__dirname, 'public', ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
   if (url === '/api/logout') { cookie(res); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, {}); }
   if (url === '/api/auth' && req.method === 'POST') {
     const b = await body(req), ph = String(b.phone || '').replace(/\D/g, ''), pw = String(b.password || '');
@@ -150,8 +203,8 @@ const server = http.createServer(async (req, res) => {
     if (!ok) { t.n++; tries.set(ip, t); return json(res, 401, { ok: false }); }
     tries.delete(ip); DB.c.admins.admin1 = { ok: true }; DB.c.users.admin1 = { code: '1001', banned: false, ...DB.c.users.admin1, name: ADMIN_NAME, phone: ADMIN_PHONE }; save(); cookie(res, 'admin1'); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { ok: true, name: ADMIN_NAME });
   }
-  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: 'منصة الطلاب', short_name: 'منصة الطلاب', start_url: '/', scope: '/', display: 'standalone', dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }] })); }
-  if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(_){}e.waitUntil(self.registration.showNotification(d.title||'منصة الطلاب',{body:d.body||'',icon:'/icon.svg',badge:'/icon.svg',data:d.url||'/'}))});self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(l=>l[0]?l[0].focus():clients.openWindow('/')))});"); }
+  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: 'المنسق يوسف', start_url: '/', scope: '/', display: 'standalone', orientation: 'any', dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] })); }
+  if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(SW_JS); }
   if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
   if (url === '/api/ping' && req.method === 'POST') {
     const b = await body(req);
@@ -170,6 +223,7 @@ const server = http.createServer(async (req, res) => {
     const b = await body(req); const text = String(b.text || '').slice(0, 600);
     if (!text) return json(res, 400, { error: 'empty' });
     ann.push({ ts: +b.ts || Date.now(), title: String(b.title || '').slice(0, 80), text }); if (ann.length > 20) ann.shift();
+    notify('ann', '📢 ' + (String(b.title || '').slice(0, 80) || 'إعلان جديد'), text.slice(0, 120), '/');
     return json(res, 200, { ok: 1 });
   }
   if (url === '/api/announce-del' && req.method === 'POST') {
