@@ -786,7 +786,7 @@ function render0(a=true){anim=a;document.body.classList.remove('adm');const h=lo
  if(h==='#/admin'&&adm&&!stu)adminView();else{if(h==='#/chat')chatView();else if(h==='#/sum')sumView();else if(h==='#/sched')schedView();else if(h==='#/me')meView();else if(h.startsWith('#/s/'))subjView(h.slice(4));else if(h==='#/seen')seenView();else if(h.startsWith('#/q/'))quizView(h.slice(4));else homeView();sideSubjects();document.querySelectorAll('[data-to]').forEach(e=>anim?cnt(e,+e.dataset.to):(e.textContent=e.dataset.to))}}
 let _al=0;function adminLazy(){if(_al)return;_al=setTimeout(()=>{_al=0;if(cur==='admin')adminLists()},1500)}
 let _rf=0;function refresh(){if(_rf)return;_rf=requestAnimationFrame(()=>{_rf=0;refreshNow()})}
-function refreshNow(){if(cur==='auth')return;if(document.querySelector('.mp.pl'))return;if(cur==='admin'){adminLazy();return}if(cur==='chat'){chatMsgs();return}if(cur==='me'||cur==='quiz')return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.keep)return;if([...document.querySelectorAll('video')].some(v=>!v.paused))return;render(false)}
+function refreshNow(){if(cur==='auth')return;if(document.querySelector('.mp.eng'))return;if(cur==='admin'){adminLazy();return}if(cur==='chat'){chatMsgs();return}if(cur==='me'||cur==='quiz')return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.keep)return;if([...document.querySelectorAll('video')].some(v=>!v.paused))return;render(false)}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ---- views ---- */
@@ -1132,7 +1132,7 @@ function mpTime(el,t,d){if(!isFinite(t))return;el._t=t;if(d&&isFinite(d))el._d=d
  const p=Math.min(100,t/d*100);el.querySelector('.mpf').style.width=p+'%';el.querySelector('.mpk').style.left=p+'%';
  el.querySelector('.mpc').textContent=fmt(t);el.querySelector('.mpd').textContent=fmt(d);el.querySelector('.mptr').setAttribute('aria-valuenow',Math.round(p));
  vprog(el,t,d);mpPos(el,t,d);trackView(el.dataset.id)}
-function mpSeek(el,t){t=Math.max(0,t);const a=mpAllowed(el);if(t>a){t=a;toast('تقدر تقدّم بعد ما تخلّص المحاضرة 🙂')}
+function mpSeek(el,t,bar){t=Math.max(0,t);if(bar&&!adm&&t>(el._t||0)+0.5){toast('التقديم من الشريط مش متاح، تقدر ترجع للخلف بس 🙂');return}const a=mpAllowed(el);if(t>a){t=a;toast('تقدر تقدّم بعد ما تخلّص المحاضرة 🙂')}
  el._sk=1;setTimeout(()=>el._sk=0,600);
  if(el._v)el._v.currentTime=t;else if(el._f)mpCmd(el,'seekTo',[t,true]);
  mpTime(el,t,el._d);el.classList.add('eng')}
@@ -1188,11 +1188,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  else if(a==='mpfs'){mpFs(el);setTimeout(()=>{const x=el.querySelector('.mpfs');if(x)x.textContent=(document.fullscreenElement===el||el.classList.contains('fsx'))?'✕':'⛶'},120)}
  else if(a==='mpback'){mpSeek(el,(el._t||0)-5)}
  else if(a==='mpfwd'){mpSeek(el,(el._t||0)+5)}
- else if(a==='mpwd'){const w=el.classList.toggle('wide');const sp=b.querySelector('span');if(sp)sp.textContent=w?'رجوع للحجم العادي':'تكبير بعرض الشاشة';b.classList.toggle('on',w);mpWide(el);setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),80)}
+ else if(a==='mpwd'){const w=el.classList.toggle('wide');const sp=b.querySelector('span');if(sp)sp.textContent=w?'رجوع للحجم العادي':'تكبير بعرض الشاشة';b.classList.toggle('on',w);mpWide(el);setTimeout(()=>el.scrollIntoView({block:'center',behavior:'auto'}),80)}
  else if(a==='mpsp'){const cur=el._v?el._v.playbackRate:parseFloat(b.textContent)||1,n=MPS[(MPS.indexOf(cur)+1)%MPS.length];if(el._v)el._v.playbackRate=n;else mpCmd(el,'setPlaybackRate',[n]);b.textContent=n+'×'}
  else if(a==='mpretry'){if(el._v){mpMsg(el,'');el.classList.add('ld');el._v.load()}}},true);
 document.addEventListener('pointerdown',e=>{const tr=e.target.closest&&e.target.closest('.mptr');if(!tr)return;const el=tr.closest('.mp');if(!el||!el._d)return;e.preventDefault();
- const mv=ev=>{const t=mpFrac(el,ev)*el._d;mpSeek(el,t)};mv(e);try{tr.setPointerCapture(e.pointerId)}catch(x){}
+ const mv=ev=>{const t=mpFrac(el,ev)*el._d;mpSeek(el,t,true)};mv(e);try{tr.setPointerCapture(e.pointerId)}catch(x){}
  const up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up)};
  tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up)});
 document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.mp');if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key;
@@ -2174,6 +2174,17 @@ html[data-device=desktop] .mp:not(.wide){max-height:78vh}
 /* سرعة: وقف الحركات الخلفية أثناء تشغيل الفيديو */
 html:has(.mp.pl) .fx,html:has(.mp.pl) #bgs,html:has(.mp.pl) #geo,html:has(.mp.pl) .stage{animation-play-state:paused!important}
 html:has(.mp.pl) .fx,html:has(.mp.pl) #bgs{display:none!important}
+/* العارض ثابت: شريط التحكم دايماً ظاهر ومفيش طلوع ونزول */
+.mp .mpbar,.mp.pl.idle .mpbar{opacity:1!important;pointer-events:auto!important;transform:none!important;transition:none!important}
+.mp.pl.idle{cursor:default!important}
+.mpbig,.mpbig:hover{transition:none!important;transform:none!important}
+.mp,.mp *:not(.mpld){animation:none!important}
+.mpq,.mpq:hover,.mpq:active{transition:none!important;transform:none!important}
+/* مكان مربع الفيديو ثابت */
+.lx,.lx *,.lxb,.stage,.mpw{content-visibility:visible!important}
+.lx.rise,.lx .stage,.lx .lxb{animation:none!important;transform:none!important;opacity:1!important}
+.mpw{contain:layout style;min-height:0}
+.mp{overflow-anchor:none}
 </style>
 </body>
 </html>
