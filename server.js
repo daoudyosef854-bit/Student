@@ -13,7 +13,8 @@ const crypto = require('crypto');
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
-const PLATFORM = process.env.PLATFORM_NAME || 'منصة المنسق يوسف محمد';   // الاسم اللي بيظهر في الإشعارات
+const SUP = process.env.SUPERVISOR_NAME || 'يوسف داود';
+const PLATFORM = process.env.PLATFORM_NAME || SUP + ' — مشرف المنصة';   // الاسم اللي بيظهر في الإشعارات
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
 const AI_MODEL = process.env.QUIZ_MODEL || 'claude-sonnet-4-6';
@@ -65,10 +66,11 @@ let wp = null; try { wp = require('web-push'); } catch (e) {}
 DB.push = DB.push || {};
 if (wp) { DB.vapid = DB.vapid || wp.generateVAPIDKeys(); wp.setVapidDetails('mailto:admin@students.app', DB.vapid.publicKey, DB.vapid.privateKey); }
 // إرسال إشعار لكل أجهزة الطلاب المشتركين (الأدمن مستثنى إلا لو NOTIFY_ADMIN=1 أو إشعار تجريبي)
-function notify(kind, title, text, url, withAdmin) {
+function notify(kind, title, text, url, withAdmin, only) {
   if (!wp) return;
   const p = JSON.stringify({ title, body: (text ? text + '\n' : '') + PLATFORM, url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
   for (const [k, sub] of Object.entries(DB.push)) {
+    if (only && sub.u !== only) continue;
     if (sub.u === 'admin1' && !withAdmin && process.env.NOTIFY_ADMIN !== '1') continue;
     wp.sendNotification(sub.s, p, { TTL: 86400, urgency: 'high' }).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) { delete DB.push[k]; save(); } });
   }
@@ -78,11 +80,11 @@ function triggers(c, i, d, old) {
   if (!d) return;
   const t = String(d.title || d.name || '').slice(0, 80), q = t ? '«' + t + '»' : '';
   if (c === 'items' && !old) {
-    if (d.kind === 'video') return notify('lec', '🎥 محاضرة جديدة', q, '/#/s/' + (d.sid || ''));
-    if (!d.lid) return notify('file', '📎 ملف جديد', q, '/#/s/' + (d.sid || ''));
+    if (d.kind === 'video') return notify('lec', '🎥 محاضرة جديدة من ' + SUP, 'أضاف مشرف المنصة ' + SUP + ' محاضرة جديدة ' + q + ' — ادخل شوفها وذاكر معانا 📖', '/#/s/' + (d.sid || ''));
+    if (!d.lid) return notify('file', '📎 ملف جديد', 'أضاف مشرف المنصة ' + SUP + ' ملف جديد ' + q + ' — حمّله وراجع منه', '/#/s/' + (d.sid || ''));
   }
-  if (c === 'quizzes' && !old) { const it = DB.c.items[i]; return notify('quiz', '📝 كويز جديد', it && it.title ? '«' + String(it.title).slice(0, 80) + '»' : q, '/#/q/' + i); }
-  if (c === 'announcements' && !old) return notify('ann', '📢 ' + (t || 'إعلان جديد'), String(d.text || '').slice(0, 120), '/');
+  if (c === 'quizzes' && !old) { const it = DB.c.items[i]; return notify('quiz', '📝 كويز جديد', 'أضاف مشرف المنصة ' + SUP + ' كويز جديد ' + (it && it.title ? '«' + String(it.title).slice(0, 80) + '»' : q) + ' — اختبر نفسك دلوقتي ✍️', '/#/q/' + i); }
+  if (c === 'announcements' && !old) return notify('ann', ({important:'⭐',lecture:'🎥',quiz:'📝',congrats:'🎉',alert:'⚠️',date:'📅'}[d.kind] || '📢') + ' ' + (t || 'إعلان جديد'), SUP + ' (مشرف المنصة): ' + String(d.text || '').slice(0, 120), '/');
   if (c === 'subjects' && !old) return notify('sub', '📚 مادة جديدة', q, '/#/s/' + i);
   if (c === 'summaries' && !old) return notify('sum', '📄 ملخص جديد', q, '/#/sum');
   if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', '🔴 بث مباشر الآن', String(d.title || '').slice(0, 100), '/');
@@ -96,6 +98,29 @@ function triggers(c, i, d, old) {
 for (const c of COLS) DB.c[c] = DB.c[c] || {};
 const ver = Object.fromEntries(COLS.map(c => [c, Date.now()]));
 let timer;
+/* ===== تذكير تلقائي للطلاب المتأخرين في المحاضرات ===== */
+function remCheck() {
+  try {
+    const S = DB.c.settings.site || {};
+    if (S.remOn === false) return;
+    const max = Number.isFinite(+S.remMax) && S.remMax !== '' ? Math.max(0, +S.remMax) : 2, now = Date.now();
+    const vids = Object.entries(DB.c.items).filter(([k, v]) => v && v.kind === 'video' && now - (v.ts || 0) > 86400000).map(([k]) => k);
+    DB.rem = DB.rem || {}; let ch = false;
+    for (const [id, m] of Object.entries(DB.c.msgs)) if (m.kind === 'rem' && now - m.ts > 3 * 86400000) { delete DB.c.msgs[id]; ch = true; }
+    for (const [uid, u] of Object.entries(DB.c.users)) {
+      if (!u || u.banned || now - (DB.rem[uid] || 0) < 86400000) continue;
+      const pend = vids.filter(id => { const v = DB.c.views[id + '_' + uid], r = DB.c.results[id + '_' + uid]; return !(v && v.pct >= 90) && !r; });
+      if (pend.length <= max) continue;
+      DB.rem[uid] = now; ch = true;
+      const nm = String(u.name || '').trim().split(/\s+/)[0] || 'يا بطل';
+      const text = nm + '، لاحظنا إنك متأخر في ' + pend.length + ' محاضرات لسه ما شفتهاش. ادخل كمّلهم النهارده علشان ما يتراكموش عليك 💪 — ' + SUP + ' مشرف المنصة';
+      DB.c.msgs['r' + now.toString(36) + uid.slice(-4)] = { uid, text, ts: now, kind: 'rem' };
+      notify('rem', '📚 تذكير بالمحاضرات', text, '/', false, uid);
+    }
+    if (ch) { ver.msgs = Date.now(); save(); }
+  } catch (e) { console.error('remCheck', e.message); }
+}
+setInterval(remCheck, 30 * 60 * 1000); setTimeout(remCheck, 60 * 1000);
 const save = () => { clearTimeout(timer); timer = setTimeout(() => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(DB)); fs.renameSync(FILE + '.tmp', FILE); }, 300); };
 const sign = u => crypto.createHmac('sha256', DB.secret + (u === 'admin1' ? ADMIN_PASSWORD : '')).update(u).digest('hex');
 const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cookie || ''); return m && safeEq(m[2], sign(m[1])) ? m[1] : null; };
@@ -126,6 +151,7 @@ function write(uid, { c, i, d }) {
   }
   if (d && c === 'typing') d.ts = Date.now();
   if (d && c === 'msgs') d.ts = Date.now();
+  if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', '📩 رسالة من ' + SUP + ' (مشرف المنصة)', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
   if (uid === 'admin1' && d) { const oc = old ? JSON.parse(JSON.stringify(old)) : old, dc = JSON.parse(JSON.stringify(d)); setImmediate(() => triggers(c, i, dc, oc)); }
   if (d) col[i] = d; else delete col[i];
   ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
@@ -153,6 +179,100 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 `;
+
+/* ===== البث المباشر (v8): WebSocket + تسجيل تلقائي ===== */
+let WS = null; try { WS = require('ws'); } catch (e) {}
+const { execFile } = require('child_process');
+const LV = { state: 'idle' };
+const lvAll = new Set();
+let lvSeg = null, lvRec = null, lvFile = '', lvWaitT = null, lvGrace = null, lvVT = null;
+const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, now: Date.now() });
+const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o)); } catch (e) {} };
+const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
+const lvCount = () => [...lvAll].filter(c => !c.host).length;
+const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
+function lvGo() { if (LV.state !== 'waiting') return; clearTimeout(lvWaitT); LV.state = 'live'; LV.started = Date.now(); lvState(); }
+function lvFix(fp, cb) {
+  const out = fp.replace(/\.webm$/, '-fix.webm');
+  try { execFile('ffmpeg', ['-y', '-v', 'error', '-i', fp, '-c', 'copy', out], { timeout: 900000 }, err => {
+    try { if (!err && fs.existsSync(out) && fs.statSync(out).size > 1000) fs.renameSync(out, fp); else fs.unlinkSync(out); } catch (e) {}
+    cb();
+  }); } catch (e) { cb(); }
+}
+function lvEnd() {
+  if (LV.state === 'idle' || LV.state === 'ended') return;
+  clearTimeout(lvWaitT); clearTimeout(lvGrace);
+  const rs = lvRec, fn = lvFile, t = LV.title || 'بث مباشر', sid = LV.sid, id = LV.id, wasLive = !!LV.started;
+  lvRec = null; lvSeg = null; LV.state = 'ended'; lvState();
+  const reset = () => { setTimeout(() => { for (const k of Object.keys(LV)) delete LV[k]; LV.state = 'idle'; lvState(); }, 6000); };
+  const fin = () => {
+    const fp = path.join(UP, fn);
+    fs.stat(fp, (e, st) => {
+      if (e || !st.isFile() || st.size < 80000 || !wasLive) { if (!e) fs.unlink(fp, () => {}); return reset(); }
+      lvFix(fp, () => {
+        const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
+        DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
+        ver.items = Math.max(Date.now(), ver.items + 1); save();
+        notify('lec', '🎞️ تسجيل البث اتحفظ', 'تسجيل «' + t.slice(0, 70) + '» نزل أسفل الصفحة الرئيسية — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
+        reset();
+      });
+    });
+  };
+  if (rs) { rs.end(fin); } else reset();
+}
+function lvInit(server) {
+  if (!WS) { console.log('ws غير مثبّت — البث المباشر متوقف (npm install)'); return; }
+  const wss = new WS.WebSocketServer({ noServer: true, maxPayload: 32 * 1048576 });
+  server.on('upgrade', (req, sock, head) => {
+    if (!/^\/ws\/live/.test(req.url || '')) return sock.destroy();
+    const uid = who(req), u = uid && DB.c.users[uid];
+    if (!uid || !u || u.banned) return sock.destroy();
+    wss.handleUpgrade(req, sock, head, ws => { ws.uid = uid; ws.name = String(u.name || 'طالب').slice(0, 40); ws.host = uid === 'admin1' && /[?&]role=host/.test(req.url); wss.emit('connection', ws); });
+  });
+  wss.on('connection', ws => {
+    lvAll.add(ws); ws.dead = false;
+    ws.on('pong', () => { ws.dead = false; });
+    lvSend(ws, { t: 'state', s: lvPub() });
+    if (ws.host) { clearTimeout(lvGrace); lvViewers(); }
+    else { lvViewers(); if (LV.state === 'live' && lvSeg) try { ws.send(lvSeg, { binary: true }); } catch (e) {} }
+    ws.on('message', (data, isBin) => {
+      ws.dead = false;
+      if (isBin) {
+        if (!ws.host) return;
+        const b = Buffer.isBuffer(data) ? data : Buffer.concat([].concat(data).map(x => Buffer.from(x)));
+        if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
+        else if (b[0] === 2 && lvRec && (LV.state === 'live' || LV.state === 'paused')) lvRec.write(b.subarray(1));
+        return;
+      }
+      let m; try { m = JSON.parse(String(data)); } catch (e) { return; }
+      if (!ws.host) return;
+      if (m.t === 'start' && LV.state === 'idle') {
+        const wait = Math.max(0, Math.min(600, Math.round(+m.wait || 0)));
+        LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
+        LV.mode = ['camera', 'audio', 'screen'].includes(m.mode) ? m.mode : 'camera';
+        LV.hostName = String(m.hostName || ADMIN_NAME || SUP).slice(0, 60); LV.hostRole = String(m.hostRole || 'مشرف المنصة').slice(0, 60); LV.hostNote = String(m.hostNote || '').slice(0, 160);
+        LV.msg = String(m.msg || '').slice(0, 300); LV.wait = wait; LV.started = 0;
+        LV.state = wait > 0 ? 'waiting' : 'live'; LV.startAt = Date.now() + wait * 1000; if (!wait) LV.started = Date.now();
+        lvSeg = null; lvFile = 'live-' + LV.id + '.webm'; fs.mkdirSync(UP, { recursive: true }); lvRec = fs.createWriteStream(path.join(UP, lvFile));
+        if (wait > 0) lvWaitT = setTimeout(lvGo, wait * 1000);
+        if (m.notify !== false) notify('live', '🔴 بث مباشر: ' + LV.title.slice(0, 60), LV.msg || 'ادخل دلوقتي وشارك في الحصة', '/');
+        lvState();
+      } else if (m.t === 'skip') lvGo();
+      else if (m.t === 'extend' && LV.state === 'waiting') { LV.startAt += Math.max(5, Math.min(300, +m.sec || 30)) * 1000; clearTimeout(lvWaitT); lvWaitT = setTimeout(lvGo, Math.max(0, LV.startAt - Date.now())); lvState(); }
+      else if (m.t === 'pause' && LV.state === 'live') { LV.state = 'paused'; lvState(); }
+      else if (m.t === 'resume' && LV.state === 'paused') { LV.state = 'live'; lvState(); }
+      else if (m.t === 'notify') notify('live', '🔴 بث مباشر الآن', String(m.msg || LV.title || '').slice(0, 200), '/');
+      else if (m.t === 'end') lvEnd();
+    });
+    ws.on('close', () => {
+      lvAll.delete(ws); lvViewers();
+      if (ws.host && !([...lvAll].some(c => c.host)) && LV.state !== 'idle' && LV.state !== 'ended') { clearTimeout(lvGrace); lvGrace = setTimeout(lvEnd, 45000); }
+    });
+    ws.on('error', () => {});
+  });
+  setInterval(() => { for (const c of lvAll) { if (c.dead) { try { c.terminate(); } catch (e) {} continue; } c.dead = true; try { c.ping(); } catch (e) {} } }, 20000);
+}
+
 const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/badge.png': 'badge.png' };
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
@@ -174,6 +294,15 @@ const server = http.createServer(async (req, res) => {
   if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
   if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (!uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
+  if (url === '/api/push/broadcast' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await big(req), text = String(b.text || '').trim().slice(0, 300), title = String(b.title || '').trim().slice(0, 80) || 'رسالة من ' + SUP;
+    if (!text) return json(res, 400, { error: 'اكتب نص الإشعار' });
+    const only = b.uid ? String(b.uid) : '';
+    const n = Object.values(DB.push).filter(x => x.u !== 'admin1' && (!only || x.u === only)).length;
+    notify('msg', '📣 ' + title, SUP + ' (مشرف المنصة): ' + text, '/', false, only);
+    return json(res, 200, { ok: !!wp, devices: n });
+  }
   if (url === '/api/push/test' && req.method === 'POST') { if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' }); notify('test', '🔔 إشعار تجريبي', 'كده شكل الرسالة اللي هتوصل للطلاب', '/', true); return json(res, 200, { ok: !!wp }); }
   if (ICONS[url]) { return fs.readFile(path.join(__dirname, 'public', ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
   if (url === '/api/logout') { cookie(res); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, {}); }
@@ -226,6 +355,12 @@ const server = http.createServer(async (req, res) => {
     });
     return;
   }
+
+  if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
+  if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
+  if (url === '/api/live/now') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { s: lvPub(), n: lvCount() }); }
+  if (url === '/api/live/subjects') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.subjects).sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)).map(([id, v]) => ({ id, name: v.name })) }); }
+  if (url === '/api/live/recs') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.items).filter(([k, v]) => v && v.live).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).slice(0, 12).map(([id, v]) => ({ id, title: v.title, ts: v.ts, sid: v.sid })) }); }
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (url === '/api/admin-login' && req.method === 'POST') {
@@ -258,7 +393,6 @@ const server = http.createServer(async (req, res) => {
     const b = await body(req); const text = String(b.text || '').slice(0, 600);
     if (!text) return json(res, 400, { error: 'empty' });
     ann.push({ ts: +b.ts || Date.now(), title: String(b.title || '').slice(0, 80), text }); if (ann.length > 20) ann.shift();
-    notify('ann', '📢 ' + (String(b.title || '').slice(0, 80) || 'إعلان جديد'), text.slice(0, 120), '/');
     return json(res, 200, { ok: 1 });
   }
   if (url === '/api/announce-del' && req.method === 'POST') {
@@ -292,5 +426,6 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+lvInit(server);
 server.requestTimeout = 0; server.headersTimeout = 60000; server.keepAliveTimeout = 65000;
 server.listen(PORT, '0.0.0.0', () => { console.log('Server running on port ' + PORT); console.log(ADMIN_PHONE && ADMIN_PASSWORD ? 'Admin login: configured (ADMIN_PHONE=' + ADMIN_PHONE.slice(0, 3) + '*******)' : 'WARNING: set ADMIN_PHONE and ADMIN_PASSWORD in Railway Variables to enable admin login'); });
