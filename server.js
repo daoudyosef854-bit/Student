@@ -179,6 +179,100 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 `;
+
+/* ===== البث المباشر (v8): WebSocket + تسجيل تلقائي ===== */
+let WS = null; try { WS = require('ws'); } catch (e) {}
+const { execFile } = require('child_process');
+const LV = { state: 'idle' };
+const lvAll = new Set();
+let lvSeg = null, lvRec = null, lvFile = '', lvWaitT = null, lvGrace = null, lvVT = null;
+const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, now: Date.now() });
+const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o)); } catch (e) {} };
+const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
+const lvCount = () => [...lvAll].filter(c => !c.host).length;
+const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
+function lvGo() { if (LV.state !== 'waiting') return; clearTimeout(lvWaitT); LV.state = 'live'; LV.started = Date.now(); lvState(); }
+function lvFix(fp, cb) {
+  const out = fp.replace(/\.webm$/, '-fix.webm');
+  try { execFile('ffmpeg', ['-y', '-v', 'error', '-i', fp, '-c', 'copy', out], { timeout: 900000 }, err => {
+    try { if (!err && fs.existsSync(out) && fs.statSync(out).size > 1000) fs.renameSync(out, fp); else fs.unlinkSync(out); } catch (e) {}
+    cb();
+  }); } catch (e) { cb(); }
+}
+function lvEnd() {
+  if (LV.state === 'idle' || LV.state === 'ended') return;
+  clearTimeout(lvWaitT); clearTimeout(lvGrace);
+  const rs = lvRec, fn = lvFile, t = LV.title || 'بث مباشر', sid = LV.sid, id = LV.id, wasLive = !!LV.started;
+  lvRec = null; lvSeg = null; LV.state = 'ended'; lvState();
+  const reset = () => { setTimeout(() => { for (const k of Object.keys(LV)) delete LV[k]; LV.state = 'idle'; lvState(); }, 6000); };
+  const fin = () => {
+    const fp = path.join(UP, fn);
+    fs.stat(fp, (e, st) => {
+      if (e || !st.isFile() || st.size < 80000 || !wasLive) { if (!e) fs.unlink(fp, () => {}); return reset(); }
+      lvFix(fp, () => {
+        const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
+        DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
+        ver.items = Math.max(Date.now(), ver.items + 1); save();
+        notify('lec', '🎞️ تسجيل البث اتحفظ', 'تسجيل «' + t.slice(0, 70) + '» نزل أسفل الصفحة الرئيسية — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
+        reset();
+      });
+    });
+  };
+  if (rs) { rs.end(fin); } else reset();
+}
+function lvInit(server) {
+  if (!WS) { console.log('ws غير مثبّت — البث المباشر متوقف (npm install)'); return; }
+  const wss = new WS.WebSocketServer({ noServer: true, maxPayload: 32 * 1048576 });
+  server.on('upgrade', (req, sock, head) => {
+    if (!/^\/ws\/live/.test(req.url || '')) return sock.destroy();
+    const uid = who(req), u = uid && DB.c.users[uid];
+    if (!uid || !u || u.banned) return sock.destroy();
+    wss.handleUpgrade(req, sock, head, ws => { ws.uid = uid; ws.name = String(u.name || 'طالب').slice(0, 40); ws.host = uid === 'admin1' && /[?&]role=host/.test(req.url); wss.emit('connection', ws); });
+  });
+  wss.on('connection', ws => {
+    lvAll.add(ws); ws.dead = false;
+    ws.on('pong', () => { ws.dead = false; });
+    lvSend(ws, { t: 'state', s: lvPub() });
+    if (ws.host) { clearTimeout(lvGrace); lvViewers(); }
+    else { lvViewers(); if (LV.state === 'live' && lvSeg) try { ws.send(lvSeg, { binary: true }); } catch (e) {} }
+    ws.on('message', (data, isBin) => {
+      ws.dead = false;
+      if (isBin) {
+        if (!ws.host) return;
+        const b = Buffer.isBuffer(data) ? data : Buffer.concat([].concat(data).map(x => Buffer.from(x)));
+        if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
+        else if (b[0] === 2 && lvRec && (LV.state === 'live' || LV.state === 'paused')) lvRec.write(b.subarray(1));
+        return;
+      }
+      let m; try { m = JSON.parse(String(data)); } catch (e) { return; }
+      if (!ws.host) return;
+      if (m.t === 'start' && LV.state === 'idle') {
+        const wait = Math.max(0, Math.min(600, Math.round(+m.wait || 0)));
+        LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
+        LV.mode = ['camera', 'audio', 'screen'].includes(m.mode) ? m.mode : 'camera';
+        LV.hostName = String(m.hostName || ADMIN_NAME || SUP).slice(0, 60); LV.hostRole = String(m.hostRole || 'مشرف المنصة').slice(0, 60); LV.hostNote = String(m.hostNote || '').slice(0, 160);
+        LV.msg = String(m.msg || '').slice(0, 300); LV.wait = wait; LV.started = 0;
+        LV.state = wait > 0 ? 'waiting' : 'live'; LV.startAt = Date.now() + wait * 1000; if (!wait) LV.started = Date.now();
+        lvSeg = null; lvFile = 'live-' + LV.id + '.webm'; fs.mkdirSync(UP, { recursive: true }); lvRec = fs.createWriteStream(path.join(UP, lvFile));
+        if (wait > 0) lvWaitT = setTimeout(lvGo, wait * 1000);
+        if (m.notify !== false) notify('live', '🔴 بث مباشر: ' + LV.title.slice(0, 60), LV.msg || 'ادخل دلوقتي وشارك في الحصة', '/');
+        lvState();
+      } else if (m.t === 'skip') lvGo();
+      else if (m.t === 'extend' && LV.state === 'waiting') { LV.startAt += Math.max(5, Math.min(300, +m.sec || 30)) * 1000; clearTimeout(lvWaitT); lvWaitT = setTimeout(lvGo, Math.max(0, LV.startAt - Date.now())); lvState(); }
+      else if (m.t === 'pause' && LV.state === 'live') { LV.state = 'paused'; lvState(); }
+      else if (m.t === 'resume' && LV.state === 'paused') { LV.state = 'live'; lvState(); }
+      else if (m.t === 'notify') notify('live', '🔴 بث مباشر الآن', String(m.msg || LV.title || '').slice(0, 200), '/');
+      else if (m.t === 'end') lvEnd();
+    });
+    ws.on('close', () => {
+      lvAll.delete(ws); lvViewers();
+      if (ws.host && !([...lvAll].some(c => c.host)) && LV.state !== 'idle' && LV.state !== 'ended') { clearTimeout(lvGrace); lvGrace = setTimeout(lvEnd, 45000); }
+    });
+    ws.on('error', () => {});
+  });
+  setInterval(() => { for (const c of lvAll) { if (c.dead) { try { c.terminate(); } catch (e) {} continue; } c.dead = true; try { c.ping(); } catch (e) {} } }, 20000);
+}
+
 const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/badge.png': 'badge.png' };
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
@@ -261,6 +355,12 @@ const server = http.createServer(async (req, res) => {
     });
     return;
   }
+
+  if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
+  if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
+  if (url === '/api/live/now') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { s: lvPub(), n: lvCount() }); }
+  if (url === '/api/live/subjects') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.subjects).sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)).map(([id, v]) => ({ id, name: v.name })) }); }
+  if (url === '/api/live/recs') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.items).filter(([k, v]) => v && v.live).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).slice(0, 12).map(([id, v]) => ({ id, title: v.title, ts: v.ts, sid: v.sid })) }); }
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (url === '/api/admin-login' && req.method === 'POST') {
@@ -326,5 +426,6 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+lvInit(server);
 server.requestTimeout = 0; server.headersTimeout = 60000; server.keepAliveTimeout = 65000;
 server.listen(PORT, '0.0.0.0', () => { console.log('Server running on port ' + PORT); console.log(ADMIN_PHONE && ADMIN_PASSWORD ? 'Admin login: configured (ADMIN_PHONE=' + ADMIN_PHONE.slice(0, 3) + '*******)' : 'WARNING: set ADMIN_PHONE and ADMIN_PASSWORD in Railway Variables to enable admin login'); });
