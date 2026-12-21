@@ -159,7 +159,7 @@ function renderOv() {
 let handOn = false, spk = null, spkPc = null, ICE = null;
 const cmLine = c => `<b>${esc(first(c.name))}</b>${esc(c.text)}`;
 function addCm(c, quiet) {
-  const l = Q('#lvcml'); if (l) { const d = document.createElement('div'); d.dataset.id = c.id; d.innerHTML = cmLine(c); l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight }
+  const l = Q('#lvcml'); if (l) { const d = document.createElement('div'); d.dataset.id = c.id; d.innerHTML = cmLine(c); if (isMod) { const x = document.createElement('button'); x.textContent = '✖'; x.onclick = () => ws && ws.send(JSON.stringify({ t: 'cmdel', id: c.id })); d.appendChild(x) } l.appendChild(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = l.scrollHeight }
   const f = Q('#lvfeed'); if (f && !quiet) { const d = document.createElement('div'); d.innerHTML = cmLine(c); f.appendChild(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.remove(), 9000) }
 }
 function toggleCm() { const p = Q('#lvcmp'); p.classList.toggle('on'); if (p.classList.contains('on')) { const l = Q('#lvcml'); l.scrollTop = l.scrollHeight; setTimeout(() => Q('#lvcmi').focus(), 100) } }
@@ -169,14 +169,17 @@ function toggleHand() {
 }
 async function iceCfg() { if (!ICE) { const j = await api('/api/live/ice'); ICE = (j && j.iceServers) || [{ urls: 'stun:stun.l.google.com:19302' }] } return ICE }
 async function startMic() {
-  try { spk = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) } catch (e) { toast('لازم تسمح بالمايك'); handOn = false; Q('#lvbhand').classList.remove('on'); return }
+  try { spk = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (e) { toast('لازم تسمح بالمايك'); handOn = false; Q('#lvbhand').classList.remove('on'); return }
   spkPc = new RTCPeerConnection({ iceServers: await iceCfg() }); spk.getTracks().forEach(t => spkPc.addTrack(t, spk));
   spkPc.onicecandidate = e => { if (e.candidate && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'rtc', d: { ice: e.candidate } })) };
   const of = await spkPc.createOffer(); await spkPc.setLocalDescription(of); ws.send(JSON.stringify({ t: 'rtc', d: { sdp: spkPc.localDescription } }));
   const b = Q('#lvbhand'); b.classList.remove('on'); b.classList.add('live'); b.textContent = '🎙️'; toast('🎙️ المايك شغّال — صوتك واصل للكل. اضغط 🎙️ لإنهائه');
 }
 function stopMic() { try { spk && spk.getTracks().forEach(t => t.stop()) } catch (e) { } try { spkPc && spkPc.close() } catch (e) { } spk = spkPc = null; handOn = false; const b = Q('#lvbhand'); if (b) { b.classList.remove('on', 'live'); b.textContent = '🙋' } }
+let isMod = false;
+function modAsk(m) { let box = Q('#lvmod'); if (!box) { box = document.createElement('div'); box.id = 'lvmod'; ov.appendChild(box) } const old = box.querySelector('[data-h="' + +m.id + '"]'); if (old) old.remove(); if (m.on === false) return; const b = document.createElement('button'); b.dataset.h = +m.id; b.textContent = '🙋 اسمح لـ ' + first(m.name); b.onclick = () => { ws && ws.send(JSON.stringify({ t: 'allow', to: m.id })); b.remove() }; box.appendChild(b) }
 function sMsg(m) {
+  if (m.t === 'mod') { isMod = m.on; if (m.on) toast('⭐ بقيت مشرف في البث'); else if (Q('#lvmod')) Q('#lvmod').remove(); return } if (m.t === 'hand') return modAsk(m);
   if (m.t === 'cm') addCm(m.c); else if (m.t === 'cmlist') { const l = Q('#lvcml'); if (l) l.innerHTML = ''; (m.list || []).forEach(x => addCm(x, true)) }
   else if (m.t === 'cmdel') { const e = Q('#lvcml [data-id="' + m.id + '"]'); if (e) e.remove() }
   else if (m.t === 'allowed') startMic(); else if (m.t === 'revoked') { if (spk) toast('المحاضر قفل المايك'); stopMic() }
@@ -196,15 +199,18 @@ async function poll() {
   if ((!ME || !ME.admin) && (prev === 'idle' || prev === 'ended') && (S.state === 'waiting' || S.state === 'live')) toast('🔴 بدأ بث مباشر: ' + (S.title || '') + (S.msg ? ' — ' + S.msg : ''));
   const sg = S.state + '|' + S.id + '|' + viewers.n; if (sg !== lastSig) { lastSig = sg; renderAll() }
 }
-function renderAll() { pill(); renderOv(); renderStudio(); admBox() }
+function renderAll() { injectRecs(); pill(); renderOv(); renderStudio(); admBox() }
 
 /* ---------- recordings below home ---------- */
 async function loadRecs() { const j = await api('/api/live/recs'); if (j) { recs = j.list || []; injectRecs() } }
 function injectRecs() {
-  const nh = Q('#main .nh'); if (!nh || nh.querySelector('.lvrec') || !recs.length) return;
-  const sec = document.createElement('section'); sec.className = 'lvrec';
-  sec.innerHTML = '<h2>🎞️ تسجيلات البث المباشر</h2><div>' + recs.map(r => `<a href="#/s/${esc(r.sid)}"><span>▶️</span><div><b>${esc(r.title)}</b><small>${r.ts ? new Date(r.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : ''} · لمن فاتته الحصة</small></div></a>`).join('') + '</div>';
-  nh.appendChild(sec);
+  const nh = Q('#main .nh'); if (!nh) return; let sec = nh.querySelector('.lvrec');
+  const on = ['waiting', 'live', 'paused'].includes(S.state), sig = on + JSON.stringify(recs);
+  if (sec && sec.dataset.sig === sig) return;
+  if (!sec) { sec = document.createElement('section'); sec.className = 'lvrec'; nh.insertBefore(sec, nh.children[1] || null) }
+  sec.dataset.sig = sig;
+  sec.innerHTML = '<h2>🔴 البث المباشر</h2>' + (on ? '<button class="btn lvjoin">فيه بث شغّال دلوقتي، ادخل</button>' : '') + '<div>' + (recs.map(r => `<a href="#/s/${esc(r.sid)}"><span>▶️</span><div><b>${esc(r.title)}</b><small>${r.ts ? new Date(r.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : ''}</small></div></a>`).join('') || '<p class="empty">البثوث المسجلة هتنزل هنا بعد انتهاء البث.</p>') + '</div>';
+  const j = sec.querySelector('.lvjoin'); if (j) j.onclick = () => (ME && ME.admin ? openStudio() : openOv());
 }
 
 /* ---------- admin: boxes in dashboard ---------- */
@@ -234,8 +240,8 @@ function admBox() {
 }
 
 /* ---------- admin studio ---------- */
-let stx = null, hws = null, W = 960, H = 540, cv, g, bl, bg, camV, scrV, ac, dest, micG, analyser, stream, mime, recA, segR, segT, mic, cam, scr, timer, wake;
-const board = { ink: false, tool: 'pen', color: '#ffffff', size: 4, bgm: 'off', strokes: [], cur: null };
+let stx = null, hws = null, W = 1280, H = 720, cv, g, bl, bg, camV, scrV, ac, dest, micG, analyser, stream, mime, recA, segR, segT, mic, cam, scr, timer, wake;
+const board = { ink: false, tool: 'pen', color: '#ffffff', size: 5, bgm: 'off', strokes: [], cur: null };
 const mix = { mode: 'camera', micOn: true, camOn: true, facing: 'user' };
 const COLORS = ['#ffffff', '#ffd166', '#ff6b6b', '#4cc9f0', '#2ecc71', '#ff9f1c', '#e056fd', '#111827'];
 let running = false, subjects = [];
@@ -265,13 +271,13 @@ function buildStudio() {
 <div id="stlive" style="display:none">
  <div class="stmain" style="display:grid;gap:14px;min-width:0">
   <div class="ststage" id="ststage"><div class="stpv" id="stpv"><div class="cnt" id="stcnt"></div><div class="stov" id="stov"></div><div class="stcmv" id="stcmv"></div></div>
-   <div class="sttools" id="sttools">
-    <button class="stbtn" data-s="pen">✏️ قلم</button><button class="stbtn" data-s="hl">🖍️ مظلّل</button><button class="stbtn" data-s="era">🧽 ممحاة</button>
-    ${COLORS.map(c => `<button class="stcol" data-c="${c}" style="background:${c}" aria-label="لون"></button>`).join('')}<input type="color" class="stcp" id="stcp" value="#ffffff" aria-label="لون مخصص">
-    <input type="range" id="stsz" min="2" max="24" value="4" style="width:90px" aria-label="الحجم">
-    <button class="stbtn" data-s="undo">↩️</button><button class="stbtn" data-s="clr">🗑️ مسح</button><button class="stbtn" data-s="noink" id="st_noink">🖐️ إيقاف الكتابة</button><button class="stbtn" data-s="bgt">🧑‍🏫 خلفية السبورة</button>
-    <span class="sep"></span>
-    <button class="stbtn" data-s="mic">🎤</button><button class="stbtn" data-s="cam">📹</button><button class="stbtn" data-s="flip">🔄</button><button class="stbtn" data-s="scr">🖥️</button><button class="stbtn y" data-s="fs">⛶ تكبير</button>
+   <div class="strail"><button data-s="pen" aria-label="قلم">✏️</button><button data-s="era" aria-label="استيكة">🧽</button></div>
+    <div class="stpens" id="stpens">${['#111827', '#ef4444', '#2563eb', '#16a34a', '#ffffff'].map(c => `<button class="stcol" data-c="${c}" style="background:${c}" aria-label="لون القلم"></button>`).join('')}${[[3, 'رفيع'], [5, 'وسط'], [10, 'عريض']].map(x => `<button class="stbtn" data-s="sz" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <div class="stfloat" id="stfloat"></div>
+    <div class="sttools" id="sttools">
+    <button class="stbtn" data-s="clr">🗑️ مسح الكل</button><button class="stbtn" data-s="bgt"></button><button class="stbtn" data-s="zo">➖</button><button class="stbtn" data-s="z1">⟲</button><button class="stbtn" data-s="zi">➕</button>
+     <span class="sep"></span>
+    <button class="stbtn" data-s="mic">🎤</button><button class="stbtn" data-s="cam">📹</button><button class="stbtn" data-s="flip">🔄</button><button class="stbtn" data-s="scr">🖥️</button><button class="stbtn y" data-s="big">⛶ تكبير/تصغير</button>
    </div></div>
   <div class="stbox"><h3>التحكم في البث</h3><div class="sttb"><button class="stbtn y" data-s="skip" id="st_skip">⏭ ابدأ فورًا</button><button class="stbtn" data-s="ext" id="st_ext">➕ 30 ث انتظار</button><button class="stbtn" data-s="pause" id="st_pause">⏸ فاصل</button><button class="stbtn" data-s="ntf">🔔 إشعار تاني</button><button class="stbtn go" data-s="end">⏹ إنهاء وحفظ التسجيل</button></div></div>
  </div>
@@ -280,8 +286,8 @@ function buildStudio() {
   document.body.appendChild(stx);
   stx.addEventListener('click', e => { const c = e.target.closest('.stcol'); if (c) { board.color = c.dataset.c; if (board.tool === 'era') board.tool = 'pen'; board.ink = true; syncInk(); renderTools(); return } const b = e.target.closest('[data-s]'); if (!b) return; act(b.dataset.s, b.dataset.id) });
   stx.querySelector('#sf_go').onclick = startBroadcast;
-  stx.querySelector('#stsz').oninput = e => board.size = +e.target.value;
-  stx.querySelector('#stcp').oninput = e => { board.color = e.target.value; board.ink = true; if (board.tool === 'era') board.tool = 'pen'; syncInk(); renderTools() };
+
+
   document.addEventListener('fullscreenchange', () => { setTimeout(renderTools, 50) });
 }
 function hsend(o) { if (hws && hws.readyState === 1) hws.send(JSON.stringify(o)) }
@@ -302,7 +308,7 @@ async function startBroadcast() {
   const btn = Q('#sf_go'); btn.disabled = true;
   try {
     mix.mode = mode; mix.micOn = true; mix.camOn = mode === 'camera';
-    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     if (mode === 'camera') { try { cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: mix.facing } }) } catch (e) { toast('الكاميرا مش متاحة — هيشتغل صوت فقط'); mix.mode = 'audio'; mix.camOn = false } }
     if (mode === 'screen') { if (!navigator.mediaDevices.getDisplayMedia) { toast('مشاركة الشاشة مش مدعومة في المتصفح ده — هيشتغل صوت فقط'); mix.mode = 'audio' } else { try { scr = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); scr.getVideoTracks()[0].onended = stopScr } catch (e) { toast('اتلغت مشاركة الشاشة — هيشتغل صوت فقط'); mix.mode = 'audio' } } }
   } catch (e) { btn.disabled = false; return toast('لازم تسمح بالمايك علشان تبدأ البث') }
@@ -313,15 +319,15 @@ async function startBroadcast() {
 }
 function initMixer() {
   cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d');
-  bl = document.createElement('canvas'); bl.width = W; bl.height = H; bg = bl.getContext('2d'); board.strokes = []; board.ink = false;
+  bl = document.createElement('canvas'); bl.width = W; bl.height = H; bg = bl.getContext('2d'); board.strokes = []; board.ink = true; board.bgm = mix.mode === 'screen' ? 'off' : 'light'; board.color = mix.mode === 'screen' ? '#ef4444' : '#111827'; view = { z: 1, x: 0, y: 0 };
   camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; scrV = document.createElement('video'); scrV.muted = true; scrV.playsInline = true;
   if (cam) { camV.srcObject = cam; camV.play().catch(() => { }) } if (scr) { scrV.srcObject = scr; scrV.play().catch(() => { }) }
   ac = new (window.AudioContext || window.webkitAudioContext)(); dest = ac.createMediaStreamDestination(); micG = ac.createGain(); const ms0 = ac.createMediaStreamSource(mic); analyser = ac.createAnalyser(); analyser.fftSize = 64; ms0.connect(micG); micG.connect(dest); micG.connect(analyser);
   if (scr && scr.getAudioTracks().length) { ac.createMediaStreamSource(new MediaStream(scr.getAudioTracks())).connect(dest) }
-  stream = new MediaStream([...cv.captureStream(24).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const pv2 = Q('#stpv'); pv2.insertBefore(cv, pv2.firstChild); cv.style.cssText = 'width:100%;height:100%;display:block';
-  cv.addEventListener('pointerdown', pdown); cv.addEventListener('pointermove', pmove); cv.addEventListener('pointerup', pup); cv.addEventListener('pointercancel', pup);
-  timer = setInterval(draw, 1000 / 24); draw(); renderTools();
+  cv.addEventListener('pointerdown', vdown); cv.addEventListener('pointermove', vmove); cv.addEventListener('pointerup', vup); cv.addEventListener('pointercancel', vup); Q('#ststage').classList.add('big'); Q('#stpens').classList.add('on'); syncInk();
+  timer = setInterval(draw, 1000 / 30); draw(); renderTools();
 }
 function cover(v, x, y, w, h) { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return; const r = Math.max(w / vw, h / vh), dw = vw * r, dh = vh * r; g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh) }
 function contain(v, x, y, w, h) { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return; const r = Math.min(w / vw, h / vh), dw = vw * r, dh = vh * r; g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh) }
@@ -329,16 +335,27 @@ function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y
 function draw() {
   if (!g) return; const hasCam = mix.camOn && cam && camV.videoWidth, hasScr = scr && scrV.videoWidth, bgOn = board.bgm !== 'off';
   g.fillStyle = '#0b1240'; g.fillRect(0, 0, W, H);
+  g.save(); g.setTransform(view.z, 0, 0, view.z, view.x, view.y);
   if (bgOn) { g.fillStyle = board.bgm === 'light' ? '#f8fafc' : '#12202f'; g.fillRect(0, 0, W, H) }
   else if (hasScr) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); contain(scrV, 0, 0, W, H) }
   else if (hasCam) cover(camV, 0, 0, W, H);
   else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2a1a9a'); gr.addColorStop(1, '#0e7490'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 54px Tahoma,sans-serif'; g.fillText(S.hostName || (ME && ME.name) || 'بث صوتي', W / 2, H / 2 - 10); g.font = '28px Tahoma,sans-serif'; g.globalAlpha = .8; g.fillText(S.title || '', W / 2, H / 2 + 40); g.globalAlpha = 1;
     if (analyser) { const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d); for (let i = 0; i < 24; i++) { const v = d[i] / 255 * 90 + 6; g.fillStyle = '#ffffffcc'; rr(W / 2 - 24 * 11 + i * 22, H - 120 - v / 2, 12, v, 6); g.fill() } } }
   if (board.strokes.length) g.drawImage(bl, 0, 0);
+  g.restore();
   if ((bgOn || hasScr) && hasCam) { g.save(); rr(18, H - 148, 216, 130, 18); g.clip(); cover(camV, 18, H - 148, 216, 130); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 3; rr(18, H - 148, 216, 130, 18); g.stroke() }
   const c = Q('#stcnt'); if (c) { const v = S.state === 'waiting' ? '⏳ البث يبدأ بعد ' + fmt(Math.ceil((S.startAt - now()) / 1000)) : S.state === 'live' ? '🔴 مباشر ' + fmt((now() - S.started) / 1000) : S.state === 'paused' ? '⏸ فاصل' : ''; if (c.textContent !== v) c.textContent = v }
 }
-const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] };
+let view = { z: 1, x: 0, y: 0 }, raf = 0, pin = null; const fg = new Map();
+const raw = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] };
+const pt = e => { const [x, y] = raw(e); return [(x - view.x) / view.z, (y - view.y) / view.z] };
+const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) };
+function setView(z, x, y) { z = Math.max(1, Math.min(4, z)); view = { z, x: Math.min(0, Math.max(W * (1 - z), x)), y: Math.min(0, Math.max(H * (1 - z), y)) }; redraw() }
+const zoomBy = f => { const z = Math.max(1, Math.min(4, view.z * f)), k = z / view.z; setView(z, W / 2 - (W / 2 - view.x) * k, H / 2 - (H / 2 - view.y) * k) };
+const two = () => { const [a, b] = [...fg.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 } };
+function vdown(e) { Q('#stpens').classList.remove('on'); fg.set(e.pointerId, raw(e)); if (fg.size === 1) { pdown(e); redraw() } else if (fg.size === 2) { const i = board.strokes.indexOf(board.cur); if (i > -1) { board.strokes.splice(i, 1); repaint() } board.cur = null; pin = { ...two(), v: view } } }
+function vmove(e) { if (!fg.has(e.pointerId)) return; fg.set(e.pointerId, raw(e)); if (pin && fg.size > 1) { const n = two(), v = pin.v, z = Math.max(1, Math.min(4, v.z * n.d / pin.d)), k = z / v.z; setView(z, n.x - (pin.x - v.x) * k, n.y - (pin.y - v.y) * k) } else { pmove(e); redraw() } }
+function vup(e) { fg.delete(e.pointerId); if (fg.size < 2) pin = null; pup() }
 function pdown(e) { if (!board.ink) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const er = board.tool === 'era', hl = board.tool === 'hl'; board.cur = { c: board.color, w: er ? board.size * 4 : hl ? board.size * 3.5 : board.size, e: er, a: hl ? .38 : 1, p: [pt(e)] }; board.strokes.push(board.cur); paint(board.cur) }
 function pmove(e) { if (!board.cur) return; e.preventDefault(); const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => board.cur.p.push(pt(x))); paint(board.cur, true) }
 function pup() { board.cur = null }
@@ -354,6 +371,11 @@ function renderTools() {
 }
 async function stopScr() { if (scr) { scr.getTracks().forEach(t => t.stop()); scr = null; scrV.srcObject = null; toast('اتوقفت مشاركة الشاشة') } }
 async function act(a, id) {
+  if (a === 'sz') { board.size = +id; board.tool = 'pen'; Q('#stpens').classList.remove('on') }
+  if (a === 'pen' && board.tool === 'pen') Q('#stpens').classList.toggle('on');
+  if (a === 'zi') zoomBy(1.25); if (a === 'zo') zoomBy(.8); if (a === 'z1') setView(1, 0, 0);
+  if (a === 'big') Q('#ststage').classList.toggle('big');
+  if (a === 'mod') { const p = (viewers.people || []).find(x => x.id === +id); if (p) { hsend({ t: 'mod', id: p.id, on: !p.mod }); toast(p.mod ? 'اتشال الإشراف' : '⭐ بقى مشرف معاك') } }
   if (a === 'min') { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); stx.classList.remove('on'); document.body.style.overflow = ''; pill(); return }
   if (a === 'mic') { mix.micOn = !mix.micOn; micG.gain.value = mix.micOn ? 1 : 0 }
   else if (a === 'cam') { if (!mix.camOn) { try { if (!cam || !cam.active) { cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: mix.facing } }); camV.srcObject = cam; camV.play().catch(() => { }) } mix.camOn = true } catch (e) { toast('الكاميرا مش متاحة') } } else { mix.camOn = false; if (cam) { cam.getTracks().forEach(t => t.stop()); cam = null; camV.srcObject = null } } }
@@ -374,9 +396,9 @@ async function act(a, id) {
 function startRecorders() {
   if (recA || !stream) return;
   const send = (type, blob) => { if (hws && hws.readyState === 1) hws.send(new Blob([new Uint8Array([type]), blob])) };
-  recA = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1200000, audioBitsPerSecond: 96000 });
+  recA = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2000000, audioBitsPerSecond: 128000 });
   recA.ondataavailable = e => { if (e.data && e.data.size) send(2, e.data) }; recA.start(3000);
-  const seg = () => { if (!running) return; const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 650000, audioBitsPerSecond: 64000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 2400) };
+  const seg = () => { if (!running) return; const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900000, audioBitsPerSecond: 96000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 2400) };
   seg();
 }
 function endBroadcast() {
@@ -397,8 +419,8 @@ function renderStudio() {
   const chip = Q('#stchip'); chip.style.display = idle ? 'none' : ''; chip.lastChild.textContent = { waiting: 'شاشة الانتظار', live: 'مباشر', paused: 'فاصل' }[S.state] || '';
   if (!idle) { const w = S.state === 'waiting'; Q('#st_skip').style.display = w ? '' : 'none'; Q('#st_ext').style.display = w ? '' : 'none'; Q('#st_pause').style.display = w ? 'none' : ''; Q('#st_pause').textContent = S.state === 'paused' ? '▶ كمّل البث' : '⏸ فاصل' }
   const names = (viewers.list || []).map(first), n = viewers.n || 0;
-  const sig = n + '|' + names.join(','); if (sig !== lastSt) { lastSt = sig;
-    Q('#stvn').textContent = n; Q('#stvl').innerHTML = names.map(x => `<span>${esc(x)}</span>`).join('') || '<small style="opacity:.6">لسه محدش دخل</small>';
+  const people = viewers.people || [], sig = n + '|' + JSON.stringify(people); if (sig !== lastSt) { lastSt = sig;
+    Q('#stvn').textContent = n; Q('#stvl').innerHTML = people.map(p => `<span>${esc(first(p.name))} <button class="stmod" data-s="mod" data-id="${p.id}">${p.mod ? '⭐ مشرف' : '+ مشرف'}</button></span>`).join('') || '<small style="opacity:.6">لسه محدش دخل</small>';
     Q('#stov').innerHTML = `<b>👥 ${n}</b>` + names.slice(0, 8).map(x => `<span>${esc(x)}</span>`).join('') + (names.length > 8 ? `<span>+${names.length - 8}</span>` : '') }
   const ct = Q('#st_cmt'); if (ct) ct.textContent = S.cm === false ? 'متوقفة' : 'مفعّلة';
   renderTools();
@@ -415,7 +437,7 @@ function hHandsRender() {
   const e = Q('#sthands'); if (!e) return; let h = '';
   if (hspk) h += `<div class="sthand" style="background:#2ecc7133"><span>🎙️ ${esc(first(hspk.name))} بيتكلم</span><button style="background:#ff3860;color:#fff" data-s="revoke">إنهاء</button></div>`;
   for (const [id, n] of hands) h += `<div class="sthand"><span>🙋 ${esc(first(n))}</span><button style="background:#2ecc71;color:#fff" data-s="allow" data-id="${id}">اسمح</button><button style="background:#ffffff22;color:#fff" data-s="deny" data-id="${id}">✖</button></div>`;
-  e.innerHTML = h || '<small style="opacity:.6">مفيش طلبات</small>'
+  Q('#stfloat').innerHTML = h; e.innerHTML = h || '<small style="opacity:.6">مفيش طلبات</small>'
 }
 function hStopSpk() { try { hpc && hpc.close() } catch (e) { } hpc = null; hspk = 0; const a = Q('#sthaud'); if (a) a.remove(); hHandsRender() }
 async function hMsg(m) {
@@ -439,6 +461,7 @@ function nmodal() { if (nov) return nov; nov = document.createElement('div'); no
 function nnext() {
   if (nbusy || !nq.length) return; const n = nq.shift(); nbusy = true; nmodal(); nov.classList.add('on');
   Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
+  let sg = Q('#lvnby'); if (!sg) { sg = document.createElement('div'); sg.id = 'lvnby'; Q('#lvnx').after(sg) } sg.textContent = (n.by ? 'مشرف المنصة: ' + n.by + '، ' : '') + new Date(n.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   Q('#lvns').textContent = nq.length ? 'متبقي ' + nq.length + ' إشعار' : ''; const ok = Q('#lvnok'), go = Q('#lvngo'); let c = 2; ok.disabled = true; ok.textContent = 'تمام، فهمت ✅ (' + c + ')';
   const iv = setInterval(() => { c--; if (c <= 0) { clearInterval(iv); ok.disabled = false; ok.textContent = 'تمام، فهمت ✅' } else ok.textContent = 'تمام، فهمت ✅ (' + c + ')' }, 1000);
   go.style.display = n.url && n.url !== '/' ? '' : 'none';
@@ -478,3 +501,17 @@ async function boot() {
 let tries = 0; const wait = () => { fetch('/api/live/me', { credentials: 'same-origin' }).then(r => { if (r.ok) boot(); else if (++tries < 400) setTimeout(wait, 3000) }).catch(() => setTimeout(wait, 5000)) };
 wait();
 })();
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.stx .ststage.big{position:fixed;inset:0;z-index:50;border-radius:0;display:grid;place-items:center}
+.stx .ststage.big .stpv{width:min(100vw,calc(100dvh*16/9));border-radius:0}
+.stx .ststage.big .sttools{position:absolute;bottom:env(safe-area-inset-bottom,0px);inset-inline:0;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;background:#0b1240e6}
+.strail{position:absolute;inset-inline-start:8px;top:40%;transform:translateY(-50%);display:grid;gap:10px;z-index:3}
+.strail button{width:52px;height:52px;border-radius:16px;border:2px solid #fff;background:#0b1240;font-size:1.5rem}.strail button.on{background:#ffc933}
+.stpens{position:absolute;inset-inline-start:70px;top:40%;transform:translateY(-50%);display:none;grid-template-columns:repeat(3,auto);gap:8px;padding:10px;border-radius:16px;background:#0b1240f2;z-index:3}.stpens.on{display:grid}.stpens .stcol{width:40px;height:40px}
+.stfloat,#lvmod{position:absolute;top:56px;inset-inline-end:8px;z-index:4;display:grid;gap:6px}.stfloat:empty{display:none}
+.ststage:not(.big):not(:fullscreen) .stfloat{display:none}
+#lvmod button,.stmod{border:0;border-radius:999px;padding:6px 12px;background:#ffc933;color:#111}
+</style>`);
+
+document.head.insertAdjacentHTML('beforeend', `<style>.lvnc{border-top:6px solid #ffc933}.lvnc.warn{border-top-color:#e5383b}#lvnby{margin:10px 0;padding-top:10px;border-top:1px solid #8884;font-size:.85rem;font-weight:700;opacity:.8}</style>`);

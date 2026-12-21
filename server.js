@@ -69,8 +69,8 @@ if (wp) { DB.vapid = DB.vapid || wp.generateVAPIDKeys(); wp.setVapidDetails('mai
 function addNotice(kind, title, text, url, only) {
   try {
     DB.notices = DB.notices || [];
-    DB.notices.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), kind, title: String(title || '').slice(0, 120), text: String(text || '').slice(0, 500), url: url || '/', to: only || 'all' });
-    if (DB.notices.length > 150) DB.notices.splice(0, DB.notices.length - 150);
+    DB.notices.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), kind, title: String(title || '').slice(0, 120), text: String(text || '').slice(0, 500), url: url || '/', to: only || 'all', by: SUP });
+    if (DB.notices.length > 2000) DB.notices.splice(0, DB.notices.length - 2000);
     save();
   } catch (e) {}
 }
@@ -88,14 +88,12 @@ function notify(kind, title, text, url, withAdmin, only) {
 function triggers(c, i, d, old) {
   if (!d) return;
   const t = String(d.title || d.name || '').slice(0, 80), q = t ? '«' + t + '»' : '';
-  if (c === 'items' && !old) {
-    if (d.kind === 'video') return notify('lec', '🎥 محاضرة جديدة من ' + SUP, 'أضاف مشرف المنصة ' + SUP + ' محاضرة جديدة ' + q + ' — ادخل شوفها وذاكر معانا 📖', '/#/s/' + (d.sid || ''));
-    if (!d.lid) return notify('file', '📎 ملف جديد', 'أضاف مشرف المنصة ' + SUP + ' ملف جديد ' + q + ' — حمّله وراجع منه', '/#/s/' + (d.sid || ''));
-  }
-  if (c === 'quizzes' && !old) { const it = DB.c.items[i]; return notify('quiz', '📝 كويز جديد', 'أضاف مشرف المنصة ' + SUP + ' كويز جديد ' + (it && it.title ? '«' + String(it.title).slice(0, 80) + '»' : q) + ' — اختبر نفسك دلوقتي ✍️', '/#/q/' + i); }
-  if (c === 'announcements' && !old) return notify('ann', ({important:'⭐',lecture:'🎥',quiz:'📝',congrats:'🎉',alert:'⚠️',date:'📅'}[d.kind] || '📢') + ' ' + (t || 'إعلان جديد'), SUP + ' (مشرف المنصة): ' + String(d.text || '').slice(0, 120), '/');
-  if (c === 'subjects' && !old) return notify('sub', '📚 مادة جديدة', q, '/#/s/' + i);
-  if (c === 'summaries' && !old) return notify('sum', '📄 ملخص جديد', q, '/#/sum');
+  const by = 'مشرف المنصة ' + SUP, say = (kind, icon, what, name, extra, url) => notify(kind, icon + ' ' + what, by + ': تمت إضافة ' + what + (name ? ' «' + String(name).slice(0, 80) + '»' : '') + '. ' + extra, url);
+  if (c === 'items' && !old) return d.kind === 'video' ? say('lec', '🎥', 'محاضرة جديدة', t, 'ادخل شوفها النهارده 📖', '/#/s/' + (d.sid || '')) : say('file', '📎', 'ملف جديد', t, 'حمّله وراجعه.', '/#/s/' + (d.sid || ''));
+  if (c === 'quizzes' && !old) return say('quiz', '📝', 'كويز جديد', (DB.c.items[i] || {}).title || t, 'اختبر نفسك دلوقتي ✍️', '/#/q/' + i);
+  if (c === 'announcements' && !old) return say('ann', '📢', 'إعلان جديد', t, String(d.text || '').slice(0, 200), '/');
+  if (c === 'subjects' && !old) return say('sub', '📚', 'مادة جديدة', t, '', '/#/s/' + i);
+  if (c === 'summaries' && !old) return say('sum', '📄', 'ملخص جديد', t, 'راجعه قبل ما يتراكم.', '/#/sum');
   if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', '🔴 بث مباشر الآن', String(d.title || '').slice(0, 100), '/');
   if (c === 'schedule') return notify('sch', '📅 تحديث الجدول', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
@@ -114,19 +112,21 @@ function remCheck() {
   try {
     const S = DB.c.settings.site || {};
     if (S.remOn === false) return;
-    const max = Number.isFinite(+S.remMax) && S.remMax !== '' ? Math.max(0, +S.remMax) : 2, now = Date.now();
+    const max = Number.isFinite(+S.remMax) && S.remMax !== '' ? Math.max(0, +S.remMax) : 1, now = Date.now();
     const vids = Object.entries(DB.c.items).filter(([k, v]) => v && v.kind === 'video' && now - (v.ts || 0) > 86400000).map(([k]) => k);
     DB.rem = DB.rem || {}; let ch = false;
     for (const [id, m] of Object.entries(DB.c.msgs)) if (m.kind === 'rem' && now - m.ts > 3 * 86400000) { delete DB.c.msgs[id]; ch = true; }
     for (const [uid, u] of Object.entries(DB.c.users)) {
       if (!u || u.banned || now - (DB.rem[uid] || 0) < 86400000) continue;
       const pend = vids.filter(id => { const v = DB.c.views[id + '_' + uid], r = DB.c.results[id + '_' + uid]; return !(v && v.pct >= 90) && !r; });
-      if (pend.length <= max) continue;
+      const quiz = Object.keys(DB.c.quizzes).filter(id => { const it = DB.c.items[id]; return it && it.kind !== 'video' && now - (it.ts || 0) > 86400000 && !DB.c.results[id + '_' + uid]; }).length;
+      if (pend.length + quiz <= max) continue;
       DB.rem[uid] = now; ch = true;
       const nm = String(u.name || '').trim().split(/\s+/)[0] || 'يا بطل';
-      const text = nm + '، لاحظنا إنك متأخر في ' + pend.length + ' محاضرات لسه ما شفتهاش. ادخل كمّلهم النهارده علشان ما يتراكموش عليك 💪 — ' + SUP + ' مشرف المنصة';
+      const what = [pend.length && 'محاضرات: ' + pend.length, quiz && 'كويزات: ' + quiz].filter(Boolean).join('، ');
+      const text = nm + '، عندك تأخير (' + what + '). خلّصهم النهارده 💪';
       DB.c.msgs['r' + now.toString(36) + uid.slice(-4)] = { uid, text, ts: now, kind: 'rem' };
-      notify('rem', '📚 تذكير بالمحاضرات', text, '/', false, uid);
+      notify('rem', '⚠️ تنبيه تقصير', text, '/', false, uid);
     }
     if (ch) { ver.msgs = Date.now(); save(); }
   } catch (e) { console.error('remCheck', e.message); }
@@ -201,7 +201,7 @@ const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mod
 const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o)); } catch (e) {} };
 const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
 const lvCount = () => [...lvAll].filter(c => !c.host).length;
-const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
+const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', people: [...lvAll].filter(c => !c.host).slice(0, 300).map(c => ({ id: c.id, name: c.name, mod: !!c.mod })), n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
 function lvGo() { if (LV.state !== 'waiting') return; clearTimeout(lvWaitT); LV.state = 'live'; LV.started = Date.now(); lvState(); }
 function lvFix(fp, cb) {
   const out = fp.replace(/\.webm$/, '-fix.webm');
@@ -243,7 +243,7 @@ function lvInit(server) {
   wss.on('connection', ws => {
     lvAll.add(ws); ws.dead = false; ws.id = ++lvSeq; ws.lastCm = 0;
     ws.on('pong', () => { ws.dead = false; });
-    lvSend(ws, { t: 'state', s: lvPub() }); lvSend(ws, { t: 'cmlist', list: LV.cmList || [] });
+    ws.mod = !ws.host && (LV.mods || []).includes(ws.uid); if (ws.mod) lvSend(ws, { t: 'mod', on: true }); lvSend(ws, { t: 'state', s: lvPub() }); lvSend(ws, { t: 'cmlist', list: LV.cmList || [] });
     if (ws.host) { clearTimeout(lvGrace); lvViewers(); }
     else { lvViewers(); if (LV.state === 'live' && lvSeg) try { ws.send(lvSeg, { binary: true }); } catch (e) {} }
     ws.on('message', (data, isBin) => {
@@ -256,24 +256,25 @@ function lvInit(server) {
         return;
       }
       let m; try { m = JSON.parse(String(data)); } catch (e) { return; }
-      if (!ws.host) {
+      if (!ws.host && !(ws.mod && (m.t === 'allow' || m.t === 'cmdel'))) {
         const live = LV.state === 'live' || LV.state === 'paused' || LV.state === 'waiting';
         if (m.t === 'cm' && live && LV.cm !== false) {
           const text = String(m.text || '').trim().slice(0, 200), t = Date.now(); if (!text || t - ws.lastCm < 1500) return; ws.lastCm = t;
           const c = { id: t.toString(36) + ws.id, name: ws.name, text, ts: t }; (LV.cmList = LV.cmList || []).push(c); if (LV.cmList.length > 60) LV.cmList.shift();
           for (const x of lvAll) lvSend(x, { t: 'cm', c });
-        } else if (m.t === 'hand' && LV.state === 'live') { for (const x of lvAll) if (x.host) lvSend(x, { t: 'hand', id: ws.id, name: ws.name, on: m.on !== false }); }
+        } else if (m.t === 'hand' && LV.state === 'live') { for (const x of lvAll) if (x.host || x.mod) lvSend(x, { t: 'hand', id: ws.id, name: ws.name, on: m.on !== false }); }
         else if (m.t === 'rtc' && ws.allowed) { for (const x of lvAll) if (x.host) lvSend(x, { t: 'rtc', from: ws.id, name: ws.name, d: m.d }); }
         else if (m.t === 'rtcend' && ws.allowed) { ws.allowed = false; for (const x of lvAll) if (x.host) lvSend(x, { t: 'revoked', id: ws.id }); }
         return;
       }
       if (m.t === 'allow' || m.t === 'revoke') { for (const x of lvAll) if (!x.host && (x.id === m.to || (m.t === 'revoke' && x.allowed))) { if (m.t === 'allow') { for (const y of lvAll) if (y.allowed) { y.allowed = false; lvSend(y, { t: 'revoked' }); } x.allowed = true; lvSend(x, { t: 'allowed' }); } else if (x.id === m.to || m.to === 'all') { x.allowed = false; lvSend(x, { t: 'revoked' }); } } return; }
       if (m.t === 'rtc') { for (const x of lvAll) if (!x.host && x.id === m.to) lvSend(x, { t: 'rtc', d: m.d }); return; }
+      if (m.t === 'mod') { for (const x of lvAll) if (!x.host && x.id === m.id) { const set = new Set(LV.mods || []); m.on ? set.add(x.uid) : set.delete(x.uid); LV.mods = [...set]; x.mod = !!m.on; lvSend(x, { t: 'mod', on: x.mod }); lvSend(x, { t: 'cmlist', list: LV.cmList || [] }); } lvViewers(); return; }
       if (m.t === 'cmset') { LV.cm = !!m.on; lvState(); return; }
       if (m.t === 'cmdel') { LV.cmList = (LV.cmList || []).filter(c => c.id !== m.id); for (const x of lvAll) lvSend(x, { t: 'cmdel', id: m.id }); return; }
       if (m.t === 'start' && LV.state === 'idle') {
         const wait = Math.max(0, Math.min(600, Math.round(+m.wait || 0)));
-        LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
+        LV.mods = []; for (const x of lvAll) x.mod = false; LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
         LV.mode = ['camera', 'audio', 'screen'].includes(m.mode) ? m.mode : 'camera';
         LV.hostName = String(m.hostName || ADMIN_NAME || SUP).slice(0, 60); LV.hostRole = String(m.hostRole || 'مشرف المنصة').slice(0, 60); LV.hostNote = String(m.hostNote || '').slice(0, 160);
         LV.msg = String(m.msg || '').slice(0, 300); LV.wait = wait; LV.started = 0; LV.cm = m.cm !== false; LV.cmList = [];
