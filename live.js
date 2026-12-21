@@ -126,7 +126,7 @@ function closeMse() { try { if (pv) { pv.removeAttribute('src'); pv.load() } } c
 function connect() {
   if (ws || !(window.WebSocket)) return; ws = new WebSocket(wsUrl(false)); ws.binaryType = 'arraybuffer';
   ws.onopen = () => { wsRetry = 0 };
-  ws.onmessage = e => { if (typeof e.data === 'string') { let m; try { m = JSON.parse(e.data) } catch (x) { return } if (m.t === 'state') setState(m.s); else sMsg(m) } else { const u = new Uint8Array(e.data); if (u[0] === 1) feed(e.data.slice(1)) } };
+  ws.onmessage = e => { if (typeof e.data === 'string') { let m; try { m = JSON.parse(e.data) } catch (x) { return } if (m.t === 'state') setState(m.s); else if (m.t === 'ink') inkIn(m); else sMsg(m) } else { const u = new Uint8Array(e.data); if (u[0] === 1) feed(e.data.slice(1)); else if (u[0] === 3) playPcm(e.data.slice(2)) } };
   ws.onclose = () => { ws = null; if (!closedByUser && ov && ov.classList.contains('on') && S.state !== 'idle' && S.state !== 'ended') setTimeout(() => { if (!ws && !closedByUser) connect() }, Math.min(5000, 800 * ++wsRetry)) };
 }
 function mseOpen() {
@@ -136,7 +136,7 @@ function mseOpen() {
   ms.addEventListener('sourceopen', () => { if (sb) return; try { sb = ms.addSourceBuffer(type); sb.mode = 'sequence'; sb.addEventListener('updateend', () => { trim(); pump() }); pump() } catch (e) { noMse() } });
 }
 function noMse() { const c = Q('#lvcn'); c.classList.add('on'); Q('#lvcm').textContent = 'متصفحك مش بيدعم المشاهدة المباشرة. افتح المنصة من Chrome (أندرويد/كمبيوتر) أو حدّث متصفحك، أو شاهد التسجيل بعد انتهاء البث.'; Q('#lvtap').style.display = 'none' }
-function feed(buf) { if (S.state !== 'live' && S.state !== 'paused') return; if (!ms) mseOpen(); q.push(buf); if (q.length > 14) q.splice(0, q.length - 6); pump() }
+function feed(buf) { if (S.fast) return; if (S.state !== 'live' && S.state !== 'paused') return; if (!ms) mseOpen(); q.push(buf); if (q.length > 14) q.splice(0, q.length - 6); pump() }
 function pump() {
   if (!sb || sb.updating || !q.length || !ms || ms.readyState !== 'open') return;
   try { sb.appendBuffer(q.shift()) } catch (e) { if (e.name === 'QuotaExceededError') { try { sb.remove(0, Math.max(0, pv.currentTime - 2)) } catch (x) { } } return }
@@ -402,7 +402,7 @@ function startRecorders() {
   const send = (type, blob) => { if (hws && hws.readyState === 1) hws.send(new Blob([new Uint8Array([type]), blob])) };
   recA = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1500000, audioBitsPerSecond: 128000 });
   recA.ondataavailable = e => { if (e.data && e.data.size) send(2, e.data) }; recA.start(3000);
-  const seg = () => { if (!running) return; const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900000, audioBitsPerSecond: 96000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 3000) };
+  const seg = () => { if (!running) return; if (fastOn) { segT = setTimeout(seg, 3000); return } const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900000, audioBitsPerSecond: 96000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 3000) };
   seg();
 }
 function endBroadcast() {
@@ -544,3 +544,47 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .lvquick{display:flex;gap:6px;overflow-x:auto;padding:6px}.lvquick button{border:0;border-radius:999px;padding:7px 12px;white-space:nowrap;background:#ffc933;color:#111}
 </style>`);
 new MutationObserver((_, o) => { const f = Q('#lvcmf'); if (!f) return; o.disconnect(); const d = document.createElement('div'); d.className = 'lvquick'; ['👍 فاهم', '🤔 ممكن تعيد؟', '👏 ممتاز', '✋ عندي سؤال'].forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t: 'cm', text: t })); d.appendChild(b) }); f.before(d) }).observe(document.body, { childList: true, subtree: true });
+
+
+/* ---------- وضع السبورة السريع: كتابة وصوت لحظي ---------- */
+let fastOn = false, tap = null, sent = [], sentV = '', fsock = null;
+setInterval(() => {
+  if (!running || !hws || hws.readyState !== 1) { if (tap && !running) { tap.disconnect(); tap = null } sent = []; sentV = ''; fastOn = false; return }
+  if (fsock !== hws) { fsock = hws; sent = []; sentV = ''; fastOn = false }
+  const on = ['live', 'paused'].includes(S.state) && board.bgm !== 'off';
+  if (on !== fastOn || on !== !!S.fast) { fastOn = on; hsend({ t: 'fast', on }) }
+  const k = board.strokes, v = [view.z, view.x, view.y], sig = v.join() + board.bgm;
+  if (sig !== sentV) { sentV = sig; hsend({ t: 'ink', v, bg: board.bgm }) }
+  const pts = a => a.map(p => [Math.round(p[0]), Math.round(p[1])]);
+  if (sent.length > k.length || sent.some((x, i) => x.o !== k[i])) { sent = k.map(o => ({ o, n: o.p.length })); hsend({ t: 'ink', all: k.map(o => ({ c: o.c, w: o.w, e: o.e, a: o.a, p: pts(o.p) })) }) }
+  k.forEach((o, i) => { if (!sent[i]) { sent[i] = { o, n: o.p.length }; hsend({ t: 'ink', i, s: { c: o.c, w: o.w, e: o.e, a: o.a, p: pts(o.p) } }) } else if (o.p.length > sent[i].n) { hsend({ t: 'ink', i, p: pts(o.p.slice(sent[i].n)) }); sent[i].n = o.p.length } });
+  if (!tap && ac && dest && fastOn) {
+    const src = ac.createMediaStreamSource(dest.stream), r = ac.sampleRate / 16000; tap = ac.createScriptProcessor(2048, 1, 1);
+    tap.onaudioprocess = e => { if (!fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 300000) return; const d = e.inputBuffer.getChannelData(0), n = Math.floor(d.length / r), out = new Int16Array(n + 1); out[0] = 3; for (let i = 0; i < n; i++) { const a = Math.floor(i * r), z = Math.floor((i + 1) * r); let t = 0; for (let j = a; j < z; j++) t += d[j]; out[i + 1] = Math.max(-1, Math.min(1, t / (z - a))) * 32767 } hws.send(out.buffer) };
+    src.connect(tap); tap.connect(ac.destination);
+  }
+}, 40);
+let vac = null, nextT = 0, vink = { all: [], v: [1, 0, 0], bg: 'light' }, vraf = 0, vcv = null;
+function audioOn() { if (!vac) vac = new (window.AudioContext || window.webkitAudioContext)(); if (vac.state !== 'running') vac.resume() }
+document.addEventListener('click', () => { if (ov && ov.classList.contains('on')) audioOn() }, true);
+function playPcm(buf) {
+  if (!vac || vac.state !== 'running' || (pv && pv.muted) || !ov.classList.contains('on')) return;
+  const i = new Int16Array(buf), b = vac.createBuffer(1, i.length, 16000), f = b.getChannelData(0); for (let n = 0; n < i.length; n++) f[n] = i[n] / 32768;
+  const t = vac.currentTime; if (nextT > t + .7) return; if (nextT < t) nextT = t + .15;
+  const src = vac.createBufferSource(); src.buffer = b; src.connect(vac.destination); src.start(nextT); nextT += b.duration;
+}
+function inkIn(m) { if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; inkDraw() }
+function inkDraw() {
+  if (vraf) return; vraf = requestAnimationFrame(() => {
+    vraf = 0; if (!vcv) return; const x = vcv.getContext('2d'), layer = vcv.layer, l = layer.getContext('2d'), [z, px, py] = vink.v;
+    l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, 1920, 1440); l.setTransform(2 * z, 0, 0, 2 * z, 2 * px, 2 * py); l.lineCap = l.lineJoin = 'round';
+    vink.all.forEach(o => { if (!o || !o.p.length) return; l.globalCompositeOperation = o.e ? 'destination-out' : 'source-over'; l.globalAlpha = o.a || 1; l.strokeStyle = l.fillStyle = o.c; l.lineWidth = o.w; l.beginPath(); if (o.p.length === 1) { l.arc(o.p[0][0], o.p[0][1], o.w / 2, 0, 7); l.fill() } else { o.p.forEach((p, i) => i ? l.lineTo(p[0], p[1]) : l.moveTo(p[0], p[1])); l.stroke() } });
+    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, 1920, 1440); x.drawImage(layer, 0, 0);
+  });
+}
+setInterval(() => {
+  if (!ov) return; const show = ov.classList.contains('on') && !!S.fast && ['live', 'paused'].includes(S.state);
+  if (show && !vcv) { closeMse(); vcv = document.createElement('canvas'); vcv.width = 1920; vcv.height = 1440; vcv.layer = document.createElement('canvas'); vcv.layer.width = 1920; vcv.layer.height = 1440; vcv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'; const w = Q('#lvvw'); w.style.position = 'relative'; w.appendChild(vcv); inkDraw() }
+  if (!show && vcv) { vcv.remove(); vcv = null }
+  if (show) { Q('#lvcn').classList.toggle('on', !vac || vac.state !== 'running'); if (!vac || vac.state !== 'running') { Q('#lvcm').textContent = 'اضغط في أي مكان لتشغيل الصوت'; Q('#lvtap').style.display = '' } }
+}, 300);

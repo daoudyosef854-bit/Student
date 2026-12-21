@@ -197,9 +197,10 @@ const { execFile } = require('child_process');
 const LV = { state: 'idle' };
 const lvAll = new Set();
 let lvSeq = 0, lvSeg = null, lvRec = null, lvFile = '', lvWaitT = null, lvGrace = null, lvVT = null;
-const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, brkUntil: LV.brkUntil || 0, cm: LV.cm !== false, now: Date.now() });
+const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, fast: !!LV.fast, brkUntil: LV.brkUntil || 0, cm: LV.cm !== false, now: Date.now() });
 const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o)); } catch (e) {} };
 const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
+const inkSend = () => { for (const c of lvAll) if (!c.host) lvSend(c, { t: 'ink', ...LV.ink }); };
 const lvCount = () => [...lvAll].filter(c => !c.host).length;
 const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', people: [...lvAll].filter(c => !c.host).slice(0, 300).map(c => ({ id: c.id, name: c.name, mod: !!c.mod })), n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
 function lvGo() { if (LV.state !== 'waiting') return; clearTimeout(lvWaitT); LV.state = 'live'; LV.started = Date.now(); lvState(); }
@@ -243,7 +244,7 @@ function lvInit(server) {
   wss.on('connection', ws => {
     lvAll.add(ws); ws.dead = false; ws.id = ++lvSeq; ws.lastCm = 0;
     ws.on('pong', () => { ws.dead = false; });
-    ws.mod = !ws.host && (LV.mods || []).includes(ws.uid); if (ws.mod) lvSend(ws, { t: 'mod', on: true }); lvSend(ws, { t: 'state', s: lvPub() }); lvSend(ws, { t: 'cmlist', list: LV.cmList || [] });
+    ws.mod = !ws.host && (LV.mods || []).includes(ws.uid); if (ws.mod) lvSend(ws, { t: 'mod', on: true }); lvSend(ws, { t: 'state', s: lvPub() }); lvSend(ws, { t: 'cmlist', list: LV.cmList || [] }); if (!ws.host && LV.ink) lvSend(ws, { t: 'ink', ...LV.ink });
     if (ws.host) { clearTimeout(lvGrace); lvViewers(); }
     else { lvViewers(); if (LV.state === 'live' && lvSeg) try { ws.send(lvSeg, { binary: true }); } catch (e) {} }
     ws.on('message', (data, isBin) => {
@@ -251,7 +252,8 @@ function lvInit(server) {
       if (isBin) {
         if (!ws.host) return;
         const b = Buffer.isBuffer(data) ? data : Buffer.concat([].concat(data).map(x => Buffer.from(x)));
-        if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
+        if (b[0] === 3 && LV.state === 'live') { for (const c of lvAll) if (!c.host && c.readyState === 1 && c.bufferedAmount < 200000) c.send(b, { binary: true }); }
+        else if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
         else if (b[0] === 2 && lvRec && (LV.state === 'live' || LV.state === 'paused')) lvRec.write(b.subarray(1));
         return;
       }
@@ -270,11 +272,13 @@ function lvInit(server) {
       if (m.t === 'allow' || m.t === 'revoke') { for (const x of lvAll) if (!x.host && (x.id === m.to || (m.t === 'revoke' && x.allowed))) { if (m.t === 'allow') { for (const y of lvAll) if (y.allowed) { y.allowed = false; lvSend(y, { t: 'revoked' }); } x.allowed = true; lvSend(x, { t: 'allowed' }); } else if (x.id === m.to || m.to === 'all') { x.allowed = false; lvSend(x, { t: 'revoked' }); } } return; }
       if (m.t === 'rtc') { for (const x of lvAll) if (!x.host && x.id === m.to) lvSend(x, { t: 'rtc', d: m.d }); return; }
       if (m.t === 'mod') { for (const x of lvAll) if (!x.host && x.id === m.id) { const set = new Set(LV.mods || []); m.on ? set.add(x.uid) : set.delete(x.uid); LV.mods = [...set]; x.mod = !!m.on; lvSend(x, { t: 'mod', on: x.mod }); lvSend(x, { t: 'cmlist', list: LV.cmList || [] }); } lvViewers(); return; }
+      if (m.t === 'fast') { LV.fast = !!m.on; lvState(); return; }
+      if (m.t === 'ink') { const k = LV.ink || (LV.ink = { all: [] }); if (m.all) k.all = m.all; else if (m.s) k.all[m.i] = m.s; else if (m.p && k.all[m.i]) k.all[m.i].p.push(...m.p); if (m.v) k.v = m.v; if (m.bg) k.bg = m.bg; for (const x of lvAll) if (!x.host) lvSend(x, m); return; }
       if (m.t === 'cmset') { LV.cm = !!m.on; lvState(); return; }
       if (m.t === 'cmdel') { LV.cmList = (LV.cmList || []).filter(c => c.id !== m.id); for (const x of lvAll) lvSend(x, { t: 'cmdel', id: m.id }); return; }
       if (m.t === 'start' && LV.state === 'idle') {
         const wait = Math.max(0, Math.min(600, Math.round(+m.wait || 0)));
-        LV.mods = []; for (const x of lvAll) x.mod = false; LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
+        LV.fast = false; LV.ink = { all: [], v: [1, 0, 0], bg: 'light' }; inkSend(); LV.mods = []; for (const x of lvAll) x.mod = false; LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
         LV.mode = ['camera', 'audio', 'screen'].includes(m.mode) ? m.mode : 'camera';
         LV.hostName = String(m.hostName || ADMIN_NAME || SUP).slice(0, 60); LV.hostRole = String(m.hostRole || 'مشرف المنصة').slice(0, 60); LV.hostNote = String(m.hostNote || '').slice(0, 160);
         LV.msg = String(m.msg || '').slice(0, 300); LV.wait = wait; LV.started = 0; LV.cm = m.cm !== false; LV.cmList = [];
