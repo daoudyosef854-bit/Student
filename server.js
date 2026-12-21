@@ -244,7 +244,7 @@ function lvInit(server) {
   wss.on('connection', ws => {
     lvAll.add(ws); ws.dead = false; ws.id = ++lvSeq; ws.lastCm = 0;
     ws.on('pong', () => { ws.dead = false; });
-    ws.mod = !ws.host && (LV.mods || []).includes(ws.uid); if (ws.mod) lvSend(ws, { t: 'mod', on: true }); lvSend(ws, { t: 'state', s: lvPub() }); lvSend(ws, { t: 'cmlist', list: LV.cmList || [] }); if (!ws.host && LV.ink) lvSend(ws, { t: 'ink', ...LV.ink });
+    ws.mod = !ws.host && (LV.mods || []).includes(ws.uid); if (ws.mod) lvSend(ws, { t: 'mod', on: true }); lvSend(ws, { t: 'state', s: lvPub() }); lvSend(ws, { t: 'cmlist', list: LV.cmList || [] }); if (!ws.host && LV.ink) lvSend(ws, { t: 'ink', ...LV.ink }); if (!ws.host && LV.page && LV.state !== 'idle') ws.send(LV.page, { binary: true });
     if (ws.host) { clearTimeout(lvGrace); lvViewers(); }
     else { lvViewers(); if (LV.state === 'live' && lvSeg) try { ws.send(lvSeg, { binary: true }); } catch (e) {} }
     ws.on('message', (data, isBin) => {
@@ -252,7 +252,8 @@ function lvInit(server) {
       if (isBin) {
         if (!ws.host) return;
         const b = Buffer.isBuffer(data) ? data : Buffer.concat([].concat(data).map(x => Buffer.from(x)));
-        if ((b[0] === 3 || b[0] === 4) && LV.state === 'live') { for (const c of lvAll) if (!c.host && c.readyState === 1 && c.bufferedAmount < 200000) c.send(b, { binary: true }); }
+        if (b[0] === 5) { LV.page = b.length > 2 ? Buffer.from(b) : null; for (const c of lvAll) if (!c.host && c.readyState === 1) c.send(b, { binary: true }); }
+        else if ((b[0] === 3 || b[0] === 4) && LV.state === 'live') { for (const c of lvAll) if (!c.host && c.readyState === 1 && c.bufferedAmount < 200000) c.send(b, { binary: true }); }
         else if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
         else if (b[0] === 2 && lvRec && (LV.state === 'live' || LV.state === 'paused')) lvRec.write(b.subarray(1));
         return;
@@ -278,7 +279,7 @@ function lvInit(server) {
       if (m.t === 'cmdel') { LV.cmList = (LV.cmList || []).filter(c => c.id !== m.id); for (const x of lvAll) lvSend(x, { t: 'cmdel', id: m.id }); return; }
       if (m.t === 'start' && LV.state === 'idle') {
         const wait = Math.max(0, Math.min(600, Math.round(+m.wait || 0)));
-        LV.fast = false; LV.ink = { all: [], v: [1, 0, 0], bg: 'light' }; inkSend(); LV.mods = []; for (const x of lvAll) x.mod = false; LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
+        LV.fast = false; LV.page = null; LV.ink = { all: [], v: [1, 0, 0], bg: 'light' }; inkSend(); LV.mods = []; for (const x of lvAll) x.mod = false; LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
         LV.mode = ['camera', 'audio', 'screen'].includes(m.mode) ? m.mode : 'camera';
         LV.hostName = String(m.hostName || ADMIN_NAME || SUP).slice(0, 60); LV.hostRole = String(m.hostRole || 'مشرف المنصة').slice(0, 60); LV.hostNote = String(m.hostNote || '').slice(0, 160);
         LV.msg = String(m.msg || '').slice(0, 300); LV.wait = wait; LV.started = 0; LV.cm = m.cm !== false; LV.cmList = [];
@@ -402,6 +403,10 @@ const server = http.createServer(async (req, res) => {
   if (url === '/api/live/ice') { if (!who(req)) return json(res, 401, {}); const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; if (process.env.TURN_URL) ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' }); return json(res, 200, { iceServers: ice }); }
   if (url === '/api/live/now') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { s: lvPub(), n: lvCount() }); }
   if (url === '/api/live/subjects') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.subjects).sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)).map(([id, v]) => ({ id, name: v.name })) }); }
+  if (url === '/pdfjs/pdf.min.js' || url === '/pdfjs/pdf.worker.min.js') {
+    try { const js = fs.readFileSync(require.resolve('pdfjs-dist/build/' + url.split('/').pop())); res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'public, max-age=86400' }); return res.end(js); }
+    catch (e) { return json(res, 404, {}); }
+  }
   if (url === '/api/live/recs') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.items).filter(([k, v]) => v && v.live).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).slice(0, 12).map(([id, v]) => ({ id, title: v.title, ts: v.ts, sid: v.sid })) }); }
 
   if (url === '/api/notices' && req.method === 'GET') {
