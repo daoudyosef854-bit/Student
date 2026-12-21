@@ -57,7 +57,7 @@ const FILE = path.join(DIR, 'db.json');
 const UP = path.join(DIR, 'uploads');
 const MAXUP = (+process.env.MAX_UPLOAD_MB || 2048) * 1048576;
 const MIME = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
-const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing','msgs'];
+const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing','msgs','bcast','recs'];
 let DB;
 if (fs.existsSync(FILE)) DB = JSON.parse(fs.readFileSync(FILE));
 else DB = { secret: crypto.randomBytes(32).toString('hex'), auth: {}, c: { settings: { site: { title: 'منصة الطلاب', sub: 'رياضيات: حساب، جبر، حساب مثلثات', notice: '', chatOpen: true, links: [], ad: { on: false } } },
@@ -121,6 +121,44 @@ function remCheck() {
   } catch (e) { console.error('remCheck', e.message); }
 }
 setInterval(remCheck, 30 * 60 * 1000); setTimeout(remCheck, 60 * 1000);
+
+/* ===== البث المباشر + التسجيل التلقائي ===== */
+const LIVE = {}; // id -> {rec, ext, last}
+const extOf = m => /mp4/.test(m || '') ? 'mp4' : /ogg/.test(m || '') ? 'ogg' : 'webm';
+const ATT = {};
+function attPing(key, uid, evt) {
+  const A = ATT[key] = ATT[key] || { users: {}, log: [] }, u = DB.c.users[uid], nm = (u && u.name) || 'طالب', now = Date.now();
+  let r = A.users[uid];
+  if (evt === 'leave') { if (r && r.on) { r.on = false; r.total += now - r.since; A.log.push({ t: now, uid, name: nm, e: 'leave' }); } return; }
+  if (!r) r = A.users[uid] = { name: nm, first: now, total: 0, joins: 0, on: false, since: 0, last: now };
+  if (!r.on) { r.on = true; r.since = now; r.joins++; A.log.push({ t: now, uid, name: nm, e: 'join' }); }
+  r.last = now;
+}
+function attSweep() {
+  const now = Date.now();
+  for (const A of Object.values(ATT)) for (const [uid, r] of Object.entries(A.users)) if (r.on && now - r.last > 50000) { r.on = false; r.total += r.last + 5000 - r.since; A.log.push({ t: r.last + 5000, uid, name: r.name, e: 'leave' }); }
+  const w = DB.c.bcast.now;
+  if (w && w.wait && !w.n5 && w.at - now <= 300000 && w.at - now > 0) { w.n5 = 1; notify('live', '⏳ البث هيبدأ بعد 5 دقايق', SUP + ' (مشرف المنصة): «' + (w.title || 'بث مباشر') + '» — جهّز نفسك وادخل غرفة الانتظار', '/#/live'); }
+}
+setInterval(attSweep, 15000);
+function liveEnd(id, why) {
+  const L = LIVE[id], now = DB.c.bcast.now;
+  if (!L) return;
+  delete LIVE[id];
+  try { fs.rmSync(path.join(UP, 'live', id), { recursive: true, force: true }); } catch (e) {}
+  const title = (now && now.sid === id && now.title) || 'بث مباشر', mode = now && now.mode;
+  let url = '';
+  try {
+    const f = path.join(UP, 'rec-' + id + '.' + L.ext);
+    if (fs.existsSync(f) && fs.statSync(f).size > 20000) url = '/files/rec-' + id + '.' + L.ext;
+  } catch (e) {}
+  const A = ATT[id]; let att = [];
+  if (A) { attSweep(); for (const r of Object.values(A.users)) { if (r.on) { r.on = false; r.total += Date.now() - r.since; } } att = Object.entries(A.users).map(([uid, r]) => ({ uid, name: r.name, first: r.first, total: r.total, joins: r.joins })).sort((a, b) => b.total - a.total).slice(0, 300); delete ATT[id]; }
+  if (url) DB.c.recs['r' + id] = { title, url, mode: mode || 'video', ts: Date.now(), start: L.start || Date.now(), att };
+  if (now && now.sid === id) DB.c.bcast.now = { on: false, sid: id, ts: Date.now() };
+  ver.bcast = Date.now(); ver.recs = Date.now(); save();
+}
+setInterval(() => { for (const [id, L] of Object.entries(LIVE)) if (Date.now() - L.last > 75000) liveEnd(id, 'timeout'); }, 15000);
 const save = () => { clearTimeout(timer); timer = setTimeout(() => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(DB)); fs.renameSync(FILE + '.tmp', FILE); }, 300); };
 const sign = u => crypto.createHmac('sha256', DB.secret + (u === 'admin1' ? ADMIN_PASSWORD : '')).update(u).digest('hex');
 const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cookie || ''); return m && safeEq(m[2], sign(m[1])) ? m[1] : null; };
@@ -179,100 +217,6 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 `;
-
-/* ===== البث المباشر (v8): WebSocket + تسجيل تلقائي ===== */
-let WS = null; try { WS = require('ws'); } catch (e) {}
-const { execFile } = require('child_process');
-const LV = { state: 'idle' };
-const lvAll = new Set();
-let lvSeg = null, lvRec = null, lvFile = '', lvWaitT = null, lvGrace = null, lvVT = null;
-const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, now: Date.now() });
-const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o)); } catch (e) {} };
-const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
-const lvCount = () => [...lvAll].filter(c => !c.host).length;
-const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
-function lvGo() { if (LV.state !== 'waiting') return; clearTimeout(lvWaitT); LV.state = 'live'; LV.started = Date.now(); lvState(); }
-function lvFix(fp, cb) {
-  const out = fp.replace(/\.webm$/, '-fix.webm');
-  try { execFile('ffmpeg', ['-y', '-v', 'error', '-i', fp, '-c', 'copy', out], { timeout: 900000 }, err => {
-    try { if (!err && fs.existsSync(out) && fs.statSync(out).size > 1000) fs.renameSync(out, fp); else fs.unlinkSync(out); } catch (e) {}
-    cb();
-  }); } catch (e) { cb(); }
-}
-function lvEnd() {
-  if (LV.state === 'idle' || LV.state === 'ended') return;
-  clearTimeout(lvWaitT); clearTimeout(lvGrace);
-  const rs = lvRec, fn = lvFile, t = LV.title || 'بث مباشر', sid = LV.sid, id = LV.id, wasLive = !!LV.started;
-  lvRec = null; lvSeg = null; LV.state = 'ended'; lvState();
-  const reset = () => { setTimeout(() => { for (const k of Object.keys(LV)) delete LV[k]; LV.state = 'idle'; lvState(); }, 6000); };
-  const fin = () => {
-    const fp = path.join(UP, fn);
-    fs.stat(fp, (e, st) => {
-      if (e || !st.isFile() || st.size < 80000 || !wasLive) { if (!e) fs.unlink(fp, () => {}); return reset(); }
-      lvFix(fp, () => {
-        const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
-        DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
-        ver.items = Math.max(Date.now(), ver.items + 1); save();
-        notify('lec', '🎞️ تسجيل البث اتحفظ', 'تسجيل «' + t.slice(0, 70) + '» نزل أسفل الصفحة الرئيسية — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
-        reset();
-      });
-    });
-  };
-  if (rs) { rs.end(fin); } else reset();
-}
-function lvInit(server) {
-  if (!WS) { console.log('ws غير مثبّت — البث المباشر متوقف (npm install)'); return; }
-  const wss = new WS.WebSocketServer({ noServer: true, maxPayload: 32 * 1048576 });
-  server.on('upgrade', (req, sock, head) => {
-    if (!/^\/ws\/live/.test(req.url || '')) return sock.destroy();
-    const uid = who(req), u = uid && DB.c.users[uid];
-    if (!uid || !u || u.banned) return sock.destroy();
-    wss.handleUpgrade(req, sock, head, ws => { ws.uid = uid; ws.name = String(u.name || 'طالب').slice(0, 40); ws.host = uid === 'admin1' && /[?&]role=host/.test(req.url); wss.emit('connection', ws); });
-  });
-  wss.on('connection', ws => {
-    lvAll.add(ws); ws.dead = false;
-    ws.on('pong', () => { ws.dead = false; });
-    lvSend(ws, { t: 'state', s: lvPub() });
-    if (ws.host) { clearTimeout(lvGrace); lvViewers(); }
-    else { lvViewers(); if (LV.state === 'live' && lvSeg) try { ws.send(lvSeg, { binary: true }); } catch (e) {} }
-    ws.on('message', (data, isBin) => {
-      ws.dead = false;
-      if (isBin) {
-        if (!ws.host) return;
-        const b = Buffer.isBuffer(data) ? data : Buffer.concat([].concat(data).map(x => Buffer.from(x)));
-        if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
-        else if (b[0] === 2 && lvRec && (LV.state === 'live' || LV.state === 'paused')) lvRec.write(b.subarray(1));
-        return;
-      }
-      let m; try { m = JSON.parse(String(data)); } catch (e) { return; }
-      if (!ws.host) return;
-      if (m.t === 'start' && LV.state === 'idle') {
-        const wait = Math.max(0, Math.min(600, Math.round(+m.wait || 0)));
-        LV.id = Date.now().toString(36); LV.title = String(m.title || 'بث مباشر').slice(0, 100); LV.sid = String(m.sid || '');
-        LV.mode = ['camera', 'audio', 'screen'].includes(m.mode) ? m.mode : 'camera';
-        LV.hostName = String(m.hostName || ADMIN_NAME || SUP).slice(0, 60); LV.hostRole = String(m.hostRole || 'مشرف المنصة').slice(0, 60); LV.hostNote = String(m.hostNote || '').slice(0, 160);
-        LV.msg = String(m.msg || '').slice(0, 300); LV.wait = wait; LV.started = 0;
-        LV.state = wait > 0 ? 'waiting' : 'live'; LV.startAt = Date.now() + wait * 1000; if (!wait) LV.started = Date.now();
-        lvSeg = null; lvFile = 'live-' + LV.id + '.webm'; fs.mkdirSync(UP, { recursive: true }); lvRec = fs.createWriteStream(path.join(UP, lvFile));
-        if (wait > 0) lvWaitT = setTimeout(lvGo, wait * 1000);
-        if (m.notify !== false) notify('live', '🔴 بث مباشر: ' + LV.title.slice(0, 60), LV.msg || 'ادخل دلوقتي وشارك في الحصة', '/');
-        lvState();
-      } else if (m.t === 'skip') lvGo();
-      else if (m.t === 'extend' && LV.state === 'waiting') { LV.startAt += Math.max(5, Math.min(300, +m.sec || 30)) * 1000; clearTimeout(lvWaitT); lvWaitT = setTimeout(lvGo, Math.max(0, LV.startAt - Date.now())); lvState(); }
-      else if (m.t === 'pause' && LV.state === 'live') { LV.state = 'paused'; lvState(); }
-      else if (m.t === 'resume' && LV.state === 'paused') { LV.state = 'live'; lvState(); }
-      else if (m.t === 'notify') notify('live', '🔴 بث مباشر الآن', String(m.msg || LV.title || '').slice(0, 200), '/');
-      else if (m.t === 'end') lvEnd();
-    });
-    ws.on('close', () => {
-      lvAll.delete(ws); lvViewers();
-      if (ws.host && !([...lvAll].some(c => c.host)) && LV.state !== 'idle' && LV.state !== 'ended') { clearTimeout(lvGrace); lvGrace = setTimeout(lvEnd, 45000); }
-    });
-    ws.on('error', () => {});
-  });
-  setInterval(() => { for (const c of lvAll) { if (c.dead) { try { c.terminate(); } catch (e) {} continue; } c.dead = true; try { c.ping(); } catch (e) {} } }, 20000);
-}
-
 const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/badge.png': 'badge.png' };
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
@@ -355,12 +299,84 @@ const server = http.createServer(async (req, res) => {
     });
     return;
   }
-
-  if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
-  if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
-  if (url === '/api/live/now') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { s: lvPub(), n: lvCount() }); }
-  if (url === '/api/live/subjects') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.subjects).sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)).map(([id, v]) => ({ id, name: v.name })) }); }
-  if (url === '/api/live/recs') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.items).filter(([k, v]) => v && v.live).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).slice(0, 12).map(([id, v]) => ({ id, title: v.title, ts: v.ts, sid: v.sid })) }); }
+  if (url === '/api/live/start' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await big(req);
+    for (const id of Object.keys(LIVE)) liveEnd(id, 'new');
+    const id = Date.now().toString(36), mode = b.mode === 'audio' ? 'audio' : b.mode === 'board' || b.mode === 'boardcam' ? 'board' : 'video', ext = extOf(b.mime);
+    LIVE[id] = { ext, last: Date.now(), start: Date.now() };
+    fs.mkdirSync(path.join(UP, 'live', id), { recursive: true });
+    const title = String(b.title || '').trim().slice(0, 100) || 'بث مباشر';
+    DB.c.bcast.now = { on: true, sid: id, title, mode, mime: String(b.mime || '').slice(0, 80), ext, n: 0, ts: Date.now() };
+    ver.bcast = Date.now(); save();
+    const msg = String(b.msg || '').trim().slice(0, 200);
+    notify('live', '🔴 بث مباشر الآن' + (mode === 'audio' ? ' (صوت)' : ''), SUP + ' (مشرف المنصة): ' + (msg || 'بدأ بث مباشر «' + title + '» — ادخل شوفه دلوقتي'), '/#/live');
+    return json(res, 200, { id, ok: true });
+  }
+  if (url === '/api/live/seg' && req.method === 'PUT') {
+    if (!isAdmin(req)) { req.resume(); return json(res, 401, { error: 'unauthorized' }); }
+    const q = new URLSearchParams(req.url.split('?')[1] || ''), id = String(q.get('id') || ''), kind = q.get('kind') === 'rec' ? 'rec' : 'seg', n = Math.max(0, parseInt(q.get('n')) || 0);
+    const L = LIVE[id];
+    if (!L) { req.resume(); return json(res, 404, { error: 'no live' }); }
+    L.last = Date.now();
+    const chunks = []; let sz = 0, bad = false;
+    req.on('data', d => { sz += d.length; if (sz > 40 * 1048576) { bad = true; req.destroy(); } else chunks.push(d); });
+    req.on('end', () => {
+      if (bad) return;
+      const buf = Buffer.concat(chunks);
+      try {
+        if (kind === 'rec') { fs.mkdirSync(UP, { recursive: true }); fs.appendFileSync(path.join(UP, 'rec-' + id + '.' + L.ext), buf); }
+        else {
+          const dir = path.join(UP, 'live', id); fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, 'seg-' + n + '.' + L.ext), buf);
+          const now = DB.c.bcast.now; if (now && now.sid === id && n > now.n) { now.n = n; ver.bcast = Date.now(); }
+          if (n > 8) fs.unlink(path.join(dir, 'seg-' + (n - 8) + '.' + L.ext), () => {});
+        }
+        json(res, 200, { ok: true });
+      } catch (e) { json(res, 500, { error: 'write failed' }); }
+    });
+    return;
+  }
+  if (url === '/api/live/seg' && req.method === 'GET') {
+    if (!who(req)) { res.writeHead(401); return res.end(); }
+    const q = new URLSearchParams(req.url.split('?')[1] || ''), id = String(q.get('id') || '').replace(/[^\w]/g, ''), n = parseInt(q.get('n')) || 0, now = DB.c.bcast.now;
+    const ext = now && now.sid === id ? now.ext : 'webm', f = path.join(UP, 'live', id, 'seg-' + n + '.' + ext);
+    fs.readFile(f, (err, buf) => {
+      if (err) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
+      res.writeHead(200, { 'Content-Type': ext === 'mp4' ? 'video/mp4' : ext === 'ogg' ? 'audio/ogg' : 'video/webm', 'Content-Length': buf.length, 'Cache-Control': 'no-store' }); res.end(buf);
+    });
+    return;
+  }
+  if (url === '/api/live/ping' && req.method === 'POST') {
+    const uid = who(req); if (!uid) return json(res, 401, { error: 'login' });
+    const b = await big(req), now = DB.c.bcast.now, sid = String(b.sid || '');
+    if (uid !== 'admin1' && now && ((now.on && now.sid === sid) || (now.wait && !sid))) attPing(sid || 'wait', uid, b.evt === 'leave' ? 'leave' : 'join');
+    return json(res, 200, { ok: true });
+  }
+  if (url.startsWith('/api/live/att') && req.method === 'GET') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const key = new URLSearchParams(req.url.split('?')[1] || '').get('key') || 'wait', A = ATT[key] || { users: {}, log: [] };
+    attSweep();
+    return json(res, 200, { users: Object.entries(A.users).map(([uid, r]) => ({ uid, name: r.name, on: r.on, first: r.first, total: r.total + (r.on ? Date.now() - r.since : 0), joins: r.joins })), log: A.log.slice(-80) });
+  }
+  if (url === '/api/live/wait' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await big(req), mins = Math.max(1, Math.min(600, parseInt(b.mins) || 10)), title = String(b.title || '').trim().slice(0, 100) || 'بث مباشر', msg = String(b.msg || '').trim().slice(0, 200);
+    delete ATT.wait;
+    DB.c.bcast.now = { on: false, wait: true, sid: '', title, msg, mode: b.mode === 'audio' ? 'audio' : b.mode === 'board' || b.mode === 'boardcam' ? 'board' : 'video', at: Date.now() + mins * 60000, ts: Date.now() };
+    ver.bcast = Date.now(); save();
+    notify('live', '⏳ بث مباشر قريباً', SUP + ' (مشرف المنصة): ' + (msg || '«' + title + '» هيبدأ بعد ' + mins + ' دقيقة — ادخل غرفة الانتظار'), '/#/live');
+    return json(res, 200, { ok: true });
+  }
+  if (url === '/api/live/cancel' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const n = DB.c.bcast.now; if (n && n.wait) { DB.c.bcast.now = { on: false, ts: Date.now() }; delete ATT.wait; ver.bcast = Date.now(); save(); }
+    return json(res, 200, { ok: true });
+  }
+  if (url === '/api/live/stop' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
+    const b = await big(req); liveEnd(String(b.id || ''), 'stop'); return json(res, 200, { ok: true });
+  }
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (url === '/api/admin-login' && req.method === 'POST') {
@@ -426,6 +442,5 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-lvInit(server);
 server.requestTimeout = 0; server.headersTimeout = 60000; server.keepAliveTimeout = 65000;
 server.listen(PORT, '0.0.0.0', () => { console.log('Server running on port ' + PORT); console.log(ADMIN_PHONE && ADMIN_PASSWORD ? 'Admin login: configured (ADMIN_PHONE=' + ADMIN_PHONE.slice(0, 3) + '*******)' : 'WARNING: set ADMIN_PHONE and ADMIN_PASSWORD in Railway Variables to enable admin login'); });
