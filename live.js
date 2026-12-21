@@ -144,7 +144,7 @@ function pump() {
 }
 function trim() {
   try { if (!pv.buffered.length) return; const end = pv.buffered.end(pv.buffered.length - 1), a = pv.buffered.start(0); Q('#lvcn').classList.remove('on');
-    if (end - pv.currentTime > 3.5 && !pv.seeking) pv.currentTime = end - 1.2; else if (pv.paused && started && S.state === 'live' && !pv.ended && !document.hidden) { }
+    if (end - pv.currentTime > 8 && !pv.seeking) pv.currentTime = end - 3.5; else if (pv.paused && started && S.state === 'live' && !pv.ended && !document.hidden) { }
     if (pv.currentTime - a > 25 && !sb.updating) sb.remove(a, pv.currentTime - 10) } catch (e) { }
 }
 function renderOv() {
@@ -240,7 +240,7 @@ function admBox() {
 }
 
 /* ---------- admin studio ---------- */
-let stx = null, hws = null, W = 960, H = 540, cv, g, bl, bg, camV, scrV, ac, dest, micG, analyser, stream, mime, recA, segR, segT, mic, cam, scr, timer, wake;
+let stx = null, hws = null, W = 960, H = 720, cv, g, bl, bg, camV, scrV, ac, dest, micG, analyser, stream, mime, recA, segR, segT, mic, cam, scr, timer, wake;
 const board = { ink: false, tool: 'pen', color: '#ffffff', size: 4, bgm: 'off', strokes: [], cur: null };
 const mix = { mode: 'camera', micOn: true, camOn: true, facing: 'user' };
 const COLORS = ['#ffffff', '#ffd166', '#ff6b6b', '#4cc9f0', '#2ecc71', '#ff9f1c', '#e056fd', '#111827'];
@@ -275,7 +275,7 @@ function buildStudio() {
     <div class="stpens" id="stpens">${['#111827', '#ef4444', '#2563eb', '#16a34a', '#ffffff'].map(c => `<button class="stcol" data-c="${c}" style="background:${c}" aria-label="لون القلم"></button>`).join('')}${[[3, 'رفيع'], [5, 'وسط'], [10, 'عريض']].map(x => `<button class="stbtn" data-s="sz" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>
     <div class="stfloat" id="stfloat"></div><div class="stbrk" id="stbrk">${[5, 10, 15].map(n => `<button class="stbtn" data-s="brkgo" data-id="${n}">${n} دقايق</button>`).join('')}</div>
     <div class="sttools" id="sttools">
-    <button class="stbtn y" data-s="brk">☕ استراحة</button><button class="stbtn" data-s="clr">🗑️ مسح الكل</button><button class="stbtn" data-s="bgt"></button><button class="stbtn" data-s="zo">➖</button><button class="stbtn" data-s="z1">⟲</button><button class="stbtn" data-s="zi">➕</button>
+    <button class="stbtn end" data-s="end">⏹ إنهاء البث</button><button class="stbtn y" data-s="brk">☕ استراحة</button><button class="stbtn" data-s="clr">🗑️ مسح الكل</button><button class="stbtn" data-s="bgt"></button><button class="stbtn" data-s="zo">➖</button><button class="stbtn" data-s="z1">⟲</button><button class="stbtn" data-s="zi">➕</button>
      <span class="sep"></span>
     <button class="stbtn" data-s="mic">🎤</button><button class="stbtn" data-s="cam">📹</button><button class="stbtn" data-s="flip">🔄</button><button class="stbtn" data-s="scr">🖥️</button><button class="stbtn y" data-s="big">⛶ تكبير/تصغير</button>
    </div></div>
@@ -324,10 +324,10 @@ function initMixer() {
   if (cam) { camV.srcObject = cam; camV.play().catch(() => { }) } if (scr) { scrV.srcObject = scr; scrV.play().catch(() => { }) }
   ac = new (window.AudioContext || window.webkitAudioContext)(); dest = ac.createMediaStreamDestination(); micG = ac.createGain(); const ms0 = ac.createMediaStreamSource(mic); analyser = ac.createAnalyser(); analyser.fftSize = 64; ms0.connect(micG); micG.connect(dest); micG.connect(analyser);
   if (scr && scr.getAudioTracks().length) { ac.createMediaStreamSource(new MediaStream(scr.getAudioTracks())).connect(dest) }
-  stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  stream = new MediaStream([...cv.captureStream(24).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const pv2 = Q('#stpv'); pv2.insertBefore(cv, pv2.firstChild); cv.style.cssText = 'width:100%;height:100%;display:block';
   cv.addEventListener('pointerdown', vdown); cv.addEventListener('pointermove', vmove); cv.addEventListener('pointerup', vup); cv.addEventListener('pointercancel', vup); cv.addEventListener('lostpointercapture', vup); Q('#ststage').classList.add('big'); Q('#stpens').classList.add('on'); syncInk();
-  timer = setInterval(draw, 1000 / 30); draw(); renderTools();
+  timer = setInterval(draw, 1000 / 24); draw(); renderTools();
 }
 function cover(v, x, y, w, h) { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return; const r = Math.max(w / vw, h / vh), dw = vw * r, dh = vh * r; g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh) }
 function contain(v, x, y, w, h) { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return; const r = Math.min(w / vw, h / vh), dw = vw * r, dh = vh * r; g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh) }
@@ -402,7 +402,7 @@ function startRecorders() {
   const send = (type, blob) => { if (hws && hws.readyState === 1) hws.send(new Blob([new Uint8Array([type]), blob])) };
   recA = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1500000, audioBitsPerSecond: 128000 });
   recA.ondataavailable = e => { if (e.data && e.data.size) send(2, e.data) }; recA.start(3000);
-  const seg = () => { if (!running) return; const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900000, audioBitsPerSecond: 96000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 1500) };
+  const seg = () => { if (!running) return; const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900000, audioBitsPerSecond: 96000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 3000) };
   seg();
 }
 function endBroadcast() {
@@ -535,3 +535,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .strail button{box-shadow:0 8px 20px #0006}
 .stbrk{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);display:none;gap:8px;padding:10px;border-radius:999px;background:#0b1240f2;z-index:5;white-space:nowrap}.stbrk.on{display:flex}
 </style>`);
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.stx .stpv{aspect-ratio:4/3}
+.stx .ststage.big .stpv{width:min(100vw,calc((100dvh - 70px)*4/3));aspect-ratio:4/3;height:auto}
+.stx .ststage.big{align-content:center;padding-bottom:70px;box-sizing:border-box}
+.stx .sttools .stbtn.end{background:#e5383b;color:#fff;font-weight:700}
+.lvquick{display:flex;gap:6px;overflow-x:auto;padding:6px}.lvquick button{border:0;border-radius:999px;padding:7px 12px;white-space:nowrap;background:#ffc933;color:#111}
+</style>`);
+new MutationObserver((_, o) => { const f = Q('#lvcmf'); if (!f) return; o.disconnect(); const d = document.createElement('div'); d.className = 'lvquick'; ['👍 فاهم', '🤔 ممكن تعيد؟', '👏 ممتاز', '✋ عندي سؤال'].forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t: 'cm', text: t })); d.appendChild(b) }); f.before(d) }).observe(document.body, { childList: true, subtree: true });
