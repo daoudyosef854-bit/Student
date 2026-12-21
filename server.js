@@ -197,7 +197,7 @@ const { execFile } = require('child_process');
 const LV = { state: 'idle' };
 const lvAll = new Set();
 let lvSeq = 0, lvSeg = null, lvRec = null, lvFile = '', lvWaitT = null, lvGrace = null, lvVT = null;
-const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, cm: LV.cm !== false, now: Date.now() });
+const lvPub = () => ({ state: LV.state, id: LV.id, title: LV.title, mode: LV.mode, hostName: LV.hostName, hostRole: LV.hostRole, hostNote: LV.hostNote, sid: LV.sid, wait: LV.wait, startAt: LV.startAt, msg: LV.msg, started: LV.started, brkUntil: LV.brkUntil || 0, cm: LV.cm !== false, now: Date.now() });
 const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o)); } catch (e) {} };
 const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
 const lvCount = () => [...lvAll].filter(c => !c.host).length;
@@ -285,7 +285,7 @@ function lvInit(server) {
         lvState();
       } else if (m.t === 'skip') lvGo();
       else if (m.t === 'extend' && LV.state === 'waiting') { LV.startAt += Math.max(5, Math.min(300, +m.sec || 30)) * 1000; clearTimeout(lvWaitT); lvWaitT = setTimeout(lvGo, Math.max(0, LV.startAt - Date.now())); lvState(); }
-      else if (m.t === 'pause' && LV.state === 'live') { LV.state = 'paused'; lvState(); }
+      else if (m.t === 'pause' && LV.state === 'live') { LV.brkUntil = m.min ? Date.now() + Math.min(30, +m.min || 0) * 60000 : 0; LV.state = 'paused'; lvState(); }
       else if (m.t === 'resume' && LV.state === 'paused') { LV.state = 'live'; lvState(); }
       else if (m.t === 'notify') notify('live', '🔴 بث مباشر الآن', String(m.msg || LV.title || '').slice(0, 200), '/');
       else if (m.t === 'end') lvEnd();
