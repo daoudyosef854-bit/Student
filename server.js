@@ -148,12 +148,6 @@ const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cook
 const cookie = (res, u) => res.setHeader('Set-Cookie', 's=' + (u ? u + '.' + sign(u) : '') + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (u ? 2592000 : 0));
 const big = req => new Promise(r => { const a = []; let n = 0; req.on('data', d => { n += d.length; if (n > 8e6) req.destroy(); else a.push(d); }); req.on('end', () => { try { r(JSON.parse(Buffer.concat(a))); } catch (e) { r({}); } }); });
 const hash = (p, salt) => crypto.scryptSync(String(p), salt, 32).toString('hex');
-// محاضرة قافلها المشرف (إلا لو فتحها للطالب ده)
-function lecClosed(id, uid) {
-  let it = DB.c.items[id];
-  if (it && it.par && DB.c.items[it.par]) it = DB.c.items[it.par];
-  return !!(it && uid !== 'admin1' && it.lock === 'closed' && !(it.openFor || []).includes(uid));
-}
 function write(uid, { c, i, d }) {
   if (!COLS.includes(c) || !/^[A-Za-z0-9][\w-]{0,80}$/.test(i)) return false;
   const col = DB.c[c], old = col[i];
@@ -170,13 +164,13 @@ function write(uid, { c, i, d }) {
       if (d) { d = { ...d, uid }; if ('name' in d) d.name = u.name; }
     } else if (c === 'answers') {
       if (!i.endsWith('_' + uid) || !d || old) return false;   // الإجابة تتسلّم مرة واحدة
-      { const qz = DB.c.quizzes[String(d.qid || '')]; if ((qz && qz.closed) || lecClosed(String(d.qid || ''), uid)) return false; if (qz && +qz.min > 0) { const st0 = DB.qst[String(d.qid) + '_' + uid]; if (st0 && Date.now() > st0 + qz.min * 60000 + 60000) return false; } }
+      { const qz = DB.c.quizzes[String(d.qid || '')]; if (qz && qz.closed) return false; if (qz && +qz.min > 0) { const st0 = DB.qst[String(d.qid) + '_' + uid]; if (st0 && Date.now() > st0 + qz.min * 60000 + 60000) return false; } }
       const okImg = x => typeof x === 'string' && /^data:image\//.test(x) && x.length < 1500000, imgs = (Array.isArray(d.imgs) ? d.imgs : []).filter(okImg).slice(0, 1); if (!imgs.length && okImg(d.img)) imgs.push(d.img);
       d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: imgs[0] || '', imgs, note: String(d.note || '').slice(0, 300), sheet: !!d.sheet, ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
     } else if (c === 'subs') {
       if (!i.endsWith('_' + uid) || !d || old) return false;
       const qid = i.slice(0, -(uid.length + 1)), qz = DB.c.quizzes[qid];
-      if (!qz || qz.closed || lecClosed(qid, uid)) return false;
+      if (!qz || qz.closed) return false;
       if (+qz.min > 0) { const st0 = DB.qst[qid + '_' + uid]; if (st0 && Date.now() > st0 + qz.min * 60000 + 60000) return false; }
       const okI = x => typeof x === 'string' && /^data:image\//.test(x) && x.length < 1500000;
       d = { qid, uid, name: u.name, imgs: (Array.isArray(d.imgs) ? d.imgs : []).filter(okI).slice(0, 3), note: String(d.note || '').slice(0, 500), ts: Date.now() };
@@ -357,7 +351,6 @@ const server = http.createServer(async (req, res) => {
       else if (!adm && c === 'msgs') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'answers') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.uid === uid ? { iid: v.iid, uid: v.uid, pct: v.pct, sec: v.sec, dur: v.dur } : { iid: v.iid, uid: v.uid, pct: v.pct }]));
-      if (!adm && c === 'items') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, lecClosed(k, uid) ? { ...v, url: '' } : v]));
       out[c] = { v: ver[c], d };
     }
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
@@ -370,7 +363,6 @@ const server = http.createServer(async (req, res) => {
     const b = await big(req), qid = String(b.qid || ''), q = DB.c.quizzes[qid];
     if (!q || !Array.isArray(q.qs)) return json(res, 404, { ok: false, error: 'الاختبار غير موجود' });
     if (q.closed) return json(res, 403, { ok: false, error: 'الكويز اتقفل' });
-    if (lecClosed(qid, uid)) return json(res, 403, { ok: false, error: 'المحاضرة مقفولة' });
     const rid = qid + '_' + uid;
     if (+q.min > 0) { const st0 = DB.qst[rid] || (DB.qst[rid] = Date.now()); if (Date.now() > st0 + q.min * 60000 + 60000) return json(res, 403, { ok: false, error: 'انتهى الوقت المحدد للكويز' }); }
     if (DB.c.results[rid]) return json(res, 409, { ok: false, error: 'الاختبار ده اتحلّ قبل كده' });
@@ -388,7 +380,6 @@ const server = http.createServer(async (req, res) => {
     const b = await big(req), qid = String(b.qid || ''), q = DB.c.quizzes[qid];
     if (!q) return json(res, 404, { ok: false, error: 'الاختبار غير موجود' });
     if (q.closed) return json(res, 403, { ok: false, error: 'الكويز اتقفل' });
-    if (lecClosed(qid, uid)) return json(res, 403, { ok: false, error: 'المحاضرة مقفولة' });
     if (DB.c.results[qid + '_' + uid]) return json(res, 409, { ok: false, error: 'الاختبار ده اتحلّ قبل كده' });
     const min = +q.min || 0; if (!min) return json(res, 200, { ok: true, limit: 0, left: 0 });
     const rid = qid + '_' + uid; if (!DB.qst[rid]) { DB.qst[rid] = Date.now(); save(); }
