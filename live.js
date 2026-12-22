@@ -507,16 +507,16 @@ async function hMsg(m) {
 }
 
 /* ---------- إشعارات إجبارية للطالب ---------- */
-const NI = { lec: '🎥', file: '📎', quiz: '📝', ann: '📢', sub: '📚', sum: '📄', live: '🔴', mnt: '🛠️', ad: '📢', msg: '📩', rem: '⏰', warn: '⚠️', imp: '⭐', sch: '📅', forced: '🔔' };
+const NI = { lec: '🎥', file: '📎', quiz: '📝', grade: '🎓', ann: '📢', sub: '📚', sum: '📄', live: '🔴', mnt: '🛠️', ad: '📢', msg: '📩', rem: '⏰', warn: '⚠️', imp: '⭐', sch: '📅', forced: '🔔' };
 let nq = [], nshown = new Set(), nov = null, nbusy = false;
 function nmodal() { if (nov) return nov; nov = document.createElement('div'); nov.className = 'lvn'; nov.innerHTML = '<div class="lvnc" id="lvnc"><i id="lvni"></i><h3 id="lvnt"></h3><p id="lvnx"></p><div class="a"><button class="ok" id="lvnok"></button><button class="go" id="lvngo" style="display:none">افتح</button></div><small id="lvns"></small></div>'; document.body.appendChild(nov); return nov }
 function nnext() {
   if (nbusy || !nq.length) return; const n = nq.shift(); nbusy = true; nmodal(); nov.classList.add('on');
-  Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
+  Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : n.kind === 'grade' ? 'grade' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
   let sg = Q('#lvnby'); if (!sg) { sg = document.createElement('div'); sg.id = 'lvnby'; Q('#lvnx').after(sg) } sg.textContent = (n.by ? 'مشرف المنصة: ' + n.by + '، ' : '') + new Date(n.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   Q('#lvns').textContent = nq.length ? 'متبقي ' + nq.length + ' إشعار' : ''; const ok = Q('#lvnok'), go = Q('#lvngo'); let c = 2; ok.disabled = true; ok.textContent = 'تمام، فهمت ✅ (' + c + ')';
   const iv = setInterval(() => { c--; if (c <= 0) { clearInterval(iv); ok.disabled = false; ok.textContent = 'تمام، فهمت ✅' } else ok.textContent = 'تمام، فهمت ✅ (' + c + ')' }, 1000);
-  go.style.display = n.url && n.url !== '/' ? '' : 'none';
+  go.textContent = '👆 اضغط للعرض'; go.style.display = n.url && n.url !== '/' ? '' : 'none';
   const done = () => { clearInterval(iv); try { localStorage.setItem('lvn_' + ME.uid, String(n.ts)) } catch (e) { } nov.classList.remove('on'); nbusy = false; setTimeout(nnext, 250) };
   ok.onclick = done; go.onclick = () => { done(); if (/^\/#/.test(n.url)) location.hash = n.url.slice(2); else if (n.url) location.href = n.url };
 }
@@ -702,6 +702,7 @@ setInterval(() => {
 function pageIn(buf) { if (!buf.byteLength) { vpage = null; return inkDraw() } const k = pageIn.k = (pageIn.k || 0) + 1; createImageBitmap(new Blob([buf], { type: 'image/jpeg' })).then(b => { if (k === pageIn.k) { vpage = b; inkDraw() } }) }
 document.head.insertAdjacentHTML('beforeend', `<style>.stx .ststage.big{padding-bottom:58px}.stx .ststage.big .stpv{width:min(100vw,calc((100dvh - 58px)*4/3))}#pgn{color:#fff;align-self:center;white-space:nowrap;padding:0 6px}</style>`);
 
+document.head.insertAdjacentHTML('beforeend', `<style>.lvnc.grade{background:radial-gradient(300px 200px at 100% 0,#ffffff30,transparent 70%),linear-gradient(150deg,#0f9d58,#0e7490)}.lvnc p{font-size:1.05rem}</style>`);
 })();
 document.head.insertAdjacentHTML('beforeend', '<style>.lvct{flex-wrap:wrap;justify-content:center;row-gap:6px;left:0!important;right:0!important;width:auto!important;transform:none!important}</style>');
 

@@ -88,12 +88,20 @@ function notify(kind, title, text, url, withAdmin, only) {
 function triggers(c, i, d, old) {
   if (!d) return;
   const t = String(d.title || d.name || '').slice(0, 80), q = t ? '«' + t + '»' : '';
-  const by = 'مشرف المنصة ' + SUP, say = (kind, icon, what, name, extra, url) => notify(kind, icon + ' ' + what, by + ': تمت إضافة ' + what + (name ? ' «' + String(name).slice(0, 80) + '»' : '') + '. ' + extra, url);
-  if (c === 'items' && !old) return d.kind === 'video' ? say('lec', '🎥', 'محاضرة جديدة', t, 'ادخل شوفها النهارده 📖', '/#/s/' + (d.sid || '')) : say('file', '📎', 'ملف جديد', t, 'حمّله وراجعه.', '/#/s/' + (d.sid || ''));
-  if (c === 'quizzes' && !old) return say('quiz', '📝', 'كويز جديد', (DB.c.items[i] || {}).title || t, 'اختبر نفسك دلوقتي ✍️', '/#/q/' + i);
-  if (c === 'announcements' && !old) return say('ann', '📢', 'إعلان جديد', t, String(d.text || '').slice(0, 200), '/');
-  if (c === 'subjects' && !old) return say('sub', '📚', 'مادة جديدة', t, '', '/#/s/' + i);
-  if (c === 'summaries' && !old) return say('sum', '📄', 'ملخص جديد', t, 'راجعه قبل ما يتراكم.', '/#/sum');
+  const by = 'مشرف المنصة ' + SUP, say = (kind, icon, verb, name, extra, url) => notify(kind, icon + ' ' + by, verb + (name ? ' «' + String(name).slice(0, 80) + '»' : '') + (extra ? '\n' + extra : '') + '\n👆 اضغط للعرض', url);
+  if (c === 'items' && !old) return d.kind === 'video' ? say('lec', '🎥', 'أضاف محاضرة', t, '', '/#/s/' + (d.sid || '')) : say('file', '📎', 'أضاف ملف', t, '', '/#/s/' + (d.sid || ''));
+  if (c === 'quizzes' && !old) return say('quiz', '📝', 'أضاف كويز', t || (DB.c.items[i] || {}).title, '', '/#/q/' + i);
+  if (c === 'announcements' && !old) return say('ann', '📢', 'نشر إعلان', t, String(d.text || '').slice(0, 160), '/');
+  if (c === 'subjects' && !old) return say('sub', '📚', 'أضاف مادة', t, '', '/#/s/' + i);
+  if (c === 'summaries' && !old) return say('sum', '📄', 'أضاف ملخص', t, '', '/#/sum');
+  if (c === 'answers' && d.score != null && (!old || old.score !== d.score)) {
+    const qz = DB.c.quizzes[d.qid] || {}, all = Object.entries(DB.c.answers || {}).map(([k, a]) => k === i ? d : a).filter(a => a.qid === d.qid && a.uid === d.uid);
+    if (all.length && all.every(a => a.score != null)) {
+      const sum = all.reduce((n, a) => n + (+a.score || 0), 0), mx = (qz.qs || []).reduce((n, s) => n + (+s.p || 0), 0), fb = all.map(a => a.fb).filter(Boolean)[0];
+      return notify('grade', '🎓 ' + by, 'صحّح كويزك «' + String(qz.title || (DB.c.items[d.qid] || {}).title || 'الكويز').slice(0, 80) + '»\nدرجتك: ' + sum + (mx ? ' / ' + mx : '') + (fb ? '\n💬 ' + String(fb).slice(0, 120) : '') + '\n👆 اضغط للعرض', '/#/q/' + d.qid, false, d.uid);
+    }
+    return;
+  }
   if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', '🔴 بث مباشر الآن', String(d.title || '').slice(0, 100), '/');
   if (c === 'schedule') return notify('sch', '📅 تحديث الجدول', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
@@ -147,14 +155,15 @@ function write(uid, { c, i, d }) {
     if (c === 'users') { if (i !== uid || !d) return false; d = { ...d }; for (const k of ['banned','code','phone','createdAt']) d[k] = u[k]; }
     else if (c === 'typing') { if (i !== uid) return false; }
     else if (c === 'likes') { if (!i.endsWith('_' + uid) || (d && d.uid !== uid)) return false; }
-    else if (['chat','comments','summaries','results'].includes(c)) {
+    else if (['chat','comments','summaries'].includes(c)) {
       if (c === 'chat' && DB.c.settings.site.chatOpen === false) return false;
-      if (c === 'results' && old) return false;   // محاولة واحدة فقط
+      if (c === 'results' && (old || !i.endsWith('_' + uid))) return false;   // محاولة واحدة فقط + الدرجة تتسجل باسم صاحبها بس
       if (old && old.uid !== uid && !(c === 'results' && i.endsWith('_' + uid))) return false;
       if (d) { d = { ...d, uid }; if ('name' in d) d.name = u.name; }
     } else if (c === 'answers') {
       if (!i.endsWith('_' + uid) || !d || old) return false;   // الإجابة تتسلّم مرة واحدة
-      d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: /^data:image\//.test(d.img || '') ? d.img : '', ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
+      const okImg = x => typeof x === 'string' && /^data:image\//.test(x) && x.length < 1500000, imgs = (Array.isArray(d.imgs) ? d.imgs : []).filter(okImg).slice(0, 6); if (!imgs.length && okImg(d.img)) imgs.push(d.img);
+      d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: imgs[0] || '', imgs, note: String(d.note || '').slice(0, 300), ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
     } else if (c === 'views') {
       if (!i.endsWith('_' + uid) || !d) return false;
       d = { iid: String(d.iid || ''), uid, name: u.name, pct: Math.min(100, +d.pct || 0), sec: Math.max(0, +d.sec || 0), dur: Math.max(0, +d.dur || 0), ts: Date.now() };
@@ -274,7 +283,7 @@ function lvInit(server) {
       if (m.t === 'rtc') { for (const x of lvAll) if (!x.host && x.id === m.to) lvSend(x, { t: 'rtc', d: m.d }); return; }
       if (m.t === 'mod') { for (const x of lvAll) if (!x.host && x.id === m.id) { const set = new Set(LV.mods || []); m.on ? set.add(x.uid) : set.delete(x.uid); LV.mods = [...set]; x.mod = !!m.on; lvSend(x, { t: 'mod', on: x.mod }); lvSend(x, { t: 'cmlist', list: LV.cmList || [] }); } lvViewers(); return; }
       if (m.t === 'fast') { LV.fast = !!m.on; lvState(); return; }
-      if (m.t === 'ink') { const k = LV.ink || (LV.ink = { all: [] }); if (m.all) k.all = m.all; else if (m.s) k.all[m.i] = m.s; else if (m.p && k.all[m.i]) k.all[m.i].p.push(...m.p); if (m.v) k.v = m.v; if (m.bg) k.bg = m.bg; for (const x of lvAll) if (!x.host) lvSend(x, m); return; }
+      if (m.t === 'ink') { const k = LV.ink || (LV.ink = { all: [] }); if (m.all) k.all = m.all; else if (m.s) k.all[m.i] = m.s; else if (m.p && k.all[m.i]) k.all[m.i].p.push(...m.p); if (m.v) k.v = m.v; if (m.bg) k.bg = m.bg; if (m.dim) k.dim = m.dim; for (const x of lvAll) if (!x.host) lvSend(x, m); return; }
       if (m.t === 'cmset') { LV.cm = !!m.on; lvState(); return; }
       if (m.t === 'cmdel') { LV.cmList = (LV.cmList || []).filter(c => c.id !== m.id); for (const x of lvAll) lvSend(x, { t: 'cmdel', id: m.id }); return; }
       if (m.t === 'start' && LV.state === 'idle') {
@@ -326,6 +335,7 @@ const server = http.createServer(async (req, res) => {
       if (!uid && !['settings','announcements'].includes(c)) d = {};
       else if (!adm && c === 'users') d = d[uid] ? { [uid]: d[uid] } : {};
       else if (!adm && c === 'codes') d = {};
+      else if (!adm && c === 'quizzes') d = Object.fromEntries(Object.entries(d).map(([k, q]) => [k, { ...q, qs: (q.qs || []).map(s => { const { a, ...r } = s; return r; }) }]));
       else if (!adm && c === 'msgs') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'answers') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.uid === uid ? { iid: v.iid, uid: v.uid, pct: v.pct, sec: v.sec, dur: v.dur } : { iid: v.iid, uid: v.uid, pct: v.pct }]));
@@ -334,6 +344,21 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
   }
   if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
+  if (url === '/api/quiz/submit' && req.method === 'POST') {
+    const uid = who(req), u = uid && DB.c.users[uid];
+    if (!uid || !u || u.banned) return json(res, 401, { ok: false, error: 'سجّل الدخول الأول' });
+    if (uid === 'admin1') return json(res, 400, { ok: false, error: 'المشرف مش بيسلّم اختبارات' });
+    const b = await big(req), qid = String(b.qid || ''), q = DB.c.quizzes[qid];
+    if (!q || !Array.isArray(q.qs)) return json(res, 404, { ok: false, error: 'الاختبار غير موجود' });
+    const rid = qid + '_' + uid;
+    if (DB.c.results[rid]) return json(res, 409, { ok: false, error: 'الاختبار ده اتحلّ قبل كده' });
+    const ans = Array.isArray(b.ans) ? b.ans : [];
+    let score = 0, total = 0; const key = [];
+    q.qs.forEach((s, i) => { if (s.t === 'essay') { key.push(null); return; } total++; key.push(+s.a); if (Number.isInteger(+ans[i]) && +ans[i] === +s.a) score++; });
+    DB.c.results[rid] = { qid, uid, name: u.name || '', score, total: total || 1, ts: Date.now() };
+    ver.results = Math.max(Date.now(), ver.results + 1); save();
+    return json(res, 200, { ok: true, score, total: total || 1, key });
+  }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
   if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (!uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
   if (url === '/api/push/broadcast' && req.method === 'POST') {
