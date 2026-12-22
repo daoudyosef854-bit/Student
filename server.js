@@ -57,13 +57,15 @@ const FILE = path.join(DIR, 'db.json');
 const UP = path.join(DIR, 'uploads');
 const MAXUP = (+process.env.MAX_UPLOAD_MB || 2048) * 1048576;
 const MIME = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
-const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing','msgs'];
+const COLS = ['answers','views','admins','users','codes','results','quizzes','likes','comments','announcements','summaries','settings','subjects','items','live','schedule','chat','typing','msgs','subs'];
 let DB;
 if (fs.existsSync(FILE)) DB = JSON.parse(fs.readFileSync(FILE));
 else DB = { secret: crypto.randomBytes(32).toString('hex'), auth: {}, c: { settings: { site: { title: 'منصة الطلاب', sub: 'رياضيات: حساب، جبر، حساب مثلثات', notice: '', chatOpen: true, links: [], ad: { on: false } } },
   subjects: { a: { name: 'الحساب', icon: '🔢', ord: 1 }, b: { name: 'الجبر والمعادلات', icon: '🧮', ord: 2 }, c: { name: 'حساب المثلثات', icon: '📐', ord: 3 } } } };
 let wp = null; try { wp = require('web-push'); } catch (e) {}
 DB.push = DB.push || {};
+DB.qst = DB.qst || {};   // وقت بداية كل طالب في الكويز المؤقت
+DB.wisdom = DB.wisdom || { on: false, title: '', text: '', code: '', img: '', ts: 0, opened: {} };
 if (wp) { DB.vapid = DB.vapid || wp.generateVAPIDKeys(); wp.setVapidDetails('mailto:admin@students.app', DB.vapid.publicKey, DB.vapid.privateKey); }
 // إرسال إشعار لكل أجهزة الطلاب المشتركين (الأدمن مستثنى إلا لو NOTIFY_ADMIN=1 أو إشعار تجريبي)
 function addNotice(kind, title, text, url, only) {
@@ -146,6 +148,12 @@ const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cook
 const cookie = (res, u) => res.setHeader('Set-Cookie', 's=' + (u ? u + '.' + sign(u) : '') + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (u ? 2592000 : 0));
 const big = req => new Promise(r => { const a = []; let n = 0; req.on('data', d => { n += d.length; if (n > 8e6) req.destroy(); else a.push(d); }); req.on('end', () => { try { r(JSON.parse(Buffer.concat(a))); } catch (e) { r({}); } }); });
 const hash = (p, salt) => crypto.scryptSync(String(p), salt, 32).toString('hex');
+// محاضرة قافلها المشرف (إلا لو فتحها للطالب ده)
+function lecClosed(id, uid) {
+  let it = DB.c.items[id];
+  if (it && it.par && DB.c.items[it.par]) it = DB.c.items[it.par];
+  return !!(it && uid !== 'admin1' && it.lock === 'closed' && !(it.openFor || []).includes(uid));
+}
 function write(uid, { c, i, d }) {
   if (!COLS.includes(c) || !/^[A-Za-z0-9][\w-]{0,80}$/.test(i)) return false;
   const col = DB.c[c], old = col[i];
@@ -162,8 +170,16 @@ function write(uid, { c, i, d }) {
       if (d) { d = { ...d, uid }; if ('name' in d) d.name = u.name; }
     } else if (c === 'answers') {
       if (!i.endsWith('_' + uid) || !d || old) return false;   // الإجابة تتسلّم مرة واحدة
-      const okImg = x => typeof x === 'string' && /^data:image\//.test(x) && x.length < 1500000, imgs = (Array.isArray(d.imgs) ? d.imgs : []).filter(okImg).slice(0, 6); if (!imgs.length && okImg(d.img)) imgs.push(d.img);
-      d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: imgs[0] || '', imgs, note: String(d.note || '').slice(0, 300), ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
+      { const qz = DB.c.quizzes[String(d.qid || '')]; if ((qz && qz.closed) || lecClosed(String(d.qid || ''), uid)) return false; if (qz && +qz.min > 0) { const st0 = DB.qst[String(d.qid) + '_' + uid]; if (st0 && Date.now() > st0 + qz.min * 60000 + 60000) return false; } }
+      const okImg = x => typeof x === 'string' && /^data:image\//.test(x) && x.length < 1500000, imgs = (Array.isArray(d.imgs) ? d.imgs : []).filter(okImg).slice(0, 1); if (!imgs.length && okImg(d.img)) imgs.push(d.img);
+      d = { qid: String(d.qid || ''), qi: +d.qi || 0, uid, name: u.name, text: String(d.text || '').slice(0, 5000), img: imgs[0] || '', imgs, note: String(d.note || '').slice(0, 300), sheet: !!d.sheet, ts: Date.now(), score: old ? old.score : null, fb: old ? old.fb : '' };
+    } else if (c === 'subs') {
+      if (!i.endsWith('_' + uid) || !d || old) return false;
+      const qid = i.slice(0, -(uid.length + 1)), qz = DB.c.quizzes[qid];
+      if (!qz || qz.closed || lecClosed(qid, uid)) return false;
+      if (+qz.min > 0) { const st0 = DB.qst[qid + '_' + uid]; if (st0 && Date.now() > st0 + qz.min * 60000 + 60000) return false; }
+      const okI = x => typeof x === 'string' && /^data:image\//.test(x) && x.length < 1500000;
+      d = { qid, uid, name: u.name, imgs: (Array.isArray(d.imgs) ? d.imgs : []).filter(okI).slice(0, 3), note: String(d.note || '').slice(0, 500), ts: Date.now() };
     } else if (c === 'views') {
       if (!i.endsWith('_' + uid) || !d) return false;
       d = { iid: String(d.iid || ''), uid, name: u.name, pct: Math.min(100, +d.pct || 0), sec: Math.max(0, +d.sec || 0), dur: Math.max(0, +d.dur || 0), ts: Date.now() };
@@ -335,10 +351,13 @@ const server = http.createServer(async (req, res) => {
       if (!uid && !['settings','announcements'].includes(c)) d = {};
       else if (!adm && c === 'users') d = d[uid] ? { [uid]: d[uid] } : {};
       else if (!adm && c === 'codes') d = {};
+      else if (!adm && c === 'subs') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
+      else if (!adm && c === 'results') d = Object.fromEntries(Object.entries(d).map(([k, v]) => { if (v.uid === uid) return [k, v]; const { ans, ...r } = v; return [k, r]; }));
       else if (!adm && c === 'quizzes') d = Object.fromEntries(Object.entries(d).map(([k, q]) => [k, { ...q, qs: (q.qs || []).map(s => { const { a, ...r } = s; return r; }) }]));
       else if (!adm && c === 'msgs') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'answers') d = Object.fromEntries(Object.entries(d).filter(([k, v]) => v.uid === uid));
       else if (!adm && c === 'views') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.uid === uid ? { iid: v.iid, uid: v.uid, pct: v.pct, sec: v.sec, dur: v.dur } : { iid: v.iid, uid: v.uid, pct: v.pct }]));
+      if (!adm && c === 'items') d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, lecClosed(k, uid) ? { ...v, url: '' } : v]));
       out[c] = { v: ver[c], d };
     }
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
@@ -350,14 +369,68 @@ const server = http.createServer(async (req, res) => {
     if (uid === 'admin1') return json(res, 400, { ok: false, error: 'المشرف مش بيسلّم اختبارات' });
     const b = await big(req), qid = String(b.qid || ''), q = DB.c.quizzes[qid];
     if (!q || !Array.isArray(q.qs)) return json(res, 404, { ok: false, error: 'الاختبار غير موجود' });
+    if (q.closed) return json(res, 403, { ok: false, error: 'الكويز اتقفل' });
+    if (lecClosed(qid, uid)) return json(res, 403, { ok: false, error: 'المحاضرة مقفولة' });
     const rid = qid + '_' + uid;
+    if (+q.min > 0) { const st0 = DB.qst[rid] || (DB.qst[rid] = Date.now()); if (Date.now() > st0 + q.min * 60000 + 60000) return json(res, 403, { ok: false, error: 'انتهى الوقت المحدد للكويز' }); }
     if (DB.c.results[rid]) return json(res, 409, { ok: false, error: 'الاختبار ده اتحلّ قبل كده' });
     const ans = Array.isArray(b.ans) ? b.ans : [];
     let score = 0, total = 0; const key = [];
     q.qs.forEach((s, i) => { if (s.t === 'essay') { key.push(null); return; } total++; key.push(+s.a); if (Number.isInteger(+ans[i]) && +ans[i] === +s.a) score++; });
-    DB.c.results[rid] = { qid, uid, name: u.name || '', score, total: total || 1, ts: Date.now() };
+    DB.c.results[rid] = { qid, uid, name: u.name || '', score, total: total || 1, ts: Date.now(), ans: q.qs.map((s, i) => s.t === 'essay' ? null : (Number.isInteger(+ans[i]) && ans[i] !== null ? +ans[i] : -1)) };
     ver.results = Math.max(Date.now(), ver.results + 1); save();
     return json(res, 200, { ok: true, score, total: total || 1, key });
+  }
+  if (url === '/api/quiz/start' && req.method === 'POST') {
+    const uid = who(req), u = uid && DB.c.users[uid];
+    if (!uid || !u || u.banned) return json(res, 401, { ok: false, error: 'سجّل الدخول الأول' });
+    if (uid === 'admin1') return json(res, 200, { ok: true, limit: 0, left: 0 });
+    const b = await big(req), qid = String(b.qid || ''), q = DB.c.quizzes[qid];
+    if (!q) return json(res, 404, { ok: false, error: 'الاختبار غير موجود' });
+    if (q.closed) return json(res, 403, { ok: false, error: 'الكويز اتقفل' });
+    if (lecClosed(qid, uid)) return json(res, 403, { ok: false, error: 'المحاضرة مقفولة' });
+    if (DB.c.results[qid + '_' + uid]) return json(res, 409, { ok: false, error: 'الاختبار ده اتحلّ قبل كده' });
+    const min = +q.min || 0; if (!min) return json(res, 200, { ok: true, limit: 0, left: 0 });
+    const rid = qid + '_' + uid; if (!DB.qst[rid]) { DB.qst[rid] = Date.now(); save(); }
+    const left = Math.round((DB.qst[rid] + min * 60000 - Date.now()) / 1000);
+    if (left <= -60) return json(res, 200, { ok: false, expired: true, error: 'انتهى وقتك' });
+    return json(res, 200, { ok: true, limit: min * 60, left: Math.max(0, left) });
+  }
+  if (url === '/api/quiz/review' && req.method === 'POST') {
+    const uid = who(req), u = uid && DB.c.users[uid];
+    if (!uid || !u || u.banned) return json(res, 401, { ok: false });
+    const b = await big(req), qid = String(b.qid || ''), q = DB.c.quizzes[qid], r = DB.c.results[qid + '_' + uid];
+    if (!q || !r) return json(res, 200, { ok: true, key: null, ans: null });
+    return json(res, 200, { ok: true, key: q.qs.map(s => s.t === 'essay' ? null : +s.a), ans: r.ans || null });
+  }
+  if (url === '/api/wisdom' && req.method === 'GET') {
+    const uid = who(req); if (!uid) return json(res, 401, {});
+    const w = DB.wisdom;
+    if (uid === 'admin1') return json(res, 200, { on: !!w.on, title: w.title, text: w.text, code: w.code, img: w.img || '', ts: w.ts, opened: Object.keys(w.opened || {}).length });
+    return json(res, 200, { on: !!w.on && !!(w.text || w.img), need: !!w.code, title: w.title || 'حكمة اليوم', ts: w.ts });
+  }
+  if (url === '/api/wisdom/open' && req.method === 'POST') {
+    const uid = who(req); if (!uid) return json(res, 401, { ok: false });
+    const b = await body(req), k = 'w' + uid, t = tries.get(k) || { n: 0, ts: Date.now() };
+    if (Date.now() - t.ts > 600000) { t.n = 0; t.ts = Date.now(); }
+    if (t.n >= 10) return json(res, 429, { ok: false, error: 'محاولات كتير، جرّب بعد شوية' });
+    const w = DB.wisdom;
+    if (!w.on || !(w.text || w.img)) return json(res, 404, { ok: false, error: 'مفيش حاجة دلوقتي' });
+    if (w.code && !safeEq(String(b.code || '').trim().toLowerCase(), String(w.code).trim().toLowerCase())) { t.n++; tries.set(k, t); return json(res, 401, { ok: false, error: 'الكود غلط، جرّب تاني' }); }
+    tries.delete(k); w.opened = w.opened || {}; if (!w.opened[uid]) { w.opened[uid] = Date.now(); save(); }
+    return json(res, 200, { ok: true, title: w.title || 'حكمة اليوم', text: w.text || '', img: w.img || '' });
+  }
+  if (url === '/api/wisdom/set' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { ok: false });
+    const b = await body(req), w = DB.wisdom, text = String(b.text || '').trim().slice(0, 600), code = String(b.code || '').trim().slice(0, 40), title = String(b.title || '').trim().slice(0, 60);
+    const img = typeof b.img === 'string' && /^data:image\//.test(b.img) && b.img.length < 1500000 ? b.img : '';
+    const fresh = text !== w.text || code !== w.code || img !== (w.img || '') || (!!b.on && !w.on);
+    if (b.on && !text && !img) return json(res, 400, { ok: false, error: 'اكتب نص أو ضيف صورة' });
+    w.on = !!b.on; w.title = title; w.text = text; w.code = code; w.img = img;
+    if (fresh) { w.ts = Date.now(); w.opened = {}; }
+    save();
+    if (fresh && w.on && b.notify) notify('ann', '🎁 ' + (title || 'حكمة اليوم'), 'فيه صندوق جديد في الصفحة الرئيسية — اضغط عليه واكتب الكود', '/');
+    return json(res, 200, { ok: true, fresh });
   }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
   if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (!uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
