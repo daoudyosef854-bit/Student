@@ -5,8 +5,23 @@ const Q = s => document.querySelector(s), esc = s => String(s == null ? '' : s).
 const first = n => String(n || '').trim().split(/\s+/)[0] || 'طالب';
 const pad = n => String(n).padStart(2, '0'), fmt = s => { s = Math.max(0, Math.round(s)); return (s >= 3600 ? pad(Math.floor(s / 3600)) + ':' : '') + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60) };
 let ME = null, S = { state: 'idle' }, off = 0, recs = [], viewers = { n: 0, list: [] }, polling = 0;
+let PW = 1440, PH = 1080, HPW = 1440, HPH = 1080;
 const now = () => Date.now() + off;
 const toast = t => { let e = Q('#lvtoast'); if (!e) { e = document.createElement('div'); e.id = 'lvtoast'; document.body.appendChild(e) } e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3800) };
+
+
+/* رسم موحّد للخط والأشكال (نفس الدالة عند المعلم والطالب = نفس الوضوح) */
+function strokeTo(c, s) {
+  const p = s.p; if (!p || !p.length) return; c.save(); c.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; c.globalAlpha = s.a || 1; c.strokeStyle = c.fillStyle = s.c; c.lineWidth = s.w; c.lineCap = (s.a || 1) < 1 ? 'butt' : 'round'; c.lineJoin = 'round'; c.beginPath();
+  if (s.sh && p.length > 1) {
+    if (s.sh === 'line') { c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]) }
+    else if (s.sh === 'rect') c.rect(p[0][0], p[0][1], p[1][0] - p[0][0], p[1][1] - p[0][1]);
+    else { c.ellipse((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, Math.max(1, Math.abs(p[1][0] - p[0][0]) / 2), Math.max(1, Math.abs(p[1][1] - p[0][1]) / 2), 0, 0, 7) }
+    c.stroke()
+  } else if (p.length === 1) { c.arc(p[0][0], p[0][1], s.w / 2, 0, 7); c.fill() }
+  else { c.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); c.lineTo(p[p.length - 1][0], p[p.length - 1][1]); c.stroke() }
+  c.restore()
+}
 
 /* ---------- CSS ---------- */
 const css = document.createElement('style');
@@ -243,6 +258,7 @@ function admBox() {
 let stx = null, hws = null, W = 960, H = 720, cv, g, bl, bg, camV, scrV, ac, dest, micG, analyser, stream, mime, recA, segR, segT, mic, cam, scr, timer, wake;
 const board = { ink: false, tool: 'pen', color: '#ffffff', size: 4, bgm: 'off', strokes: [], cur: null };
 const mix = { mode: 'camera', micOn: true, camOn: true, facing: 'user' };
+const COLORS6 = ['#111111', '#e11d48', '#d39e00', '#1d4ed8', '#15803d', '#ffffff'];
 const COLORS = ['#ffffff', '#ffd166', '#ff6b6b', '#4cc9f0', '#2ecc71', '#ff9f1c', '#e056fd', '#111827'];
 let running = false, subjects = [];
 const setup0 = () => { try { return JSON.parse(localStorage.getItem('lvsetup') || '{}') } catch (e) { return {} } };
@@ -271,8 +287,14 @@ function buildStudio() {
 <div id="stlive" style="display:none">
  <div class="stmain" style="display:grid;gap:14px;min-width:0">
   <div class="ststage" id="ststage"><div class="stpv" id="stpv"><div class="cnt" id="stcnt"></div><div class="stov" id="stov"></div><div class="stcmv" id="stcmv"></div></div>
-   <div class="strail"><button data-s="pen" aria-label="قلم">✏️</button><button data-s="era" aria-label="استيكة">🧽</button></div>
-    <div class="stpens" id="stpens">${['#111827', '#ef4444', '#2563eb', '#16a34a', '#ffffff'].map(c => `<button class="stcol" data-c="${c}" style="background:${c}" aria-label="لون القلم"></button>`).join('')}${[[3, 'رفيع'], [5, 'وسط'], [10, 'عريض']].map(x => `<button class="stbtn" data-s="sz" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>
+   <div class="strail"><button class="sq tg" data-s="pal" id="sqtg" aria-label="إظهار / إخفاء الأدوات">🎨</button></div>
+    <div class="stpens" id="stpens">
+     <div class="sqrow">${COLORS6.map(c => `<button class="sq" data-s="col" data-id="${c}" style="background:${c}" aria-label="لون"></button>`).join('')}</div>
+     <div class="sqrow"><button class="sq" data-s="tool" data-id="pen" aria-label="قلم">✏️</button>${['#ffe14d', '#86efac', '#f9a8d4'].map(c => `<button class="sq" data-s="hlc" data-id="${c}" style="background:${c}" aria-label="هايلايتر">🖍️</button>`).join('')}<button class="sq er" data-s="tool" data-id="era" aria-label="استيكة">🧽</button></div>
+     <div class="sqrow"><button class="sq" data-s="tool" data-id="line" aria-label="خط مستقيم">╱</button><button class="sq" data-s="tool" data-id="rect" aria-label="مربع">▭</button><button class="sq" data-s="tool" data-id="circ" aria-label="دايرة">◯</button></div>
+     <div class="sqrow">${[[4, '•'], [7, '●'], [13, '⬤']].map(x => `<button class="sq sz" data-s="sz" data-id="${x[0]}" aria-label="سمك">${x[1]}</button>`).join('')}</div>
+     <div class="sqrow"><button class="sq" data-s="undo" aria-label="تراجع">↩️</button><button class="sq" data-s="clr" aria-label="مسح الكل">🗑️</button><button class="sq" data-s="bgt" aria-label="خلفية">⬜</button><button class="sq" data-s="noink" aria-label="إيقاف الكتابة">✋</button></div>
+    </div>
     <div class="stfloat" id="stfloat"></div><div class="stbrk" id="stbrk">${[5, 10, 15].map(n => `<button class="stbtn" data-s="brkgo" data-id="${n}">${n} دقايق</button>`).join('')}</div>
     <div class="sttools" id="sttools">
     <button class="stbtn" data-s="file">📄 PDF / صورة</button><button class="stbtn" data-s="prev">▶ السابقة</button><span id="pgn">1 / 1</span><button class="stbtn" data-s="next">التالية ◀</button><button class="stbtn" data-s="add">➕ صفحة</button><button class="stbtn end" data-s="end">⏹ إنهاء البث</button><button class="stbtn y" data-s="brk">☕ استراحة</button><button class="stbtn" data-s="clr">🗑️ مسح الكل</button><button class="stbtn" data-s="bgt"></button><button class="stbtn" data-s="zo">➖</button><button class="stbtn" data-s="z1">⟲</button><button class="stbtn" data-s="zi">➕</button>
@@ -284,7 +306,7 @@ function buildStudio() {
  <aside class="stbox stside"><h3><span>👥 الحاضرين</span><b id="stvn">0</b></h3><div class="stfn" id="stvl"></div><h3 style="margin-top:16px">🙋 طلبات المايك</h3><div id="sthands"><small style="opacity:.6">مفيش طلبات</small></div><h3 style="margin-top:16px;display:flex;justify-content:space-between;align-items:center"><span>💬 التعليقات</span><button class="stbtn" data-s="cmt" id="st_cmt" style="padding:3px 10px;font-size:.78rem">مفعّلة</button></h3><div class="stcml" id="stcml"></div></aside>
 </div></div>`;
   document.body.appendChild(stx);
-  stx.addEventListener('click', e => { const c = e.target.closest('.stcol'); if (c) { board.color = c.dataset.c; if (board.tool === 'era') board.tool = 'pen'; board.ink = true; syncInk(); renderTools(); return } const b = e.target.closest('[data-s]'); if (!b) return; act(b.dataset.s, b.dataset.id) });
+  stx.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; act(b.dataset.s, b.dataset.id) });
   stx.querySelector('#sf_go').onclick = startBroadcast;
 
 
@@ -312,6 +334,7 @@ async function startBroadcast() {
     if (mode === 'camera') { try { cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: mix.facing } }) } catch (e) { toast('الكاميرا مش متاحة — هيشتغل صوت فقط'); mix.mode = 'audio'; mix.camOn = false } }
     if (mode === 'screen') { if (!navigator.mediaDevices.getDisplayMedia) { toast('مشاركة الشاشة مش مدعومة في المتصفح ده — هيشتغل صوت فقط'); mix.mode = 'audio' } else { try { scr = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); scr.getVideoTracks()[0].onended = stopScr } catch (e) { toast('اتلغت مشاركة الشاشة — هيشتغل صوت فقط'); mix.mode = 'audio' } } }
   } catch (e) { btn.disabled = false; return toast('لازم تسمح بالمايك علشان تبدأ البث') }
+  { let ar = innerWidth / innerHeight; if (ar < 1) { ar = 1 / ar; toast('لف الموبايل أفقي علشان السبورة تملا الشاشة كلها') } ar = Math.max(1.33, Math.min(2.3, ar)); H = 720; W = Math.round(H * ar / 2) * 2; HPW = Math.round(W * 1.5); HPH = Math.round(H * 1.5); stx.style.setProperty('--ar', W + '/' + H) }
   running = true; renderStudio(); initMixer(); connectHost();
   const go = () => { if (hws && hws.readyState === 1) hsend({ t: 'start', title: o.title, sid: o.sid, mode: mix.mode, wait: o.wait, hostName: o.hn || (ME && ME.name) || '', hostRole: o.hr, hostNote: o.hnote, msg: o.msg, notify: o.notify }); else setTimeout(go, 300) }; go();
   try { wake = await navigator.wakeLock.request('screen') } catch (e) { }
@@ -319,14 +342,15 @@ async function startBroadcast() {
 }
 function initMixer() {
   cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d');
-  bl = document.createElement('canvas'); bl.width = W; bl.height = H; bg = bl.getContext('2d'); pages = [{ s: [], img: null, jpg: null }]; pi = 0; board.strokes = pages[0].s; board.ink = true; board.bgm = mix.mode === 'screen' ? 'off' : 'light'; board.color = mix.mode === 'screen' ? '#ef4444' : '#111827'; view = { z: 1, x: 0, y: 0 };
+  bl = document.createElement('canvas'); bl.width = W; bl.height = H; bg = bl.getContext('2d'); pages = [{ s: [], img: null, jpg: null }]; pi = 0; board.strokes = pages[0].s; board.ink = true; board.tool = 'pen'; board.size = 7; board.hc = '#ffe14d'; board.bgm = mix.mode === 'screen' ? 'off' : 'light'; board.color = mix.mode === 'screen' ? '#e11d48' : '#111111'; view = { z: 1, x: 0, y: 0 };
   camV = document.createElement('video'); camV.muted = true; camV.playsInline = true; scrV = document.createElement('video'); scrV.muted = true; scrV.playsInline = true;
   if (cam) { camV.srcObject = cam; camV.play().catch(() => { }) } if (scr) { scrV.srcObject = scr; scrV.play().catch(() => { }) }
   ac = new (window.AudioContext || window.webkitAudioContext)(); dest = ac.createMediaStreamDestination(); micG = ac.createGain(); const ms0 = cleanMic(ac, ac.createMediaStreamSource(mic)); analyser = ac.createAnalyser(); analyser.fftSize = 64; ms0.connect(micG); micG.connect(dest); micG.connect(analyser);
   if (scr && scr.getAudioTracks().length) { ac.createMediaStreamSource(new MediaStream(scr.getAudioTracks())).connect(dest) }
-  stream = new MediaStream([...cv.captureStream(24).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const vt = cv.captureStream(24).getVideoTracks(); try { vt[0].contentHint = 'detail' } catch (e) { }
+  stream = new MediaStream([...vt, ...dest.stream.getAudioTracks()]);
   const pv2 = Q('#stpv'); pv2.insertBefore(cv, pv2.firstChild); cv.style.cssText = 'width:100%;height:100%;display:block';
-  cv.addEventListener('pointerdown', vdown); cv.addEventListener('pointermove', vmove); cv.addEventListener('pointerup', vup); cv.addEventListener('pointercancel', vup); cv.addEventListener('lostpointercapture', vup); Q('#ststage').classList.add('big'); Q('#stpens').classList.add('on'); syncInk();
+  cv.addEventListener('pointerdown', vdown); cv.addEventListener('pointermove', vmove); cv.addEventListener('pointerup', vup); cv.addEventListener('pointercancel', vup); cv.addEventListener('lostpointercapture', vup); Q('#ststage').classList.add('big', 'sqo'); syncInk();
   timer = setInterval(draw, 1000 / 24); draw(); renderTools();
 }
 function cover(v, x, y, w, h) { const vw = v.videoWidth, vh = v.videoHeight; if (!vw) return; const r = Math.max(w / vw, h / vh), dw = vw * r, dh = vh * r; g.drawImage(v, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh) }
@@ -341,10 +365,10 @@ function draw() {
   else if (hasCam) cover(camV, 0, 0, W, H);
   else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2a1a9a'); gr.addColorStop(1, '#0e7490'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 54px Tahoma,sans-serif'; g.fillText(S.hostName || (ME && ME.name) || 'بث صوتي', W / 2, H / 2 - 10); g.font = '28px Tahoma,sans-serif'; g.globalAlpha = .8; g.fillText(S.title || '', W / 2, H / 2 + 40); g.globalAlpha = 1;
     if (analyser) { const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d); for (let i = 0; i < 24; i++) { const v = d[i] / 255 * 90 + 6; g.fillStyle = '#ffffffcc'; rr(W / 2 - 24 * 11 + i * 22, H - 120 - v / 2, 12, v, 6); g.fill() } } }
-  if (board.strokes.length) if (bgOn && pages[pi].img) g.drawImage(pages[pi].img, 0, 0, W, H);
-  g.drawImage(bl, 0, 0);
+  if (bgOn && pages[pi].img) g.drawImage(pages[pi].img, 0, 0, W, H);
+  g.drawImage(bl, 0, 0); board.strokes.forEach(q => { if (q.pend) strokeTo(g, q) });
   g.restore();
-  if ((bgOn || hasScr) && hasCam) { g.save(); rr(18, H - 148, 216, 130, 18); g.clip(); cover(camV, 18, H - 148, 216, 130); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 3; rr(18, H - 148, 216, 130, 18); g.stroke() }
+  if ((bgOn || hasScr) && hasCam) { g.save(); rr(18, H - 222, 324, 195, 18); g.clip(); cover(camV, 18, H - 222, 324, 195); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 4; rr(18, H - 222, 324, 195, 18); g.stroke() }
   if (S.state === 'paused') { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#1b2a78'); gr.addColorStop(1, '#0e7490'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 52px Tahoma'; g.fillText('استراحة قصيرة ☕', W / 2, H / 2 - 20); g.font = '700 40px Tahoma'; g.fillText(brkText(), W / 2, H / 2 + 60) }
   const c = Q('#stcnt'); if (c) { const v = S.state === 'waiting' ? '⏳ البث يبدأ بعد ' + fmt(Math.ceil((S.startAt - now()) / 1000)) : S.state === 'live' ? '🔴 مباشر ' + fmt((now() - S.started) / 1000) : S.state === 'paused' ? '⏸ فاصل' : ''; if (c.textContent !== v) c.textContent = v }
 }
@@ -356,26 +380,45 @@ function setView(z, x, y) { z = Math.max(1, Math.min(4, z)); view = { z, x: Math
 const zoomBy = f => { const z = Math.max(1, Math.min(4, view.z * f)), k = z / view.z; setView(z, W / 2 - (W / 2 - view.x) * k, H / 2 - (H / 2 - view.y) * k) };
 const two = () => { const [a, b] = [...fg.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 } };
 let downAt = 0, penId = null;
-function vdown(e) { Q('#stpens').classList.remove('on'); if (e.isPrimary) { fg.clear(); pin = null; penId = e.pointerType === 'pen' ? e.pointerId : null; downAt = Date.now() } else if (penId !== null || Date.now() - downAt > 200) return; fg.set(e.pointerId, raw(e)); if (fg.size === 1) { pdown(e); redraw() } else if (fg.size === 2) { const i = board.strokes.indexOf(board.cur); if (i > -1) { board.strokes.splice(i, 1); repaint() } board.cur = null; pin = { ...two(), v: view } } }
+function vdown(e) { if (e.isPrimary) { fg.clear(); pin = null; penId = e.pointerType === 'pen' ? e.pointerId : null; downAt = Date.now() } else if (penId !== null || Date.now() - downAt > 200) return; fg.set(e.pointerId, raw(e)); if (fg.size === 1) { pdown(e); redraw() } else if (fg.size === 2) { const i = board.strokes.indexOf(board.cur); if (i > -1) { board.strokes.splice(i, 1); repaint() } board.cur = null; pin = { ...two(), v: view } } }
 function vmove(e) { if (!fg.has(e.pointerId)) return; e.preventDefault(); fg.set(e.pointerId, raw(e)); if (pin && fg.size > 1) { const n = two(), v = pin.v, z = Math.max(1, Math.min(4, v.z * n.d / pin.d)), k = z / v.z; setView(z, n.x - (pin.x - v.x) * k, n.y - (pin.y - v.y) * k) } else { pmove(e); redraw() } }
 function vup(e) { if (!fg.has(e.pointerId)) return; fg.delete(e.pointerId); if (fg.size < 2) pin = null; pup() }
-function pdown(e) { if (!board.ink) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const er = board.tool === 'era', hl = board.tool === 'hl'; board.cur = { c: board.color, w: er ? board.size * 4 : hl ? board.size * 3.5 : board.size, e: er, a: hl ? .38 : 1, p: [pt(e)] }; board.strokes.push(board.cur); paint(board.cur) }
-function pmove(e) { if (!board.cur) return; e.preventDefault(); const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => board.cur.p.push(pt(x))); paint(board.cur, true) }
-function pup() { board.cur = null }
-function paint(s, last) { const p = s.p; bg.save(); bg.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; bg.globalAlpha = s.a || 1; bg.strokeStyle = s.c; bg.fillStyle = s.c; bg.lineWidth = s.w; bg.lineCap = bg.lineJoin = 'round'; bg.beginPath(); if (p.length === 1) { bg.arc(p[0][0], p[0][1], s.w / 2, 0, 7); bg.fill() } else { const n = last ? Math.max(0, (s.d || 1) - 1) : 0; bg.moveTo(p[n][0], p[n][1]); for (let i = n + 1; i < p.length; i++)bg.lineTo(p[i][0], p[i][1]); bg.stroke() } s.d = p.length; bg.restore() }
-function repaint() { bg.clearRect(0, 0, W, H); board.strokes.forEach(s => paint(s)) }
+function pdown(e) {
+  if (!board.ink) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  const t = board.tool, er = t === 'era', hl = t === 'hl', sh = (t === 'line' || t === 'rect' || t === 'circ') ? t : null, p0 = pt(e), k = W / 960;
+  board.cur = { c: hl ? board.hc : board.color, w: er ? Math.max(20, board.size * 3.2 * k) : hl ? Math.max(24, board.size * 3.4 * k) : board.size * k, e: er, a: hl ? .4 : 1, sh, p: sh ? [p0, p0.slice()] : [p0] };
+  if (hl || sh) board.cur.pend = true; board.strokes.push(board.cur); if (!board.cur.pend) paint(board.cur)
+}
+function pmove(e) {
+  const s = board.cur; if (!s) return; e.preventDefault();
+  if (s.sh) { s.p[1] = pt(e); return }
+  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => s.p.push(pt(x))); if (!s.pend) paint(s)
+}
+function pup() { const s = board.cur; board.cur = null; if (s && s.pend) { delete s.pend; strokeTo(bg, s) } else if (s && s.p.length > 1) { const p = s.p, l = p[p.length - 1], m = p[p.length - 2]; bg.save(); bg.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; bg.strokeStyle = s.c; bg.lineWidth = s.w; bg.lineCap = 'round'; bg.beginPath(); bg.moveTo((m[0] + l[0]) / 2, (m[1] + l[1]) / 2); bg.lineTo(l[0], l[1]); bg.stroke(); bg.restore() } }
+function paint(s) {
+  const p = s.p, c = bg; c.save(); c.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; c.strokeStyle = c.fillStyle = s.c; c.lineWidth = s.w; c.lineCap = c.lineJoin = 'round';
+  if (p.length === 1) { c.beginPath(); c.arc(p[0][0], p[0][1], s.w / 2, 0, 7); c.fill() }
+  else for (let i = Math.max(1, s.d || 1); i < p.length; i++) { const a = p[i - 2] || p[i - 1], b = p[i - 1], d = p[i]; c.beginPath(); c.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.quadraticCurveTo(b[0], b[1], (b[0] + d[0]) / 2, (b[1] + d[1]) / 2); c.stroke() }
+  s.d = p.length; c.restore()
+}
+function repaint() { bg.clearRect(0, 0, W, H); board.strokes.forEach(s => { if (!s.pend) { strokeTo(bg, s); s.d = s.p.length } }) }
 function syncInk() { if (cv) { cv.style.cursor = board.ink ? 'crosshair' : 'default'; cv.style.touchAction = board.ink ? 'none' : 'auto' } }
 function renderTools() {
   if (!stx) return; const on = (sel, f) => stx.querySelectorAll(sel).forEach(f);
   on('[data-s=pen]', b => b.classList.toggle('on', board.ink && board.tool === 'pen')); on('[data-s=hl]', b => b.classList.toggle('on', board.ink && board.tool === 'hl')); on('[data-s=era]', b => b.classList.toggle('on', board.ink && board.tool === 'era'));
-  on('.stcol', b => b.classList.toggle('on', b.dataset.c === board.color && board.tool !== 'era')); on('[data-s=noink]', b => b.style.display = board.ink ? '' : 'none');
-  on('[data-s=bgt]', b => b.textContent = '🧑‍🏫 خلفية: ' + { off: 'بدون', dark: 'سوداء', light: 'بيضاء' }[board.bgm]);
+  on('.stcol', b => b.classList.toggle('on', b.dataset.c === board.color && board.tool !== 'era')); 
+  on('[data-s=col]', b => b.classList.toggle('on', board.ink && b.dataset.id === board.color && ['pen', 'line', 'rect', 'circ'].includes(board.tool)));
+  on('[data-s=tool]', b => b.classList.toggle('on', board.ink && b.dataset.id === board.tool)); on('[data-s=hlc]', b => b.classList.toggle('on', board.ink && board.tool === 'hl' && b.dataset.id === board.hc)); on('[data-s=sz]', b => b.classList.toggle('on', +b.dataset.id === board.size));
+  on('[data-s=noink]', b => b.classList.toggle('on', !board.ink)); on('[data-s=bgt]', b => { b.textContent = { off: '📷', dark: '⬛', light: '⬜' }[board.bgm]; b.title = 'خلفية السبورة' });
   on('[data-s=mic]', b => b.textContent = mix.micOn ? '🎤' : '🔇'); on('[data-s=cam]', b => b.textContent = mix.camOn ? '📹' : '📷'); on('[data-s=fs]', b => b.textContent = document.fullscreenElement ? '⛶ تصغير' : '⛶ تكبير'); syncInk();
 }
 async function stopScr() { if (scr) { scr.getTracks().forEach(t => t.stop()); scr = null; scrV.srcObject = null; toast('اتوقفت مشاركة الشاشة') } }
 async function act(a, id) {
-  if (a === 'sz') { board.size = +id; board.tool = 'pen'; Q('#stpens').classList.remove('on') }
-  if (a === 'pen' && board.tool === 'pen') Q('#stpens').classList.toggle('on');
+  if (a === 'sz') { board.size = +id; board.ink = true }
+  if (a === 'pal') Q('#ststage').classList.toggle('sqo');
+  if (a === 'col') { board.color = id; if (board.tool === 'era' || board.tool === 'hl') board.tool = 'pen'; board.ink = true }
+  if (a === 'tool') { board.tool = id; board.ink = true }
+  if (a === 'hlc') { board.tool = 'hl'; board.hc = id; board.ink = true }
   if (a === 'zi') zoomBy(1.25); if (a === 'zo') zoomBy(.8); if (a === 'z1') setView(1, 0, 0);
   if (a === 'big') Q('#ststage').classList.toggle('big');
   if (a === 'mod') { const p = (viewers.people || []).find(x => x.id === +id); if (p) { hsend({ t: 'mod', id: p.id, on: !p.mod }); toast(p.mod ? 'اتشال الإشراف' : '⭐ بقى مشرف معاك') } }
@@ -557,11 +600,11 @@ setInterval(() => {
   if (fsock !== hws) { fsock = hws; sent = []; sentV = ''; fastOn = false }
   const on = ['live', 'paused'].includes(S.state) && board.bgm !== 'off';
   if (on !== fastOn || on !== !!S.fast) { fastOn = on; hsend({ t: 'fast', on }) }
-  const k = board.strokes, v = [view.z, view.x, view.y], sig = v.join() + board.bgm;
-  if (sig !== sentV) { sentV = sig; hsend({ t: 'ink', v, bg: board.bgm }) }
-  const pts = a => a.map(p => [Math.round(p[0]), Math.round(p[1])]);
-  if (sent.length > k.length || sent.some((x, i) => x.o !== k[i])) { sent = k.map(o => ({ o, n: o.p.length })); hsend({ t: 'ink', all: k.map(o => ({ c: o.c, w: o.w, e: o.e, a: o.a, p: pts(o.p) })) }) }
-  k.forEach((o, i) => { if (!sent[i]) { sent[i] = { o, n: o.p.length }; hsend({ t: 'ink', i, s: { c: o.c, w: o.w, e: o.e, a: o.a, p: pts(o.p) } }) } else if (o.p.length > sent[i].n) { hsend({ t: 'ink', i, p: pts(o.p.slice(sent[i].n)) }); sent[i].n = o.p.length } });
+  const k = board.strokes, v = [view.z, view.x, view.y], sig = v.join() + board.bgm + W;
+  if (sig !== sentV) { sentV = sig; hsend({ t: 'ink', v, bg: board.bgm, dim: [W, H] }) }
+  const pts = a => a.map(p => [Math.round(p[0]), Math.round(p[1])]), ser = o => ({ c: o.c, w: Math.round(o.w * 10) / 10, e: o.e, a: o.a, sh: o.sh, p: pts(o.p) });
+  if (sent.length > k.length || sent.some((x, i) => x.o !== k[i])) { sent = k.map(o => ({ o, n: o.p.length })); hsend({ t: 'ink', all: k.map(ser) }) }
+  k.forEach((o, i) => { if (!sent[i]) { sent[i] = { o, n: o.p.length, k: o.sh ? o.p[1].join() : '' }; hsend({ t: 'ink', i, s: ser(o) }) } else if (o.sh) { const kk = o.p[1].join(); if (kk !== sent[i].k) { sent[i].k = kk; hsend({ t: 'ink', i, s: ser(o) }) } } else if (o.p.length > sent[i].n) { hsend({ t: 'ink', i, p: pts(o.p.slice(sent[i].n)) }); sent[i].n = o.p.length } });
   if (!tap && ac && dest && fastOn) {
     const src = ac.createMediaStreamSource(dest.stream), r = ac.sampleRate / 16000; tap = ac.createScriptProcessor(2048, 1, 1);
     tap.onaudioprocess = e => { if (!fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 300000) return; const d = e.inputBuffer.getChannelData(0), n = Math.floor(d.length / r), out = new Int16Array(n + 1); out[0] = 3; for (let i = 0; i < n; i++) { const a = Math.floor(i * r), z = Math.floor((i + 1) * r); let t = 0; for (let j = a; j < z; j++) t += d[j]; out[i + 1] = Math.max(-1, Math.min(1, t / (z - a))) * 32767 } hws.send(out.buffer) };
@@ -577,20 +620,22 @@ function playPcm(buf) {
   const t = vac.currentTime; if (nextT > t + .7) return; if (nextT < t) nextT = t + .25;
   const src = vac.createBufferSource(); src.buffer = b; src.connect(vac.destination); src.start(nextT); nextT += b.duration;
 }
-function inkIn(m) { if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; inkDraw() }
+function inkIn(m) { if (m.dim) { PW = Math.round(m.dim[0] * 1.5); PH = Math.round(m.dim[1] * 1.5) } if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; inkDraw() }
 function inkDraw() {
   if (vraf) return; vraf = requestAnimationFrame(() => {
     vraf = 0; if (!vcv) return; const x = vcv.getContext('2d'), layer = vcv.layer, l = layer.getContext('2d'), [z, px, py] = vink.v;
-    l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, 1440, 1080); l.setTransform(1.5 * z, 0, 0, 1.5 * z, 1.5 * px, 1.5 * py); l.lineCap = l.lineJoin = 'round';
-    vink.all.forEach(o => { if (!o || !o.p.length) return; l.globalCompositeOperation = o.e ? 'destination-out' : 'source-over'; l.globalAlpha = o.a || 1; l.strokeStyle = l.fillStyle = o.c; l.lineWidth = o.w; l.beginPath(); if (o.p.length === 1) { l.arc(o.p[0][0], o.p[0][1], o.w / 2, 0, 7); l.fill() } else { const p = o.p; l.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) l.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); l.lineTo(p[p.length - 1][0], p[p.length - 1][1]); l.stroke() } });
-    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, 1440, 1080); if (vpage) x.drawImage(vpage, 1.5 * px, 1.5 * py, 1440 * z, 1080 * z); x.drawImage(layer, 0, 0);
-    if (pip && Date.now() - pipAt < 2000) { x.drawImage(pip, 27, 858, 324, 195); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(27, 858, 324, 195) }
+    l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, PW, PH); l.setTransform(1.5 * z, 0, 0, 1.5 * z, 1.5 * px, 1.5 * py);
+    vink.all.forEach(o => { if (o && o.p && o.p.length) strokeTo(l, o) });
+    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, PW, PH); if (vpage) x.drawImage(vpage, 1.5 * px, 1.5 * py, PW * z, PH * z); x.drawImage(layer, 0, 0);
+    if (pip && Date.now() - pipAt < 2000) { x.drawImage(pip, 27, PH - 222, 324, 195); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(27, PH - 222, 324, 195) }
   });
 }
 setInterval(() => {
   if (!ov) return; const show = ov.classList.contains('on') && !!S.fast && ['live', 'paused'].includes(S.state);
-  if (show && !vcv) { closeMse(); vcv = document.createElement('canvas'); vcv.width = 1440; vcv.height = 1080; vcv.layer = document.createElement('canvas'); vcv.layer.width = 1440; vcv.layer.height = 1080; vcv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'; const w = Q('#lvvw'); if (getComputedStyle(w).position === 'static') w.style.position = 'relative'; w.appendChild(vcv); inkDraw() }
+  if (vcv && (vcv.width !== PW || vcv.height !== PH)) { vcv.remove(); vcv = null }
+  if (show && !vcv) { closeMse(); vcv = document.createElement('canvas'); vcv.width = PW; vcv.height = PH; vcv.layer = document.createElement('canvas'); vcv.layer.width = PW; vcv.layer.height = PH; vcv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'; const w = Q('#lvvw'); if (getComputedStyle(w).position === 'static') w.style.position = 'relative'; w.appendChild(vcv); inkDraw() }
   if (!show && vcv) { vcv.remove(); vcv = null }
+  { const st = Q('#lvst'); if (st) st.style.background = show ? (vink.bg === 'dark' ? '#12202f' : '#f8fafc') : '' }
   if (show) { Q('#lvcn').classList.toggle('on', !vac || vac.state !== 'running'); if (!vac || vac.state !== 'running') { Q('#lvcm').textContent = 'اضغط في أي مكان لتشغيل الصوت'; Q('#lvtap').style.display = '' } }
 }, 300);
 
@@ -637,8 +682,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 let pages = [{ s: [], img: null, jpg: null }], pi = 0, pdfDoc = null, pageSent = null, pageSock = null, vpage = null;
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 function showPage(i) { pages[pi].s = board.strokes; pi = i; board.strokes = pages[i].s; board.cur = null; view = { z: 1, x: 0, y: 0 }; repaint(); redraw(); const n = Q('#pgn'); if (n) n.textContent = (i + 1) + ' / ' + pages.length; if (pdfDoc && pages[i].pdf && !pages[i].img) renderPdf(pages[i]) }
-function setImage(p, source, w, h) { const c = document.createElement('canvas'); c.width = 1440; c.height = 1080; const x = c.getContext('2d'), k = Math.min(1440 / w, 1080 / h); x.fillStyle = '#fff'; x.fillRect(0, 0, 1440, 1080); x.drawImage(source, (1440 - w * k) / 2, (1080 - h * k) / 2, w * k, h * k); p.img = c; c.toBlob(b => b.arrayBuffer().then(a => { const out = new Uint8Array(a.byteLength + 2); out[0] = 5; out.set(new Uint8Array(a), 2); p.jpg = out; redraw() }), 'image/jpeg', .85) }
-async function renderPdf(p) { const pg = await p.pdf.getPage(p.n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(1440 / v1.width, 1080 / v1.height) }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; setImage(p, c, c.width, c.height) }
+function setImage(p, source, w, h) { const c = document.createElement('canvas'); c.width = HPW; c.height = HPH; const x = c.getContext('2d'), k = Math.min(HPW / w, HPH / h); x.fillStyle = '#fff'; x.fillRect(0, 0, HPW, HPH); x.drawImage(source, (HPW - w * k) / 2, (HPH - h * k) / 2, w * k, h * k); p.img = c; c.toBlob(b => b.arrayBuffer().then(a => { const out = new Uint8Array(a.byteLength + 2); out[0] = 5; out.set(new Uint8Array(a), 2); p.jpg = out; redraw() }), 'image/jpeg', .85) }
+async function renderPdf(p) { const pg = await p.pdf.getPage(p.n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(HPW / v1.width, HPH / v1.height) }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; setImage(p, c, c.width, c.height) }
 async function openFile(file) {
   if (!file) return;
   try {
@@ -659,3 +704,26 @@ document.head.insertAdjacentHTML('beforeend', `<style>.stx .ststage.big{padding-
 
 })();
 document.head.insertAdjacentHTML('beforeend', '<style>.lvct{flex-wrap:wrap;justify-content:center;row-gap:6px;left:0!important;right:0!important;width:auto!important;transform:none!important}</style>');
+
+document.head.insertAdjacentHTML('beforeend', `<style id="v12">
+/* السبورة بملء الشاشة بالكامل — من غير جوانب سودا */
+.stx{--ar:16/9}
+.stx .stpv{aspect-ratio:var(--ar)!important}
+.stx .ststage.big{position:fixed!important;inset:0!important;z-index:50;border-radius:0!important;display:block!important;padding:0!important;background:#000}
+.stx .ststage.big .stpv{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;border-radius:0!important;max-width:none!important}
+.stx .ststage.big .stpv canvas{width:100%!important;height:100%!important}
+.stx .ststage.big .cnt{inset-inline-start:auto;inset-inline-end:64px;top:10px}
+/* المربعات */
+.strail{position:absolute;inset-inline-start:8px;top:8px;transform:none;z-index:6;display:block}
+.sq{width:46px;height:46px;border-radius:10px;border:2px solid #fff;background:#0b1240;color:#fff;font-size:1.25rem;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0007;line-height:1;transition:transform .12s}
+.sq.on{outline:4px solid #ffc933;outline-offset:1px;transform:scale(1.07)}
+.sq.er{background:#fff;color:#111}
+.strail .sq.tg{width:52px;height:52px;font-size:1.5rem;background:#ffc933;color:#111;border-color:#111}
+.stx .stpens{position:absolute;inset-inline-start:8px;top:68px;transform:none!important;display:none!important;flex-direction:column;gap:8px;padding:8px;border-radius:14px;background:#0b1240ee;width:auto;z-index:6;max-height:calc(100dvh - 150px);overflow:auto;grid-template-columns:none}
+.stx .ststage.sqo .stpens{display:flex!important}
+.sqrow{display:flex;flex-wrap:wrap;gap:6px;max-width:156px}
+.stx .ststage.big:not(.sqo) .sttools{display:none!important}
+.stx .ststage.big .sttools{position:absolute!important;bottom:8px!important;inset-inline:8px!important;border-radius:16px;background:#0b1240ee!important;z-index:6}
+.stx .ststage .stfloat{z-index:6}
+.stx .ststage.big{padding-bottom:0!important}
+</style>`);
