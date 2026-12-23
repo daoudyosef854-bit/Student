@@ -90,12 +90,17 @@ function notify(kind, title, text, url, withAdmin, only) {
 function triggers(c, i, d, old) {
   if (!d) return;
   const t = String(d.title || d.name || '').slice(0, 80), q = t ? '«' + t + '»' : '';
-  const by = 'مشرف المنصة ' + SUP, say = (kind, icon, verb, name, extra, url) => notify(kind, icon + ' ' + by, verb + (name ? ' «' + String(name).slice(0, 80) + '»' : '') + (extra ? '\n' + extra : '') + '\n👆 اضغط للعرض', url);
-  if (c === 'items' && !old) return d.kind === 'video' ? say('lec', '🎥', 'أضاف محاضرة', t, '', '/#/s/' + (d.sid || '')) : say('file', '📎', 'أضاف ملف', t, '', '/#/s/' + (d.sid || ''));
-  if (c === 'quizzes' && !old) return say('quiz', '📝', 'أضاف كويز', t || (DB.c.items[i] || {}).title, '', '/#/q/' + i);
-  if (c === 'announcements' && !old) return say('ann', '📢', 'نشر إعلان', t, String(d.text || '').slice(0, 160), '/');
-  if (c === 'subjects' && !old) return say('sub', '📚', 'أضاف مادة', t, '', '/#/s/' + i);
-  if (c === 'summaries' && !old) return say('sum', '📄', 'أضاف ملخص', t, '', '/#/sum');
+  const by = 'مشرف المنصة ' + SUP, subN = sid => { const x = (DB.c.subjects || {})[sid]; return x && x.name ? String(x.name).slice(0, 50) : ''; };
+  const say = (kind, icon, head, name, lines, url) => notify(kind, icon + ' ' + by, head + (name ? '\n«' + String(name).slice(0, 80) + '»' : '') + (lines.length ? '\n' + lines.join('\n') : '') + '\n👆 اضغط وادخل دلوقتي', url);
+  if (c === 'items' && !old) { const sn = subN(d.sid), L = sn ? ['📚 المادة: ' + sn] : [];
+    return d.kind === 'video' ? say('lec', '🎥', 'نزّلت لكم محاضرة جديدة', t, L.concat(['ابدأ مذاكرتك وركّز، وأنا معاك خطوة بخطوة 💪']), '/#/s/' + (d.sid || ''))
+      : say('file', '📎', 'ضفت لكم ملف جديد', t, L.concat(['حمّله وذاكره عشان تثبّت المعلومة 📖']), '/#/s/' + (d.sid || '')); }
+  if (c === 'quizzes' && !old) { const it = DB.c.items[i] || {}, sn = subN(it.sid), n = (d.qs || []).length, L = [];
+    if (sn) L.push('📚 المادة: ' + sn); if (n) L.push('❓ عدد الأسئلة: ' + n); if (+d.min > 0) L.push('⏱️ المدة: ' + d.min + ' دقيقة'); L.push('محاولة واحدة فقط، فركّز وربنا يوفقك 🌟');
+    return say('quiz', '📝', 'كويز جديد في انتظارك', t || it.title, L, '/#/q/' + i); }
+  if (c === 'announcements' && !old) return say('ann', '📢', 'إعلان مهم لكل الطلاب', t, String(d.text || '').trim() ? [String(d.text).trim().slice(0, 160)] : [], '/');
+  if (c === 'subjects' && !old) return say('sub', '📚', 'اتضافت لكم مادة جديدة', t, ['استعدوا، المحتوى جاي في الطريق 🚀'], '/#/s/' + i);
+  if (c === 'summaries' && !old) return say('sum', '📄', 'ملخص جديد جاهز للمراجعة', t, ['مراجعة سريعة قبل الامتحان 📝'], '/#/sum');
   if (c === 'answers' && d.score != null && (!old || old.score !== d.score)) {
     const qz = DB.c.quizzes[d.qid] || {}, all = Object.entries(DB.c.answers || {}).map(([k, a]) => k === i ? d : a).filter(a => a.qid === d.qid && a.uid === d.uid);
     if (all.length && all.every(a => a.score != null)) {

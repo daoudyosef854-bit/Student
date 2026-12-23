@@ -375,6 +375,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#1f7a8c;box-shado
 .lecs{counter-reset:lc}.lec{border-radius:28px;box-shadow:0 14px 40px #0b3c4915;border:1px solid #fff;background:linear-gradient(#fff,#fbfeff)}
 .lec>header{align-items:center;flex-wrap:nowrap}.lec>header::before{counter-increment:lc;content:counter(lc);display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--acc),#ff9a3d);color:#0b2b33;font:800 1rem 'Readex Pro',sans-serif;flex:none;order:-1}.lec>header b{flex:1}.acts .act{border-radius:99px}
 .ll .tk{display:flex;align-items:center;gap:8px;border-radius:16px;background:#fff;border:1px solid var(--line);padding:12px 14px;transition:transform .15s}.ll .tk:hover{transform:translateX(-3px)}
+@media(min-width:700px){body:not(.adm) #side .si{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center;gap:6px;height:auto!important;min-height:0!important;padding:10px 4px!important}body:not(.adm) #side .si>*{position:static!important;margin:0!important}}
 /* لوحة التحكم */
 .atabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:4px 0 8px;position:sticky;top:50px;z-index:4;background:linear-gradient(var(--bg) 70%,#0000)}
 .atab{flex:none;display:flex;align-items:center;gap:6px;padding:9px 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:700 .95rem inherit;color:inherit;cursor:pointer;transition:transform .15s}.atab i{font-style:normal}.atab:active{transform:scale(.96)}
@@ -862,7 +863,7 @@ function oldHomeView(){cur='home';const a=anim?'rise':'';
  `<div class="row" style="margin-top:24px">${(SET.links||[]).filter(l=>https(l.url)).map(l=>`<a class="btn ghost sm" style="flex:0 0 auto" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>${onlHTML()}</main>`}
 function subjView(id){cur='subj';const s=SUB.find(x=>x.id===id);if(!s)return homeView();const it=ITM.filter(x=>x.sid===id),a=anim?'rise':'';
  const sec=(k,t,f)=>{const l=it.filter(x=>x.kind===k&&!x.lid);return l.length?`<h3>${t}</h3><div class="${k==='video'?'vg':'ll'}">${l.map(f).join('')}</div>`:''};
- curS=id;const pi=SUB.indexOf(s)%6;$('#main').innerHTML=`<main><div class="sh2"><span class="sv big" style="--c1:${PAL[pi][0]};--c2:${PAL[pi][1]}">${ico(s)}</span><h2 class="ttl">${esc(s.name)}</h2></div>`+
+ curS=id;const pi=SUB.indexOf(s)%6;$('#main').innerHTML=`<main><header class="sjh" style="--c:${sqc(s,SUB.indexOf(s))}"><a href="#/">→ الرئيسية</a><span class="sq-i">${mico(s.name)}</span><h2>${esc(s.name)}</h2><div><em>🎥 ${sqn(id).v.length} محاضرة</em><em>📎 ${sqn(id).f} ملف</em><em>📝 ${sqn(id).q} كويز</em><em>✅ أنجزت ${sqn(id).p}%</em></div></header>`+
  lecs(it)+
  sec('pdf','ملفات PDF',(x,i)=>`<div class="pr ${a}" style="--i:${i}"><span class="pi">PDF</span><div><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">فتح</a></div>`)+
  sec('link','روابط',(x,i)=>https(x.url)?`<div class="pr ${a}" style="--i:${i}"><span class="pi l">رابط</span><div><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">افتح</a></div>`:'')+(it.length?'':'<p class="empty">المادة دي لسه فاضية.</p>')+'</main>'}
@@ -892,7 +893,7 @@ function adminLists(){adminStats();if($('#aS'))adminCont();if($('#aU'))adminUser
 function adminCont(){
  $('#aS').innerHTML=SUB.map(s=>`<div class="li"><input id="sn_${s.id}" value="${esc(s.name)}"><input id="si_${s.id}" value="${esc(s.icon||'')}" style="flex:0 1 56px"><button class="btn sm" data-a="saves" data-id="${s.id}">حفظ</button><label class="btn ghost sm">غلاف<input type="file" accept="image/*" hidden data-cover="${s.id}"></label><button class="btn ghost sm" data-a="dels" data-id="${s.id}">احذف</button></div>`).join('')||'<p class="empty">لسه مفيش مواد.</p>';
  const v=$('#xs').value;$('#xs').innerHTML=SUB.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');if(v)$('#xs').value=v;
- $('#aI').innerHTML=ITM.map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<div class="li"><span>${esc(x.title)}<br><small>${esc(s?s.name:'-')}، ${{video:'فيديو',pdf:'PDF',link:'رابط'}[x.kind]}${QZ.some(q=>q.id===x.id)?'، 📝 كويز':''}${x.desc?'، له وصف':''}${x.par&&ITM.some(y=>y.id===x.par)?'، ضمن شريط: '+esc(ITM.find(y=>y.id===x.par).title):''}</small></span><button class="btn ghost sm" data-a="iedit" data-id="${x.id}">عنوان</button><button class="btn ghost sm" data-a="imove" data-id="${x.id}">نقل</button>${x.kind==='video'?`<button class="btn ghost sm" data-a="idesc" data-id="${x.id}">وصف</button><button class="btn sm" data-a="qedit" data-id="${x.id}">${QZ.some(q=>q.id===x.id)?'✏️ تعديل الكويز':'📝 كويز'}</button><button class="btn ghost sm" data-a="ipar" data-id="${x.id}">${x.par?'فصل':'ضم لشريط'}</button>`:''}<button class="btn ghost sm" data-a="deli" data-id="${x.id}">احذف</button></div>`}).join('')||'<p class="empty">لسه مفيش محتوى.</p>';qsel()}
+ $('#aI').innerHTML=ITM.map(x=>{const s=SUB.find(y=>y.id===x.sid);return`<div class="li"><span>${esc(x.title)}<br><small>${esc(s?s.name:'-')}، ${{video:'فيديو',pdf:'PDF',link:'رابط'}[x.kind]}${QZ.some(q=>q.id===x.id)?'، 📝 كويز':''}${x.desc?'، له وصف':''}${x.par&&ITM.some(y=>y.id===x.par)?'، ضمن شريط: '+esc(ITM.find(y=>y.id===x.par).title):''}</small></span><button class="btn ghost sm" data-a="iedit" data-id="${x.id}">عنوان</button><button class="btn ghost sm" data-a="imove" data-id="${x.id}">نقل</button>${x.kind==='video'?`<button class="btn ghost sm" data-a="idesc" data-id="${x.id}">وصف</button><button class="btn sm" data-a="qedit" data-id="${x.id}">${QZ.some(q=>q.id===x.id)?'✏️ تعديل الكويز':'📝 كويز'}</button><button class="btn ghost sm" data-a="ipar" data-id="${x.id}">${x.par?'فصل':'ضم لشريط'}</button><button class="btn ${x.unl&&(x.unl.all||(x.unl.uids||[]).length)?'':'ghost '}sm" data-a="iunl" data-id="${x.id}">${x.unl&&x.unl.all?'🔓 مفتوحة للكل':x.unl&&(x.unl.uids||[]).length?'🔓 مفتوحة لـ '+x.unl.uids.length:'🔓 فتح'}</button>`:''}<button class="btn ghost sm" data-a="deli" data-id="${x.id}">احذف</button></div>`}).join('')||'<p class="empty">لسه مفيش محتوى.</p>';qsel()}
 function adminUsers(){const q=($('#uq').value||'').trim(),all=USR.filter(u=>u.id!==me.uid),l=all.filter(u=>((u.name||'')+(u.phone||'')+(u.code||'')).includes(q));
  $('#acount').textContent=`${all.length} حساب، ${all.filter(u=>u.banned).length} محظور، ${all.filter(u=>u.muted).length} مكتوم`;
  $('#aU').innerHTML=l.slice(0,UPG).map(u=>`<div class="li"><span><a href="#" data-a="uinfo" data-id="${u.id}" class="ulnk">${esc(u.name)} 👁️</a> <span class="tag">#${esc(u.code||'----')}</span><br><small dir="ltr">${esc(u.phone)}</small><br><small>سجّل ${dt(u.createdAt&&u.createdAt.seconds*1000)}${u.lastLogin?'، آخر دخول '+dt(u.lastLogin*1000):''}</small></span><span class="tag ${u.banned?'off':''}" style="flex:0 0 auto">${u.banned?'محظور':'نشط'}${u.muted?' (مكتوم)':''}</span><button class="btn ghost sm" data-a="uedit" data-id="${u.id}">تعديل</button><button class="btn ghost sm" data-a="upw" data-id="${u.id}">كلمة سر</button><button class="btn ghost sm" data-a="mute" data-id="${u.id}">${u.muted?'فك الكتم':'اكتم'}</button><button class="btn ${u.banned?'':'bad'} sm" data-a="ban" data-id="${u.id}">${u.banned?'فك الحظر':'احظر'}</button><button class="btn ghost sm" data-a="udel" data-id="${u.id}">احذف</button></div>`).join('')+(l.length>UPG?`<button class="btn ghost" data-a="umore">عرض المزيد (${l.length-UPG})</button>`:'')||'<p class="empty">مفيش حسابات.</p>'}
@@ -918,6 +919,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  adds:()=>W(async()=>{const n=$('#sname').value.trim();if(!n)return toast('اكتب اسم المادة');await addDoc(collection(db,'subjects'),{name:n,icon:$('#sicon').value.trim()||'📘',ord:Date.now()});$('#sname').value='';$('#sicon').value=''}),
  saves:()=>W(async()=>{const n=$('#sn_'+id).value.trim();if(!n)return toast('اكتب الاسم');await updateDoc(doc(db,'subjects',id),{name:n,icon:$('#si_'+id).value.trim()||'📘'});toast('اتحفظ')}),
  dels:()=>arm(b,()=>W(async()=>{for(const x of ITM.filter(y=>y.sid===id))await delItem(x);await deleteDoc(doc(db,'subjects',id))})),
+ iunl:()=>unlDlg(id),
  deli:()=>arm(b,()=>W(()=>delItem(ITM.find(x=>x.id===id)))),
  upload:()=>W(doUpload),
  stu:()=>{stu=!stu;location.hash=stu?'#/':'#/admin';render()},
@@ -1024,8 +1026,9 @@ function sumView(){cur='sum';const l=SM.filter(x=>/^data:image\//.test(x.img||''
  $('#main').innerHTML=`<main><h2>📝 الملخصات</h2><p class="empty" style="text-align:start">أي صورة تتبعت في محادثة الطلاب بتظهر هنا تلقائيًا، وتقدر تنزّلها على جهازك.</p>`+(l.length?`<div class="sg">${l.map((x,i)=>`<figure class="${anim?'rise':''}" style="--i:${i}"><img loading="lazy" src="${x.img}" alt="ملخص"><figcaption>${esc(x.name)}، ${dt(x.ts)}</figcaption><div class="row"><a class="btn sm" style="flex:0 0 auto" href="${x.img}" download="ملخص-${x.ts}.jpg">تنزيل</a>${x.uid===me.uid||adm?`<button class="btn ghost sm" data-a="sdel" data-id="${x.id}">حذف</button>`:''}</div></figure>`).join('')}</div>`:'<p class="empty">لسه مفيش ملخصات.</p>')+'</main>'}
 
 /* ---- profile ---- */
-function meView(){cur='me';$('#main').innerHTML=`<main><h2>حسابي</h2><div class="box"><div class="row"><span class="av">${/^data:image\//.test(MY.photo||'')?`<img src="${MY.photo}" alt="">`:'👤'}</span><div style="flex:1 1 160px"><b>${esc(MY.name||'')}</b><br><small dir="ltr">${esc(MY.phone||'')}</small><br><span class="tag">كود الطالب ${esc(MY.code||'-')}</span></div></div><label class="btn ghost sm" style="margin-top:8px">تغيير الصورة<input id="pimg" type="file" accept="image/*" hidden></label></div>
- ${statsBox()}<h2 class="sech">🎯 إنجازاتي ومهامي</h2>${tasks()}<div class="box"><h3>اسمك</h3><div class="row"><input id="pnm" value="${esc(MY.name||'')}" maxlength="40"><button class="btn" data-a="chname">حفظ</button></div></div><div class="box"><h3>تغيير كلمة السر</h3><input id="po" type="password" placeholder="كلمة السر الحالية" autocomplete="current-password"><input id="pn" type="password" placeholder="كلمة السر الجديدة (٦ حروف على الأقل)" autocomplete="new-password" style="margin-top:8px"><div class="row"><button class="btn" data-a="chpw">غيّر</button></div></div></main>`}
+function meView(){cur='me';const S=homeStats(),lv=S.pct>=90?'أسطورة المنصة 👑':S.pct>=60?'متفوق 🌟':S.pct>=25?'مجتهد 🔥':'بداية الرحلة 🚀';
+$('#main').innerHTML=`<main><section class="pf"><div class="pf-cv"></div><div class="pf-av" style="--p:${S.pct}">${/^data:image\//.test(MY.photo||'')?`<img src="${MY.photo}" alt="صورتي">`:'<span>👤</span>'}</div><h2>${esc(MY.name||'')}</h2><p class="pf-lv">${lv}</p><p><bdi>${esc(MY.phone||'')}</bdi></p><span class="tag">كود الطالب ${esc(MY.code||'-')}</span><div class="pf-s"><div><b>${S.pct}%</b><small>التقدم</small></div><div><b>${S.vd}/${S.vt}</b><small>محاضرات</small></div><div><b>${S.qm}/${S.qa}</b><small>كويزات</small></div></div><label class="btn y">📷 تغيير الصورة<input id="pimg" type="file" accept="image/*" hidden></label></section>
+  ${statsBox()}<h2 class="sech">🎯 إنجازاتي ومهامي</h2>${tasks()}<div class="box"><h3>اسمك</h3><div class="row"><input id="pnm" value="${esc(MY.name||'')}" maxlength="40"><button class="btn" data-a="chname">حفظ</button></div></div><div class="box"><h3>تغيير كلمة السر</h3><input id="po" type="password" placeholder="كلمة السر الحالية" autocomplete="current-password"><input id="pn" type="password" placeholder="كلمة السر الجديدة (٦ حروف على الأقل)" autocomplete="new-password" style="margin-top:8px"><div class="row"><button class="btn" data-a="chpw">غيّر</button></div></div></main>`}
 async function setPhoto(i){const f=i.files[0];if(!f)return;await updateDoc(doc(db,'users',me.uid),{photo:await shrink(f,256,.8)});toast('اتغيرت الصورة')}
 async function chPw(){const o=$('#po').value,n=$('#pn').value;if(n.length<6)return toast('كلمة السر الجديدة ٦ حروف على الأقل');
  try{await reauthenticateWithCredential(me,EmailAuthProvider.credential(me.email,o));await updatePassword(me,n);$('#po').value=$('#pn').value='';toast('كلمة السر اتغيّرت')}
@@ -1086,13 +1089,14 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.clas
  else{OPNLX.delete(id);b.innerHTML=''}},true);
 const vdone=id=>isDone(id)||(LSG('wp_')[id]||0)>=90||VW.some(v=>v.iid===id&&me&&v.uid===me.uid&&v.pct>=90);
 const seqOn=()=>!adm&&SET.seqLock!==false;
+const lxUnl=x=>{const u=x&&x.unl;return !!u&&(!!u.all||(Array.isArray(u.uids)&&!!me&&u.uids.includes(me.uid)))};
 const lxOk=x=>[x,...lxKids(x)].every(y=>y.kind!=='video'||vdone(y.id));
 const lxTopOf=id=>{const it=ITM.find(z=>z.id===id);if(!it)return null;const tops=lxTop(ITM.filter(z=>z.sid===it.sid&&z.kind==='video'));return tops.find(t=>t.id===id||lxKids(t).some(k=>k.id===id))||null};
-const lxLocked=x=>{if(!seqOn())return false;const tops=lxTop(ITM.filter(z=>z.sid===x.sid&&z.kind==='video')),i=tops.findIndex(t=>t.id===x.id);return i>0&&!lxOk(tops[i-1])};
+const lxLocked=x=>{if(!seqOn()||lxUnl(x))return false;const tops=lxTop(ITM.filter(z=>z.sid===x.sid&&z.kind==='video')),i=tops.findIndex(t=>t.id===x.id);return i>0&&!lxOk(tops[i-1])};
 const quizBlock=id=>{if(!seqOn())return'';const it=ITM.find(z=>z.id===id);if(!it)return'';const top=lxTopOf(id);if(top&&lxLocked(top))return'المحاضرة دي لسه مقفولة، خلّص اللي قبلها الأول 🔒';if(it.kind==='video'&&!vdone(id))return'لازم تخلّص ٩٠٪ من فيديو المحاضرة الأول علشان الكويز يتفتح 🔒';return''};
 function lecs(it){const l=lxTop(it);if(!l.length)return'';const wp=LSG('wp_');
  return`<h3 class="lxh3">🎓 المحاضرات <span class="bdg">${l.length}</span></h3><p class="lxhint">اضغط على أي محاضرة عشان تفتح الفيديو ومحتوياتها</p><div class="lecs">${l.map((x,i)=>{const ks=lxKids(x),ps=[x,...ks],dn=ps.every(y=>isDone(y.id)),c=LXC[i%4],op=OPNLX.has(x.id),nf=ps.reduce((n,y)=>n+lxFiles(y).length+(QZ.some(z=>z.id===y.id)?1:0),0),w=dn?100:Math.round(ps.reduce((n,y)=>n+(isDone(y.id)?100:(wp[y.id]||0)),0)/ps.length),id=esc(x.id),nq=ps.filter(y=>QZ.some(z=>z.id===y.id)).length;
- if(i>0&&seqOn()&&!lxOk(l[i-1]))return`<article class="lx lxlocked" style="--i:${Math.min(i,8)};--a1:${c[0]};--a2:${c[1]}"><div class="lxlk"><span class="lxn">🔒</span><span class="lxt"><b>${esc(x.title)}</b><small>هتتفتح لما تخلّص المحاضرة اللي قبلها (٩٠٪ من الفيديو)</small></span><span class="lbd2">مقفولة</span></div></article>`;
+ if(i>0&&seqOn()&&!lxUnl(x)&&!lxOk(l[i-1]))return`<article class="lx lxlocked" style="--i:${Math.min(i,8)};--a1:${c[0]};--a2:${c[1]}"><div class="lxlk"><span class="lxn">🔒</span><span class="lxt"><b>${esc(x.title)}</b><small>هتتفتح لما تخلّص المحاضرة اللي قبلها (٩٠٪ من الفيديو)</small></span><span class="lbd2">مقفولة</span></div></article>`;
   return`<article class="lx ${anim?'rise':''} ${(dn||adm)?'':'lkd'}" style="--i:${Math.min(i,8)};--a1:${c[0]};--a2:${c[1]};--p:${w}%"><details class="lxd" data-lx="${id}"${op?' open':''}><summary><span class="lxn">${dn?'✓':i+1}</span><span class="lxt"><b>${esc(x.title)}</b>${x.desc?`<small>${esc(x.desc)}</small>`:''}${ks.slice(0,3).map(y=>`<span class="lxk2">＋ ${esc(y.title)}</span>`).join('')}<span class="lxm"><em>📅 ${dt(x.ts)}</em>${ks.length?`<em>🎬 ${ps.length===2?'محاضرتان':ps.length+' محاضرات'}</em>`:''}${nq?`<em>📝 ${nq===1?'كويز':nq+' كويزات'}</em>`:''}${nf-nq>0?`<em>📎 ${nf-nq} ملف</em>`:''}</span></span><span class="lbd2 ${dn?'ok':''}">${dn?'✔ مكتملة':'جديدة'}</span><span class="lxc"></span><i class="lxp"></i></summary><div class="lxb">${op?lxFull(x):''}</div></details></article>`}).join('')}</div>`}
 
 /* ---- الكويز ---- */
@@ -1518,11 +1522,15 @@ const f=()=>{if(!c.isConnected&&a)return;g.clearRect(0,0,W,H);let x=130,y=150;fo
 tr.unshift(y);if(tr.length>360)tr.pop();g.setLineDash([6,6]);g.strokeStyle='#ffffff77';g.beginPath();g.moveTo(x,y);g.lineTo(270,y);g.stroke();g.setLineDash([]);g.strokeStyle='#62e0ff';g.lineWidth=5;g.beginPath();tr.forEach((v,i)=>g.lineTo(270+i,v));g.stroke();a+=.025;if(!still)requestAnimationFrame(f)};
 if(still){for(let i=0;i<250;i++){a+=.025;let v=150;for(let j=0;j<4;j++){const k=2*j+1;v+=80/k*Math.sin(k*a)}tr.unshift(v)}}f()}
 
+const SQC=['#4f46e5','#0891b2','#db2777','#ea580c','#059669','#7c3aed'];
+const sqc=(x,i)=>/^#[0-9a-f]{6}$/i.test(x.color||'')?x.color:SQC[(i<0?0:i)%6];
+const sqn=id=>{const it=ITM.filter(x=>x.sid===id),v=it.filter(x=>x.kind==='video');return{v,f:it.length-v.length,q:QZ.filter(q=>it.some(x=>x.id===q.id)).length,p:v.length?Math.round(v.filter(x=>isDone(x.id)).length/v.length*100):0}};
+function subSquares(){return `<section class="sq"><h2>📚 المواد والمحاضرات <em>${SUB.length}</em></h2><div>${SUB.map((x,i)=>{const n=sqn(x.id),last=n.v.slice().sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+return `<a href="#/s/${esc(x.id)}" style="--c:${sqc(x,i)}"><span class="sq-i">${mico(x.name)}</span><b>${esc(x.name)}</b><small class="sq-l">${last?'آخر محاضرة: '+esc(last.title):'المحاضرات هتنزل قريب'}</small><span class="sq-m"><em>🎥 ${n.v.length}</em><em>📎 ${n.f}</em><em>📝 ${n.q}</em></span><u><i style="width:${n.p}%"></i></u><small>أنجزت ${n.p}%</small></a>`}).join('')||'<p class="empty">لسه مفيش مواد.</p>'}</div></section>`}
 function homeView(){cur='home';setTimeout(welcome,0);setTimeout(plot,0);setTimeout(wisLoad,0);
 const fn=nm2(MY.name)||'بطل';
-$('#main').innerHTML=`<div class="nh"><section class="top1"><canvas id="w3" aria-hidden="true"></canvas><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section>${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
-<section class="subs"><h2>المواد الدراسية</h2><div>${SUB.map((s,i)=>{const v=ITM.filter(x=>x.sid===s.id&&x.kind==='video'),p=v.length?Math.round(v.filter(x=>isDone(x.id)).length/v.length*100):0;
-return `<a href="#/s/${esc(s.id)}" style="--c:${/^#[0-9a-f]{6}$/i.test(s.color)?s.color:['#4f5bd5','#0f8b8d','#c2487a','#d9822b'][i%4]};--i:${i}"><span>${mico(s.name)}</span><b>${esc(s.name)}</b><small>${v.length} محاضرة · أنجزت ${p}%</small><u><i style="width:${p}%"></i></u></a>`}).join('')||'<p>لسه مفيش مواد.</p>'}</div></section>${honorsHTML()}<div id="wisbox"></div></div>`}
+$('#main').innerHTML=`<div class="nh"><section class="top1"><canvas id="w3" aria-hidden="true"></canvas><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section>${homeHud(fn)}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
+${homeFresh()}${honorsHTML()}<div id="wisbox"></div></div>`}
 /* سطح رياضي ثلاثي الأبعاد: z = sin(r - t) */
 function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let t=0;
 const f=()=>{if(!c.isConnected)return;g.clearRect(0,0,W,H);const s=Math.sin(t*.15),co=Math.cos(t*.15);for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*co-j*s,y=i*s+j*co,r=Math.hypot(i,j),z=Math.sin(r*.7-t*2)*34*Math.exp(-r/20),d=(y+19)/38;g.fillStyle=`hsl(${190+z*3} 95% ${55+z/2}%)`;g.globalAlpha=.3+d*.7;g.beginPath();g.arc(W/2+x*19,H/2+y*8.5-z,1.5+d*2.5,0,7);g.fill()}g.globalAlpha=1;t+=.016;if(!still)requestAnimationFrame(f)};f()}
@@ -1830,7 +1838,8 @@ function gOverview(a){const mine=ANS.filter(x=>x.qid===a.qid&&x.uid===a.uid).sor
  return `<div class="govw"><b>🗂️ كل إجابات الطالب: ${sum}${mx?' / '+mx:''}</b><div>${mine.map(x=>`<button type="button" class="gch ${x.id===a.id?'on':''}" data-gj="${esc(x.id)}">س${(x.qi||0)+1} ${x.score!=null?'✅ '+esc(x.score):'⏳'}${ansImgs(x).length?' 🖼️':''}</button>`).join('')}</div></div>`}
 function honorsHTML(){const H=(SET.honors||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,6);if(!H.length)return'';
  const av=p=>`<span class="hav">${isImg(p.photo)?`<img src="${p.photo}" alt="">`:`<i style="background:linear-gradient(135deg,hsl(${hue(p.name||'')},65%,50%),hsl(${(hue(p.name||'')+50)%360},70%,40%))">${esc((nm2(p.name)||'?')[0])}</i>`}</span>`,md=['🥇','🥈','🥉'];
- return `<section class="hon"><h2>🏆 أوائل الكويزات</h2>${H.map(h=>{const t=h.top||[];return `<div class="hq ${h.kind==='c'?'course':''}"><div class="hqh"><b>${h.kind==='c'?'📚':'📝'} ${esc(h.title||'كويز')}</b><small>${esc(h.sub||'')}${h.ts?' · '+new Date(h.ts).toLocaleDateString('ar-EG'):''}</small></div><div class="hpod">${t.slice(0,3).map((p,i)=>`<div class="hc r${i+1}${me&&p.uid===me.uid?' me':''}"><em class="hm">${md[i]}</em>${av(p)}<b>${esc(nm2(p.name)||'طالب')}</b><strong>${p.pct}%</strong><small>${p.n!=null?esc(p.n)+' كويز':esc(p.score)+' / '+esc(p.max)}</small>${me&&p.uid===me.uid?'<span class="you">أنت! 🎉</span>':''}</div>`).join('')}</div>${t.length>3?`<div class="hrest">${t.slice(3).map((p,i)=>`<span class="hch"><i>${i+4}</i>${esc(nm2(p.name)||'طالب')}<b>${p.pct}%</b></span>`).join('')}</div>`:''}</div>`}).join('')}</section>`}
+ const conf=[...Array(14)].map((_,i)=>`<u style="--x:${(i*7+3)%100}%;--d:${(i%7)*.45}s;--c:${['#ffc933','#ff7ac8','#3ddcff','#7dffa8','#a78bfa'][i%5]}"></u>`).join('');
+ return `<section class="hon"><div class="hon-h"><span class="hon-i">🏆</span><div><h2>لوحة الشرف</h2><small>أبطال المنصة، ممكن تكون الجاي إنت 🌟</small></div></div>${H.map(h=>{const t=h.top||[];return `<div class="hq ${h.kind==='c'?'course':''}"><div class="hq-cf" aria-hidden="true">${conf}</div><div class="hqh"><b><i>${h.kind==='c'?'📚':'📝'}</i> ${esc(h.title||'كويز')}</b><small>${esc(h.sub||(h.kind==='c'?'أوائل المقرر':'أوائل الكويز'))}${h.ts?' · '+new Date(h.ts).toLocaleDateString('ar-EG'):''}</small></div><div class="hpod">${t.slice(0,3).map((p,i)=>`<div class="hc r${i+1}${me&&p.uid===me.uid?' me':''}" style="--i:${i}">${i===0?'<span class="crown">👑</span>':''}${av(p)}<b>${esc(nm2(p.name)||'طالب')}</b><strong>${p.pct}%</strong><small>${p.n!=null?esc(p.n)+' كويز':esc(p.score)+' / '+esc(p.max)}</small>${me&&p.uid===me.uid?'<span class="you">أنت! 🎉</span>':''}<div class="ped"><em>${md[i]}</em><span>${i+1}</span></div></div>`).join('')}</div>${t.length>3?`<div class="hrest">${t.slice(3).map((p,i)=>`<span class="hch${me&&p.uid===me.uid?' me':''}"><i>${i+4}</i>${esc(nm2(p.name)||'طالب')}<b>${p.pct}%</b></span>`).join('')}</div>`:''}</div>`}).join('')}</section>`}
 function hRank(q){const uids=new Set([...RS.filter(r=>r.qid===q.id).map(r=>r.uid),...ANS.filter(a=>a.qid===q.id).map(a=>a.uid)]);return [...uids].map(u=>({u,t:qStat(q,u)})).filter(z=>z.t&&!z.t.pend&&z.t.pct!=null&&z.t.max>0).sort((a,b)=>b.t.pct-a.t.pct||((a.t.rs&&a.t.rs.ts)||0)-((b.t.rs&&b.t.rs.ts)||0)).map(z=>({u:z.u,pct:z.t.pct,score:z.t.got,max:z.t.max,txt:z.t.pct+'% ('+z.t.got+'/'+z.t.max+')'}))}
 function hRankC(sid){const qz=QZ.filter(q=>{const it=ITM.find(x=>x.id===q.id);return it&&it.sid===sid}),out=[];USR.forEach(u=>{if(u.id==='admin1'||u.banned)return;const st=qz.map(q=>qStat(q,u.id)).filter(t=>t&&!t.pend&&t.pct!=null&&t.max>0);if(st.length){const pct=Math.round(st.reduce((a,t)=>a+t.pct,0)/st.length);out.push({u:u.id,pct,n:st.length,txt:pct+'% (متوسط '+st.length+' كويز)'})}});return out.sort((a,b)=>b.pct-a.pct||b.n-a.n)}
 let HMD='q',HSB='';
@@ -1915,6 +1924,27 @@ addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('
 function gSheet(a){const sb=SBM.find(x=>x.id===a.qid+'_'+a.uid);if(!sb)return'';const im=(sb.imgs||[]).filter(isImg);
  return `<div class="gshw"><b>🗂️ ورقة إجابات الطالب ككل</b>${im.map((v,k)=>`<div class="gimw"><img class="gim" src="${v}" data-a="gz" alt="ورقة ${k+1}"><small>🔍 اضغط للتكبير واللف</small></div>`).join('')}${sb.note?`<div class="gnote">📝 ملاحظة الطالب على الكويز: ${esc(sb.note)}</div>`:''}<textarea id="grm" data-id="${esc(sb.id)}" rows="2" placeholder="💬 تعليق عام على الورقة يظهر للطالب (اختياري)">${esc(sb.rem||'')}</textarea></div>`}
 document.head.insertAdjacentHTML('beforeend','<style>.gshw{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;border:1px dashed #ffc93388;background:#ffc9330f;margin:8px 0}.gshw textarea{width:100%;font:inherit;border-radius:12px;padding:8px}.shb{border-style:dashed}</style>');
+/* ===== v9.0: فتح محاضرة قبل ما الطالب يخلّص اللي قبلها ===== */
+function unlDlg(id){const it=ITM.find(x=>x.id===id);if(!it)return;let o=$('#unl');if(o)o.remove();const u=it.unl||{},sel=new Set(u.uids||[]),mode=u.all?'all':sel.size?'some':'off';
+ const us=USR.filter(x=>x.id!=='admin1'&&!x.banned).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+ o=document.createElement('div');o.id='unl';
+ o.innerHTML=`<div class="unb"><button type="button" class="wisx" data-unx>✕</button><h3>🔓 فتح المحاضرة قبل دورها</h3><p><b>${esc(it.title)}</b><br><small>الطالب عادةً مش بيفتحها غير لما يخلّص اللي قبلها (٩٠٪ من الفيديو). من هنا تفتحها استثناءً.</small></p>
+ <label class="unr"><input type="radio" name="unm" value="off" ${mode==='off'?'checked':''}> <span>🔒 القفل العادي (حسب ترتيب المحاضرات)</span></label>
+ <label class="unr"><input type="radio" name="unm" value="all" ${mode==='all'?'checked':''}> <span>🌍 افتحها لكل الطلاب</span></label>
+ <label class="unr"><input type="radio" name="unm" value="some" ${mode==='some'?'checked':''}> <span>👥 افتحها لطلاب محددين</span></label>
+ <div id="unls" ${mode==='some'?'':'hidden'}><input id="unq" placeholder="🔍 ابحث بالاسم أو التليفون"><div class="unl">${us.map(x=>`<label class="unu" data-s="${esc((x.name||'')+' '+(x.phone||''))}"><input type="checkbox" value="${esc(x.id)}" ${sel.has(x.id)?'checked':''}> <span>${esc(x.name||'طالب')}</span><small dir="ltr">${esc(x.phone||'')}</small></label>`).join('')||'<p class="empty">مفيش طلاب.</p>'}</div><small id="unc">${sel.size} محدد</small></div>
+ <label class="unr"><input type="checkbox" id="unn" checked> <span>ابعت إشعار للطلاب اللي اتفتحت لهم</span></label>
+ <div class="row"><button class="btn" type="button" data-unsave="${esc(id)}">💾 حفظ</button><button class="btn ghost" type="button" data-unx>إلغاء</button></div></div>`;document.body.appendChild(o)}
+addEventListener('change',e=>{const t=e.target;if(!$('#unl'))return;if(t.name==='unm'){$('#unls').hidden=t.value!=='some'}if(t.matches&&t.matches('.unu input')){$('#unc').textContent=document.querySelectorAll('.unu input:checked').length+' محدد'}});
+addEventListener('input',e=>{if(e.target.id!=='unq')return;const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.unu').forEach(l=>{l.hidden=!!q&&!l.dataset.s.toLowerCase().includes(q)})});
+addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-unx],[data-unsave]');if(!t)return;e.stopImmediatePropagation();e.preventDefault();
+ if(t.matches('[data-unx]')){$('#unl')&&$('#unl').remove();return}
+ const id=t.dataset.unsave,it=ITM.find(x=>x.id===id),m=(document.querySelector('input[name=unm]:checked')||{}).value||'off',uids=m==='some'?[...document.querySelectorAll('.unu input:checked')].map(x=>x.value):[];
+ if(m==='some'&&!uids.length)return toast('حدد طالب واحد على الأقل');t.disabled=true;
+ try{await updateDoc(doc(db,'items',id),{unl:{all:m==='all',uids}});
+  if(($('#unn')||{}).checked&&m!=='off'&&it){const text='المحاضرة «'+String(it.title||'').slice(0,60)+'» اتفتحت لك، تقدر تبدأ فيها دلوقتي 🔓';try{if(m==='all')await pj('/api/notices/send',{kind:'ann',to:'all',title:'محاضرة اتفتحت',text});else for(const u of uids)await pj('/api/notices/send',{kind:'ann',to:u,title:'محاضرة اتفتحت',text})}catch(x){}}
+  toast(m==='off'?'رجع القفل العادي':'اتفتحت ✅');$('#unl')&&$('#unl').remove()}finally{t.disabled=false}},true);
+document.head.insertAdjacentHTML('beforeend','<style>#unl{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:14px;background:#050a22cc;backdrop-filter:blur(6px)}.unb{position:relative;width:min(94vw,520px);max-height:90vh;overflow:auto;padding:22px 18px;border-radius:26px;background:linear-gradient(165deg,#16206b,#2a2f8a);color:#fff;border:1px solid #ffffff2e;box-shadow:0 30px 80px #000a;display:flex;flex-direction:column;gap:10px}.unb h3{margin:0 40px 0 0}.unr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#ffffff14;cursor:pointer}.unl{max-height:34vh;overflow:auto;margin:8px 0;border-radius:14px;background:#00000026}.unu{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #ffffff14;cursor:pointer}.unu span{flex:1}.unu small{opacity:.7}.unu[hidden]{display:none}#unls input#unq{width:100%}.unb .wisx{position:absolute;top:12px;inset-inline-start:12px}</style>');
 /* ===== v8.3: التصحيح والحساب ===== */
 addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-gt],[data-gfx]');if(!t)return;e.stopImmediatePropagation();e.preventDefault();
  if(t.matches('[data-gt]')){GTAB=t.dataset.gt;gradeView();return}
@@ -1931,6 +1961,73 @@ async function pdfPaint(bx){const d=bx._d,p=bx.querySelector('.pdfp'),w=Math.max
 addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-phx],[data-pz],[data-pfs]');if(!t)return;if(t.matches('[data-phx]')){t.closest('.pht').remove();return}
  const bx=t.closest('.pdfx');if(t.matches('[data-pfs]')){if(document.fullscreenElement)document.exitFullscreen();else if(bx&&bx.requestFullscreen)bx.requestFullscreen().catch(()=>{});return}if(bx&&bx._d){bx._z=Math.min(3,Math.max(.6,(bx._z||1)+.3*+t.dataset.pz));pdfPaint(bx)}});
 document.head.insertAdjacentHTML('beforeend','<style>.pdfp{overflow:auto;max-height:78vh;border-radius:12px;background:#2a2f45;padding:6px;margin:8px 0}.pdfc{display:block;margin:8px auto;background:#fff;max-width:none;border-radius:4px}.pdff{width:100%;height:70vh;border:0;border-radius:10px;background:#fff}.phs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pht{position:relative;display:inline-block}.pht img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}.phx{position:absolute;top:-6px;inset-inline-start:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#e5484d;color:#fff;cursor:pointer;font-size:12px;line-height:24px;padding:0}.phb{gap:8px;margin:6px 0}.essay.nt{margin-top:8px}.gnote{margin:8px 0;padding:8px 12px;border-radius:12px;background:#ffc93322;border:1px dashed #ffc933}</style>');
+
+/* ===== v9.1: الشاشة الرئيسية الجديدة (الأنيميشن والمحاضرات زي ما هم) ===== */
+function homeStats(){const v=ITM.filter(x=>x.kind==='video'),vd=v.filter(x=>isDone(x.id)).length,qm=me?RS.filter(r=>r.uid===me.uid).length:0,qa=QZ.length,tot=v.length+qa,dn=vd+Math.min(qm,qa),pct=tot?Math.round(dn/tot*100):0;return{vd,vt:v.length,qm:Math.min(qm,qa),qa,pct}}
+function homeHud(fn){const S=homeStats(),hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',ph=MY&&isImg(MY.photo)?`<img src="${MY.photo}" alt="">`:`<b>${esc([...fn][0]||'؟')}</b>`,
+ msg=S.pct>=100?'أنت خلّصت كل حاجة، تحفة! 🏅':S.pct>=60?'قربت توصل، كمّل يا بطل 🔥':S.pct>0?'بداية حلوة، كمّل بنفس الحماس 💪':'يلا نبدأ أول محاضرة 🚀';
+ return `<section class="hud"><div class="hud-t"><a class="hud-av" href="#/me">${ph}</a><div class="hud-w"><small>${gr}</small><h2>${esc(fn)}</h2><p>${msg}</p></div><div class="ring" style="--p:${S.pct}"><span>${S.pct}%</span></div></div>
+ <div class="hud-g"><div><i>🎥</i><b>${S.vd}<em>/${S.vt}</em></b><small>محاضرات خلصتها</small></div><div><i>📝</i><b>${S.qm}<em>/${S.qa}</em></b><small>كويزات حليتها</small></div><div><i>🔥</i><b>${S.pct}%</b><small>تقدمك الكلي</small></div></div></section>`}
+function homeQuick(){const q=[['#/chat','💬','الشات','#4f5bd5'],['#/sum','📄','الملخصات','#0fa3b1'],['#/sched','📅','الجدول','#d9822b'],['#/me','👤','حسابي','#c2487a']];return `<nav class="qk">${q.map((x,i)=>`<a href="${x[0]}" style="--c:${x[3]};--i:${i}"><span>${x[1]}</span><b>${x[2]}</b></a>`).join('')}</nav>`}
+const FMS=72e5,FTIPS=['ذاكر 25 دقيقة وريّح 5 دقايق 🎯','راجع آخر محاضرة قبل ما تبدأ الجديدة 🔁','حل الكويز وانت لسه فاكر الشرح 📝','اكتب ملخص بإيدك، هيثبت أكتر ✍️','اسأل زمايلك في الشات 💬','خطوة صغيرة كل يوم بتفرق 🚀','نام كويس قبل الامتحان 🌙','اشرح اللي فهمته لغيرك 🗣️'];
+let FSLOT=0;
+function homeFresh(){FSLOT=Math.floor(Date.now()/FMS);const P=ITM.filter(x=>x.sid&&SUB.some(z=>z.id===x.sid)).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,12);if(!P.length)return'';
+ const R=P.slice(1),n=Math.min(3,R.length),L=[P[0],...Array.from({length:n},(_,i)=>R[(FSLOT*3+i)%R.length])];
+ return `<section class="fresh"><h2><span>✨</span> جديد على المنصة <em class="fcd">يتجدد بعد <b id="fcd">--</b></em></h2><p class="ftip">${FTIPS[FSLOT%FTIPS.length]}</p><div>${L.map((x,i)=>{const sb=SUB.find(z=>z.id===x.sid)||{},nw=x.ts&&Date.now()-x.ts<3*864e5,dn=x.kind==='video'&&isDone(x.id);return `<a href="#/s/${esc(x.sid)}" style="--i:${i}"><span class="fi">${x.kind==='video'?'🎥':'📎'}</span><div><b>${esc(x.title||'بدون عنوان')}</b><small>${esc(sb.name||'')}${QZ.some(q=>q.id===x.id)?' · فيه كويز 📝':''}</small></div>${dn?'<em class="ok">✓ خلصتها</em>':nw?'<em class="nw">جديد</em>':''}</a>`}).join('')}</div></section>`}
+setInterval(()=>{const e=document.getElementById('fcd');if(!e)return;if(Math.floor(Date.now()/FMS)!==FSLOT){const f=e.closest('.fresh');f.outerHTML=homeFresh();return}const t=Math.floor((FMS-Date.now()%FMS)/1000);e.textContent=[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')},1000);
+document.head.insertAdjacentHTML('beforeend',`<style>
+.nh{gap:18px!important}
+.hud{position:relative;overflow:hidden;border-radius:28px;padding:18px;background:linear-gradient(135deg,color-mix(in srgb,#4f5bd5 16%,var(--panel)),color-mix(in srgb,#0fa3b1 14%,var(--panel)));border:1px solid color-mix(in srgb,#4f5bd5 28%,var(--line));box-shadow:0 18px 44px #1b2a7822;animation:hudIn .6s cubic-bezier(.2,.8,.2,1) both}
+.hud:before{content:"";position:absolute;inset-inline-end:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(#ffc93355,transparent 70%);animation:hudPulse 5s ease-in-out infinite}
+.hud-t{position:relative;display:flex;align-items:center;gap:14px}
+.hud-av{flex:none;width:62px;height:62px;border-radius:50%;padding:3px;background:conic-gradient(#ffc933,#ff7ac8,#3ddcff,#ffc933);display:grid;place-items:center;text-decoration:none;animation:hudSpin 9s linear infinite}
+.hud-av img,.hud-av b{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:linear-gradient(135deg,#4f5bd5,#0fa3b1);color:#fff;font-size:1.5rem;border:2px solid var(--panel);animation:hudSpin 9s linear infinite reverse}
+.hud-w{flex:1;min-width:0}.hud-w small{color:var(--mute)}.hud-w h2{margin:0;font:800 1.35rem/1.3 'Readex Pro',Tahoma,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hud-w p{margin:2px 0 0;font-size:.88rem;color:var(--mute)}
+.ring{--p:0;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ffc933 calc(var(--p)*1%),#8883 0)}
+.ring span{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font:800 .9rem 'Readex Pro',Tahoma,sans-serif}
+.hud-g{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.hud-g>div{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:18px;background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--line)}
+.hud-g i{font-style:normal;font-size:1.3rem}.hud-g b{font:800 1.2rem 'Readex Pro',Tahoma,sans-serif}.hud-g em{font-style:normal;font-size:.8rem;color:var(--mute);font-weight:500}.hud-g small{font-size:.72rem;color:var(--mute);text-align:center}
+.qk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.qk a{display:grid;justify-items:center;gap:6px;padding:14px 4px;border-radius:22px;text-decoration:none;color:var(--ink);background:color-mix(in srgb,var(--c) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--c) 30%,var(--line));transition:transform .2s,box-shadow .2s;animation:hudIn .5s backwards;animation-delay:calc(var(--i)*.07s + .15s)}
+.qk a:active,.qk a:hover{transform:translateY(-4px);box-shadow:0 14px 26px color-mix(in srgb,var(--c) 35%,transparent)}
+.qk span{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:1.4rem;background:var(--c);box-shadow:0 8px 16px color-mix(in srgb,var(--c) 45%,transparent)}.qk b{font-size:.8rem}
+.fresh{border-radius:28px;padding:16px;background:var(--panel);border:1px solid var(--line)}
+.fresh h2{display:flex;align-items:center;gap:8px;margin:0 2px 12px;font:800 1.15rem 'Readex Pro',Tahoma,sans-serif}.fresh h2 span{animation:hudPulse 2.4s ease-in-out infinite}
+.fresh>div{display:grid;gap:10px}
+.fresh a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;text-decoration:none;color:var(--ink);background:color-mix(in srgb,#4f5bd5 7%,transparent);border:1px solid var(--line);transition:transform .2s;animation:hudIn .5s backwards;animation-delay:calc(var(--i)*.08s)}
+.fresh a:active,.fresh a:hover{transform:translateX(-4px)}
+.fresh .fi{flex:none;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;font-size:1.3rem;background:linear-gradient(135deg,#4f5bd5,#0fa3b1)}
+.fresh a>div{flex:1;min-width:0}.fresh b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fresh small{color:var(--mute)}
+.fresh em{flex:none;font-style:normal;font-size:.72rem;padding:3px 10px;border-radius:99px;font-weight:700}.fresh .nw{background:#ff7a59;color:#fff;animation:hudPulse 1.8s ease-in-out infinite}.fresh .ok{background:#2ecc7122;color:#2ecc71}
+.hon{margin:6px 0}
+.hon-h{display:flex;align-items:center;gap:12px;margin:0 4px 14px}.hon-i{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:1.7rem;background:linear-gradient(135deg,#ffd75e,#ff9a3d);box-shadow:0 10px 24px #ff9a3d55;animation:hudPulse 3s ease-in-out infinite}
+.hon-h h2{margin:0;font:800 1.3rem 'Readex Pro',Tahoma,sans-serif}.hon-h small{color:var(--mute)}
+.hq{position:relative;overflow:hidden;border-radius:28px;padding:18px 14px 16px;margin-bottom:16px;border:1px solid #ffc93366;background:radial-gradient(120% 90% at 50% 0,#ffc9333a,transparent 65%),linear-gradient(180deg,color-mix(in srgb,#ffc933 8%,var(--panel)),var(--panel));box-shadow:0 18px 46px #ff9a3d26}
+.hq.course{border-color:#a78bfa77;background:radial-gradient(120% 90% at 50% 0,#a78bfa3a,transparent 65%),linear-gradient(180deg,color-mix(in srgb,#a78bfa 9%,var(--panel)),var(--panel));box-shadow:0 18px 46px #7a3fd026}
+.hq-cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hq-cf u{position:absolute;top:-12px;inset-inline-start:var(--x);width:7px;height:12px;border-radius:2px;background:var(--c);opacity:.0;animation:cfall 5s linear infinite;animation-delay:var(--d)}
+@keyframes cfall{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translateY(360px) rotate(540deg);opacity:0}}
+.hqh{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}.hqh b{font:800 1.05rem 'Readex Pro',Tahoma,sans-serif}.hqh b i{font-style:normal}
+.hpod{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:8px;direction:ltr}
+.hc{position:relative;direction:rtl;flex:1 1 0;max-width:150px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:none;border:0;text-align:center;transform:none!important;order:0!important;animation:hudIn .6s backwards;animation-delay:calc(var(--i)*.15s + .1s)}
+.hc.r2{order:1!important}.hc.r1{order:2!important}.hc.r3{order:3!important}
+.hc.me .hav{outline:3px solid #3ddcff;outline-offset:2px}
+.crown{font-size:1.6rem;line-height:1;animation:crownB 2.2s ease-in-out infinite;filter:drop-shadow(0 4px 8px #ffc93399)}
+@keyframes crownB{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
+.hav{width:62px;height:62px;border-radius:50%;padding:3px;display:block;background:conic-gradient(#dfe6f2,#9fb0c8,#dfe6f2)}.hc.r1 .hav{width:82px;height:82px;background:conic-gradient(#ffc933,#ff8a3d,#fff3b0,#ffc933);box-shadow:0 0 28px #ffc93388;animation:hudSpin 8s linear infinite}.hc.r3 .hav{background:conic-gradient(#e6a06a,#b3652d,#e6a06a)}
+.hc.r1 .hav img,.hc.r1 .hav i{animation:hudSpin 8s linear infinite reverse}
+.hc b{font-size:.88rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc strong{font:800 1.25rem 'Readex Pro',Tahoma,sans-serif;color:#e6a100}
+.ped{width:100%;display:grid;justify-items:center;align-content:start;gap:2px;margin-top:6px;border-radius:16px 16px 4px 4px;padding-top:8px;color:#fff;font-weight:800;background:linear-gradient(180deg,#b7c4d8,#7f90ac);height:54px}
+.ped em{font-style:normal;font-size:1.3rem;line-height:1}.ped span{font-size:.8rem;opacity:.85}
+.hc.r1 .ped{height:86px;background:linear-gradient(180deg,#ffd75e,#ee9a1c)}.hc.r3 .ped{height:40px;background:linear-gradient(180deg,#e6a06a,#a85d27)}
+.hrest{position:relative}.hch{background:color-mix(in srgb,var(--panel) 85%,transparent)}.hch.me{outline:2px solid #3ddcff}
+@keyframes hudIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hudPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
+@keyframes hudSpin{to{transform:rotate(360deg)}}
+@media (max-width:420px){.hav{width:54px;height:54px}.hc.r1 .hav{width:70px;height:70px}.qk b{font-size:.74rem}.hud-w h2{font-size:1.15rem}}
+@media (prefers-reduced-motion:reduce){.hud,.hud:before,.hud-av,.hud-av img,.hud-av b,.qk a,.fresh a,.fresh h2 span,.fresh .nw,.hon-i,.hq-cf u,.crown,.hc,.hc.r1 .hav,.hc.r1 .hav img,.hc.r1 .hav i{animation:none!important}}
+</style>`);
 </script>
 <style>
 .chat{border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px #1b2a7833;background:var(--panel)}
@@ -2177,6 +2274,7 @@ body:has(.vp.vwide) .lec{padding:0 0 12px!important;border-radius:0!important;bo
 body:has(.vp.vwide) .lec>*:not(.stage){margin-inline:14px}
 .vp:fullscreen,.vp:-webkit-full-screen,.vp.vfx{width:100vw!important;height:100dvh!important;aspect-ratio:auto!important;border-radius:0!important;margin:0!important}
 @media(min-width:1000px){.lay{max-width:1600px!important}body:not(:has(.qbx)):not(.adm) main{max-width:1360px!important}}
+@media(min-width:700px){body:not(.adm) #side .si{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center;gap:6px;height:auto!important;min-height:0!important;padding:10px 4px!important}body:not(.adm) #side .si>*{position:static!important;margin:0!important}}
 /* لوحة التحكم */
 body.adm .fx,body.adm #bgs{display:none!important}
 body.adm *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -2522,6 +2620,88 @@ img{content-visibility:auto}
 <style id="ytclean">
 .mp:not(.nat):not(.isfs):not(.vfx):not(.wide) .mps iframe[src*="youtube"]{inset:auto!important;top:-80px!important;left:0!important;width:100%!important;height:calc(100% + 160px)!important;pointer-events:none!important}
 .mp .mps{overflow:hidden}.mp:not(.nat) .mps iframe{pointer-events:none}
+</style>
+<style id="v12">
+html::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(35% 35% at 25% 30%,#7c4dff55,transparent),radial-gradient(35% 35% at 75% 25%,#00c2ff48,transparent),radial-gradient(40% 40% at 60% 75%,#ff4fa344,transparent),radial-gradient(30% 30% at 20% 80%,#ffc93340,transparent);animation:aur 18s ease-in-out infinite alternate,hue 40s linear infinite}
+@keyframes aur{to{transform:translate(8%,-6%) rotate(18deg) scale(1.12)}}@keyframes hue{to{filter:hue-rotate(360deg)}}
+@keyframes flow{to{background-position:300% 0}}
+/* الرئيسية */
+.nh .top1,.nh .hud{border-radius:32px;border:2px solid transparent!important;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(90deg,#7c4dff,#00c2ff,#ff4fa3,#ffc933,#7c4dff) border-box!important;background-size:300% 100%!important;animation:flow 9s linear infinite;box-shadow:0 20px 50px #7c4dff33}
+.nh .hud-g>div{border-radius:20px;background:linear-gradient(150deg,#7c4dff26,#00c2ff1a)}
+.nh .subs>div>a{border-radius:28px;box-shadow:0 14px 34px color-mix(in srgb,var(--c) 35%,transparent)}
+.nh h2{font-weight:900}
+.fcd{margin-inline-start:auto;font:600 .75rem inherit;color:var(--mute)}.fresh h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ftip{margin:0 0 10px;padding:10px 14px;border-radius:16px;background:linear-gradient(90deg,#7c4dff2e,#ff4fa31f)}
+/* كروت المحاضرات (الغلاف فقط) */
+.lecs .lx{color:#fff;border-radius:26px;border:2px solid transparent;background:linear-gradient(#121a46,#121a46) padding-box,linear-gradient(135deg,var(--a1),var(--a2)) border-box;box-shadow:0 12px 32px color-mix(in srgb,var(--a1) 28%,transparent)}
+.lecs .lxd>summary,.lecs .lxlk{border-radius:24px;background:linear-gradient(250deg,color-mix(in srgb,var(--a1) 22%,transparent),transparent 65%)}
+.lecs .lxn{width:52px;height:52px;border-radius:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 18px color-mix(in srgb,var(--a1) 55%,transparent)}
+.lecs .lxt b{font-size:1.1rem;font-weight:900}.lecs .lxm em{border-radius:99px;padding:3px 9px;background:color-mix(in srgb,var(--a2) 18%,transparent)}
+/* الملف الشخصي */
+.pf{text-align:center;border-radius:30px;background:var(--panel);border:1px solid var(--line);overflow:hidden;padding-bottom:18px;margin-bottom:14px;box-shadow:0 20px 50px #0003}
+.pf-cv{height:120px;background:linear-gradient(90deg,#7c4dff,#00c2ff,#ff4fa3,#7c4dff);background-size:300% 100%;animation:flow 8s linear infinite}
+.pf-av{width:118px;height:118px;margin:-60px auto 0;position:relative;border-radius:50%;padding:6px;background:conic-gradient(#ffc933 calc(var(--p)*1%),#8884 0)}
+.pf-av>*{width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--panel);display:grid;place-items:center;font-size:3rem}
+.pf h2{margin:10px 0 0}.pf p{margin:4px;color:var(--mute)}.pf .pf-lv{color:var(--ink);font-weight:700}
+.pf-s{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px}.pf-s>div{padding:12px 4px;border-radius:18px;background:linear-gradient(150deg,#7c4dff2b,#00c2ff1c)}.pf-s b{display:block;font-size:1.3rem}
+/* لوحة الأوائل */
+.hon{padding:18px 12px;border-radius:32px;background:linear-gradient(160deg,#171048,#3b1670 55%,#6d1b5e);color:#fff;border:2px solid #ffc933;box-shadow:0 0 45px #ffc93344}
+.hon-h{justify-content:center;text-align:center}.hon-h h2{font-size:1.7rem;color:#ffd75e}.hon-h small{color:#eadfff}
+.hon .hq{background:#ffffff12;border-color:#ffffff30;--mute:#d9ccf5;--ink:#fff;color:#fff}
+.hon .hc{background:linear-gradient(#ffffff24,#ffffff0a);color:#fff}.hon .hc.r1{border:2px solid #ffd75e;box-shadow:0 0 30px #ffc93377}.hon .hc.r2{border:2px solid #dbe4ee}.hon .hc.r3{border:2px solid #e8a064}.hon .hc strong{font-size:1.5rem;color:#ffd75e}
+@media(prefers-reduced-motion:reduce){html::before,.nh .top1,.nh .hud,.pf-cv{animation:none}}
+html.calm::before{animation:none}
+</style>
+<style id="v13">
+.nh .top1{background:linear-gradient(150deg,#0d1240,#2a1670) padding-box,linear-gradient(90deg,#7c4dff,#00c2ff,#ff4fa3,#ffc933,#7c4dff) border-box!important;background-size:300% 100%!important;color:#fff}
+.nh .ring::before{content:none}
+.nh .ring span{color:var(--ink)}
+.nh{grid-template-columns:minmax(0,1fr)!important}.nh>*{min-width:0;max-width:100%}
+html::before{opacity:.65}
+main{max-width:1040px;margin-inline:auto}
+.top{backdrop-filter:blur(14px);box-shadow:0 8px 28px #0b102a33}
+.box{border-radius:24px!important;border:1px solid color-mix(in srgb,#7c4dff 22%,var(--line));box-shadow:0 10px 30px #1b2a7818}
+.btn:where(:not(.mp *)){border-radius:14px;font-weight:700;min-height:40px}
+.btn.y:where(:not(.mp *)){background:linear-gradient(135deg,#ffd75e,#ffb020);color:#1b1400;box-shadow:0 8px 20px #ffb02055}
+main :where(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):where(:not(.mp *)){border-radius:14px;min-height:44px}
+:where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #00c2ff;outline-offset:2px}
+.nh .subs>div{gap:14px}.nh .qk a{border-radius:22px;box-shadow:0 8px 22px #1b2a7822}
+h2,h3{letter-spacing:0;line-height:1.5}
+</style>
+<style id="v14">
+@media(min-width:700px){body:not(.adm) #side .si{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center;gap:6px;height:auto!important;min-height:0!important;padding:10px 4px!important}body:not(.adm) #side .si>*{position:static!important;margin:0!important}}
+/* لوحة التحكم */
+body.adm #side{display:none!important}
+body.adm .lay{display:block!important}
+body.adm #main main{max-width:1180px;margin:0 auto;gap:16px;align-items:start}
+body.adm #main main>h2:first-child{grid-column:1/-1;margin:0;padding:20px 22px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#1b2a78,#6a3fd1 60%,#c0398c);box-shadow:0 14px 34px #4a2a9a44}
+body.adm .astat{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px}
+body.adm .astat>div{background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--line);border-top:4px solid #6a4cff;border-radius:20px;box-shadow:0 8px 22px #1b2a7818;text-align:center;padding:12px 4px}
+body.adm .astat>div:nth-child(2){border-top-color:#14b87a}body.adm .astat>div:nth-child(3){border-top-color:#00a9e0}body.adm .astat>div:nth-child(4){border-top-color:#f59e0b}body.adm .astat>div:nth-child(5){border-top-color:#e5486d}body.adm .astat>div:nth-child(6){border-top-color:#c044d0}
+body.adm .astat b{color:var(--ink)!important;font-size:1.6rem;display:block}body.adm .astat small{color:var(--mute)!important;opacity:1}
+body.adm .atabs{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px!important;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 26px #1b2a7822;overflow:visible}
+body.adm .atabs button:not(.on){background:transparent!important;color:var(--ink)!important}
+body.adm .atabs button{justify-content:center;flex-wrap:wrap;gap:6px;min-width:0;border:0;border-radius:16px;background:transparent;color:var(--ink);box-shadow:none;padding:10px 4px;font-weight:700;white-space:normal}
+body.adm .atabs button.on{background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;box-shadow:0 8px 18px #6a3fd155}
+body.adm #main .box{min-width:0;padding:18px;background:var(--panel)!important}
+body.adm #main :where(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea){background-color:color-mix(in srgb,#6a4cff 6%,var(--panel))!important;color:var(--ink)!important;border:1px solid color-mix(in srgb,#6a4cff 30%,var(--line))!important;max-width:100%}
+body.adm #main ::placeholder{color:var(--mute)}
+body.adm .flag:not(.on) em{background:#fff!important;color:#b4232a!important;opacity:1!important}
+@media(max-width:700px){body.adm #main main{grid-template-columns:minmax(0,1fr)!important}body.adm .astat{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.adm .atabs button{flex-direction:column;font-size:.75rem}}
+@media(max-width:480px){body .top{flex-wrap:wrap!important;justify-content:center!important;height:auto!important;gap:4px}body .top .brand{flex:1 0 100%!important;text-align:center;margin:0!important}}
+</style>
+<style id="v15">
+.sq h2,.fresh h2{font-size:1.35rem}.sq h2 em{font:800 .8rem inherit;font-style:normal;padding:2px 12px;border-radius:99px;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff}
+.sq>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:760px){.sq>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+.sq a{position:relative;overflow:hidden;min-height:200px;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:28px;color:#fff;text-decoration:none;background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 55%,#0b1030));box-shadow:0 16px 34px color-mix(in srgb,var(--c) 38%,transparent);transition:transform .2s}
+.sq a::after{content:"";position:absolute;width:140px;height:140px;border-radius:50%;inset-inline-end:-45px;top:-45px;background:#ffffff1f}
+.sq a:hover{transform:translateY(-5px)}
+.sq-i{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:18px;background:#ffffff2b;overflow:hidden}.sq-i svg{width:100%;height:100%}
+.sq b{font-size:1.08rem;line-height:1.5;overflow-wrap:anywhere}.sq-l{opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sq-m,.sjh div{display:flex;flex-wrap:wrap;gap:6px}.sq-m{margin-top:auto}.sq-m em,.sjh em{font-style:normal;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:99px;background:#ffffff26}
+.sq u{display:block;height:7px;border-radius:9px;background:#ffffff33;overflow:hidden}.sq u i{display:block;height:100%;background:#ffd75e}
+.sjh{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:18px;border-radius:30px;color:#fff;background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 50%,#0b1030));box-shadow:0 18px 40px color-mix(in srgb,var(--c) 35%,transparent)}
+.sjh>a{align-self:flex-start;color:#fff;font-weight:700;text-decoration:none}.sjh h2{margin:0;color:#fff}.sjh .sq-i{width:74px;height:74px}.sjh div{justify-content:center}
 </style>
 </body>
 </html>
