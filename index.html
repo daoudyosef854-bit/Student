@@ -703,7 +703,7 @@ body{background:radial-gradient(900px 520px at 100% -8%,#c9d4ff55,transparent 60
 <body>
 <div class="fx" aria-hidden="true"><span style="left:6%;animation-duration:19s;animation-delay:-0s">π</span><span style="left:18%;animation-duration:25s;animation-delay:-8s">∑</span><span style="left:32%;animation-duration:21s;animation-delay:-3s">∫</span><span style="left:48%;animation-duration:27s;animation-delay:-14s">√</span><span style="left:62%;animation-duration:22s;animation-delay:-6s">∞</span><span style="left:76%;animation-duration:24s;animation-delay:-11s">θ</span><span style="left:90%;animation-duration:26s;animation-delay:-17s">x²</span></div>
 <header class="top"><button class="lk" id="instB" data-a="inst">⬇️ تنزيل</button><button class="lk" id="devB" data-a="devopen" aria-label="تغيير العرض">🖥️ العرض</button><a class="brand" id="brand" href="#/"></a><span id="menu"></span><a class="lk" href="#/admin" id="admB" hidden>لوحة التحكم</a><a class="lk" href="#/grade" id="gradB" hidden>✍️ التصحيح</a><button class="lk" id="stuB" data-a="stu" hidden></button><button class="lk" id="outB" data-a="out" hidden>خروج</button></header>
-<div id="bgs" aria-hidden="true"><span style="left:8%;top:12%;font-size:44px;color:#ffc933;animation-duration:19s;animation-delay:-0s">π</span><span style="left:86%;top:10%;font-size:38px;color:#3ddcff;animation-duration:23s;animation-delay:-3s">∑</span><span style="left:20%;top:48%;font-size:40px;color:#ff6ad5;animation-duration:16s;animation-delay:-5s">+</span><span style="left:72%;top:40%;font-size:46px;color:#ffc933;animation-duration:21s;animation-delay:-2s">√</span><span style="left:45%;top:18%;font-size:36px;color:#3ddcff;animation-duration:25s;animation-delay:-7s">∫</span><span style="left:90%;top:62%;font-size:38px;color:#ff6ad5;animation-duration:17s;animation-delay:-4s">×</span><span style="left:12%;top:78%;font-size:40px;color:#ffc933;animation-duration:22s;animation-delay:-1s">÷</span><span style="left:60%;top:80%;font-size:50px;color:#3ddcff;animation-duration:18s;animation-delay:-6s">○</span><span style="left:36%;top:66%;font-size:40px;color:#ff6ad5;animation-duration:24s;animation-delay:-8s">△</span><span style="left:80%;top:88%;font-size:34px;color:#ffc933;animation-duration:20s;animation-delay:-3s">□</span></div><div id="app"></div><footer id="foot">المنشئ يوسف محمد (منسق الشعبة)<br><small id="ver">الإصدار 6.6</small></footer>
+<div id="bgs" aria-hidden="true"><span style="left:8%;top:12%;font-size:44px;color:#ffc933;animation-duration:19s;animation-delay:-0s">π</span><span style="left:86%;top:10%;font-size:38px;color:#3ddcff;animation-duration:23s;animation-delay:-3s">∑</span><span style="left:20%;top:48%;font-size:40px;color:#ff6ad5;animation-duration:16s;animation-delay:-5s">+</span><span style="left:72%;top:40%;font-size:46px;color:#ffc933;animation-duration:21s;animation-delay:-2s">√</span><span style="left:45%;top:18%;font-size:36px;color:#3ddcff;animation-duration:25s;animation-delay:-7s">∫</span><span style="left:90%;top:62%;font-size:38px;color:#ff6ad5;animation-duration:17s;animation-delay:-4s">×</span><span style="left:12%;top:78%;font-size:40px;color:#ffc933;animation-duration:22s;animation-delay:-1s">÷</span><span style="left:60%;top:80%;font-size:50px;color:#3ddcff;animation-duration:18s;animation-delay:-6s">○</span><span style="left:36%;top:66%;font-size:40px;color:#ff6ad5;animation-duration:24s;animation-delay:-8s">△</span><span style="left:80%;top:88%;font-size:34px;color:#ffc933;animation-duration:20s;animation-delay:-3s">□</span></div><div id="app"></div><footer id="foot">المنشئ يوسف محمد (منسق الشعبة)<br><small id="ver">الإصدار 6.8</small></footer>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 
@@ -1560,7 +1560,7 @@ try{await addDoc(collection(db,'subjects'),{name:n,icon:'📘',shape:$('#nsh').v
 /* بطاقة ترحيب أعلى اليمين لمدة ٣ دقائق */
 function hiCard(name){document.getElementById('hi')?.remove();const d=document.createElement('div');d.id='hi';d.setAttribute('role','status');
 d.innerHTML=`<span>👋</span><div><small>مرحبًا</small><b>${esc(name)}</b></div><button aria-label="إغلاق">✕</button>`;document.body.appendChild(d);
-d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),180000)}
+d.querySelector('button').onclick=()=>d.remove();setTimeout(()=>d.remove(),5000)}
 
 /* ---- صور مصغّرة + مقالي + مشاهدون + إشعارات ---- */
 const shr2=(f,m=800,q=.75)=>new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',q))};i.onerror=()=>r('');i.src=u});
@@ -2796,6 +2796,47 @@ body.adm .li{border-radius:16px;padding:10px 12px;margin-bottom:8px;background:#
 .tag{border-radius:99px!important;padding:3px 12px}
 .pbar2{border-radius:99px;overflow:hidden}
 .empty{text-align:center;padding:28px 16px!important;border:2px dashed #8b80ff55;border-radius:22px;color:var(--mute)}
+
+/* v6.7: الشريط العلوي، الدخول، كروت المواد */
+html body .top{position:sticky;top:0;z-index:40;margin:8px 8px 0!important;padding:12px!important;gap:8px!important;justify-content:flex-start!important;border-radius:26px!important;background:linear-gradient(135deg,#1b2157f2,#2a1b57f2)!important;border:1px solid #ffffff24!important;box-shadow:0 14px 34px #0006;backdrop-filter:blur(16px)}
+html body .top .brand{font-size:1.3rem!important;padding-bottom:10px!important;border-bottom:1px solid #ffffff1f}
+html body .top .lk{flex:1 1 auto;min-height:38px;display:flex;align-items:center;justify-content:center;border-radius:13px!important;background:#ffffff14!important;border:1px solid #ffffff1f!important;color:#fff!important;font-size:.78rem!important;font-weight:600}
+html body .top .lk[hidden]{display:none!important}
+html body .top #menu:empty{display:none}
+html body .mats a{--t:color-mix(in srgb,var(--c) 70%,#fff);position:relative;overflow:hidden;padding:18px 20px 14px 16px;border-radius:26px!important;background:radial-gradient(130% 110% at 100% 0,color-mix(in srgb,var(--c) 48%,transparent),transparent 65%),#151b45!important;border:1px solid color-mix(in srgb,var(--c) 55%,transparent)!important;box-shadow:0 14px 30px #0006}
+.mats a::before{content:"";position:absolute;inset-block:22px;right:0;width:5px;border-radius:9px 0 0 9px;background:var(--t)}
+.mats a::after{display:none}
+.mats .sq-i{background:linear-gradient(145deg,var(--t),var(--c))!important;box-shadow:0 10px 22px color-mix(in srgb,var(--c) 60%,transparent)}
+.mats u i{background:var(--t)!important;min-width:8px}
+.mats .sq-m em{background:#ffffff12!important;border:1px solid #ffffff1c}
+.qk a{border-radius:22px!important;background:#151b45!important;border:1px solid #ffffff1f!important}
+body:has(.authw){background:radial-gradient(90% 50% at 90% 0,#4b3bd0aa,transparent),radial-gradient(90% 50% at 0 100%,#0f7f9aaa,transparent),#0b1030!important;min-height:100dvh}
+body:has(.authw) .top{display:none!important}
+.authw .abm{width:96px;height:96px;border-radius:32px;border:1px solid #ffffff55}
+.authw .abrand h1{font-size:2rem!important;line-height:1.6;background:none!important;-webkit-text-fill-color:#fff;color:#fff}
+.authw .box{background:#161d4ae6!important;color:#fff;margin-top:8px}
+.authw label{display:block;margin:12px 4px 6px;font-weight:600;color:#c9d0ff}
+.authw input{background:#0d1333!important;color:#fff!important;border:1px solid #8b80ff55!important;min-height:52px}
+.authw input:focus{border-color:#7ee8ff!important;box-shadow:0 0 0 4px #7ee8ff2b}
+.authw #ab{margin-top:14px;font-size:1.1rem;background:var(--g65)!important;color:#fff;box-shadow:0 12px 28px #6d5dfc66}
+.authw .achips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.authw .achips span{padding:6px 14px;border-radius:99px;background:#ffffff14;color:#fff;font-size:.82rem}
+
+/* v6.8: حركات خفيفة (transform و opacity بس) */
+@media(prefers-reduced-motion:no-preference){
+html:not(.calm) .mats a{animation:in68 .55s cubic-bezier(.2,.8,.2,1) backwards}
+html:not(.calm) .mats a:nth-child(2){animation-delay:.08s}
+html:not(.calm) .mats a:nth-child(3){animation-delay:.16s}
+html:not(.calm) .mats a:nth-child(n+4){animation-delay:.24s}
+html:not(.calm) .mats .sq-i{animation:bob68 3.6s ease-in-out infinite}
+html:not(.calm) .authw>*{animation:in68 .6s cubic-bezier(.2,.8,.2,1) backwards}
+html:not(.calm) .authw .box{animation-delay:.12s}
+html:not(.calm) .authw .abm{animation:bob68 3.6s ease-in-out infinite}
+}
+@media(hover:hover){.mats a:hover{transform:translateY(-6px)}}
+.mats a:active,.qk a:active{transform:scale(.97)}
+@keyframes in68{from{opacity:0;transform:translateY(22px) scale(.97)}}
+@keyframes bob68{50%{transform:translateY(-5px)}}
 </style>
 </body>
 </html>
