@@ -703,7 +703,7 @@ body{background:radial-gradient(900px 520px at 100% -8%,#c9d4ff55,transparent 60
 <body>
 <div class="fx" aria-hidden="true"><span style="left:6%;animation-duration:19s;animation-delay:-0s">π</span><span style="left:18%;animation-duration:25s;animation-delay:-8s">∑</span><span style="left:32%;animation-duration:21s;animation-delay:-3s">∫</span><span style="left:48%;animation-duration:27s;animation-delay:-14s">√</span><span style="left:62%;animation-duration:22s;animation-delay:-6s">∞</span><span style="left:76%;animation-duration:24s;animation-delay:-11s">θ</span><span style="left:90%;animation-duration:26s;animation-delay:-17s">x²</span></div>
 <header class="top"><button class="lk" id="instB" data-a="inst">⬇️ تنزيل</button><button class="lk" id="devB" data-a="devopen" aria-label="تغيير العرض">🖥️ العرض</button><a class="brand" id="brand" href="#/"></a><span id="menu"></span><a class="lk" href="#/admin" id="admB" hidden>لوحة التحكم</a><a class="lk" href="#/grade" id="gradB" hidden>✍️ التصحيح</a><button class="lk" id="stuB" data-a="stu" hidden></button><button class="lk" id="outB" data-a="out" hidden>خروج</button></header>
-<div id="bgs" aria-hidden="true"><span style="left:8%;top:12%;font-size:44px;color:#ffc933;animation-duration:19s;animation-delay:-0s">π</span><span style="left:86%;top:10%;font-size:38px;color:#3ddcff;animation-duration:23s;animation-delay:-3s">∑</span><span style="left:20%;top:48%;font-size:40px;color:#ff6ad5;animation-duration:16s;animation-delay:-5s">+</span><span style="left:72%;top:40%;font-size:46px;color:#ffc933;animation-duration:21s;animation-delay:-2s">√</span><span style="left:45%;top:18%;font-size:36px;color:#3ddcff;animation-duration:25s;animation-delay:-7s">∫</span><span style="left:90%;top:62%;font-size:38px;color:#ff6ad5;animation-duration:17s;animation-delay:-4s">×</span><span style="left:12%;top:78%;font-size:40px;color:#ffc933;animation-duration:22s;animation-delay:-1s">÷</span><span style="left:60%;top:80%;font-size:50px;color:#3ddcff;animation-duration:18s;animation-delay:-6s">○</span><span style="left:36%;top:66%;font-size:40px;color:#ff6ad5;animation-duration:24s;animation-delay:-8s">△</span><span style="left:80%;top:88%;font-size:34px;color:#ffc933;animation-duration:20s;animation-delay:-3s">□</span></div><div id="app"></div><footer id="foot">المنشئ يوسف محمد (منسق الشعبة)<br><small id="ver">الإصدار 7.1</small></footer>
+<div id="bgs" aria-hidden="true"><span style="left:8%;top:12%;font-size:44px;color:#ffc933;animation-duration:19s;animation-delay:-0s">π</span><span style="left:86%;top:10%;font-size:38px;color:#3ddcff;animation-duration:23s;animation-delay:-3s">∑</span><span style="left:20%;top:48%;font-size:40px;color:#ff6ad5;animation-duration:16s;animation-delay:-5s">+</span><span style="left:72%;top:40%;font-size:46px;color:#ffc933;animation-duration:21s;animation-delay:-2s">√</span><span style="left:45%;top:18%;font-size:36px;color:#3ddcff;animation-duration:25s;animation-delay:-7s">∫</span><span style="left:90%;top:62%;font-size:38px;color:#ff6ad5;animation-duration:17s;animation-delay:-4s">×</span><span style="left:12%;top:78%;font-size:40px;color:#ffc933;animation-duration:22s;animation-delay:-1s">÷</span><span style="left:60%;top:80%;font-size:50px;color:#3ddcff;animation-duration:18s;animation-delay:-6s">○</span><span style="left:36%;top:66%;font-size:40px;color:#ff6ad5;animation-duration:24s;animation-delay:-8s">△</span><span style="left:80%;top:88%;font-size:34px;color:#ffc933;animation-duration:20s;animation-delay:-3s">□</span></div><div id="app"></div><footer id="foot">المنشئ يوسف محمد (منسق الشعبة)<br><small id="ver">الإصدار 7.3</small></footer>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
 
@@ -2908,6 +2908,44 @@ body.adm #main .box h3{font-weight:800}
 body.adm #main .box label{display:block;margin:10px 2px 6px;font-weight:600}
 body.adm #main .box .row{gap:10px}
 body.adm #main .box .btn{min-height:44px}
+
+/* v7.2: نصوص وأيقونات الأدمن */
+body.adm #main{direction:rtl;font-family:'Readex Pro',Tahoma,sans-serif;line-height:1.75}
+html body.adm #main main>.box>h3{display:flex!important;align-items:center;gap:12px;border:0!important;border-bottom:1px solid #8b80ff33!important;padding:0 0 14px!important;font:800 1.08rem/1.6 'Readex Pro',sans-serif!important;text-align:right}
+body.adm #main main>.box>h3::before{display:none!important}
+.hi3{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:15px;font-style:normal;font-size:23px;background:linear-gradient(145deg,#8f7bff,#149fc4);box-shadow:0 8px 18px #6d5dfc55}
+body.adm #main .box :is(p,.empty){text-align:right!important;font-size:.88rem;line-height:1.9;padding:12px 14px!important;border:0!important;border-right:4px solid #6d5dfc!important;border-radius:14px!important;background:#6d5dfc12}
+body.adm #main .box label{text-align:right;font-size:.92rem}
+html body.adm #main .box label:has(>input[type=checkbox]){display:flex!important;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#6d5dfc0f;border:1px solid #6d5dfc22;cursor:pointer}
+html body.adm #main input[type=checkbox]{appearance:none;width:48px!important;height:28px!important;min-height:0!important;flex:none;margin:0!important;border-radius:99px;background:#9aa0c0;position:relative;cursor:pointer;transition:background .2s}
+html body.adm #main input[type=checkbox]::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:right .2s}
+html body.adm #main input[type=checkbox]:checked{background:#1fa971}
+html body.adm #main input[type=checkbox]:checked::after{right:23px}
+body.adm #main .box :is(.btn){display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.4}
+body.adm #main .box .li b,body.adm #main .box .li a{color:var(--ink)!important;font-size:1rem}
+html body.adm #main .box label:has(>input[type=checkbox]){flex-direction:row!important;flex-wrap:nowrap!important;text-align:right!important}
+
+/* v7.3: تنسيق النصوص في المنصة كلها */
+body,body input,body select,body textarea,body button{font-family:'Readex Pro',Tahoma,sans-serif;letter-spacing:0!important}
+#main{direction:rtl;line-height:1.8}
+#main :is(h1,h2,h3,h4){line-height:1.6!important;height:auto!important;overflow-wrap:break-word;text-wrap:balance}
+#main :is(p,li,small,b,span,a,label,em,strong,td,th){overflow-wrap:break-word}
+#main :is(p,li,small,label){line-height:1.8}
+#main :is(.li,.row,.box,.acd,.pf){min-width:0;height:auto}
+#main .li,#main .row{flex-wrap:wrap;gap:8px}
+#main .btn{height:auto;line-height:1.5;white-space:normal}
+html body #main .qbx,html body #main .qbx :is(b,label,span,small,p,div){color:#fff!important}
+.qbx>b{margin-bottom:14px!important;text-align:right}
+html body #main .qbx .opt{display:flex!important;align-items:center;gap:12px;height:auto!important;margin:10px 0!important;line-height:1.7;text-align:right;white-space:normal}
+html body #main .qbx .opt>span{flex:1;min-width:0}
+.qhero{display:flex;align-items:center;gap:14px}.qhero>div{min-width:0}.qhero h2{margin:0 0 4px}.qhero small{display:block;line-height:1.8}
+html body #main .empty{color:var(--ink)!important;opacity:.85;line-height:1.9}
+html body #main .qbx .empty{color:#fff!important}
+html body #main .ll,html body #main .pr{height:auto!important;max-height:none!important;overflow:visible}
+html body #main .pr{opacity:1!important;animation:none!important;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border-radius:22px;text-align:right}
+html body #main .pr::before,html body #main .pr::after{display:none!important}
+html body #main .pr>*{position:static!important;width:auto;max-width:100%}
 </style>
+<script>new MutationObserver(()=>{document.querySelectorAll('body.adm #main .box>h3:not([data-ic])').forEach(h=>{const n=h.firstChild;if(!n||n.nodeType!==3)return;const m=n.textContent.match(/^\s*(\p{Extended_Pictographic}\uFE0F?)\s*/u);h.dataset.ic=1;const i=document.createElement('i');i.className='hi3';i.textContent=m?m[1]:'⚙️';if(m)n.textContent=n.textContent.slice(m[0].length);h.prepend(i)})}).observe(document.body,{childList:true,subtree:true});</script>
 </body>
 </html>
