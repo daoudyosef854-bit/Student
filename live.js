@@ -129,7 +129,7 @@ function buildOv() {
 <div class="lvst" id="lvst"><div class="lvvw" id="lvvw"><video id="lvv" playsinline autoplay></video></div>
 <div class="lvw" id="lvw">${waitHTML()}</div>
 <div class="lvbrk" id="lvbrk"><div class="lvsy"><i>π</i><i>∑</i><i>∫</i></div><div class="lvcard"><span class="lvbadge"><i></i>فاصل قصير</span><h1>هنكمّل بعد لحظات ☕</h1><p class="note">المحاضر عمل وقفة قصيرة، خليك معانا.</p></div></div>
-<div class="lvend" id="lvend"><div class="lvcard"><span class="lvbadge">انتهى البث</span><h1>شكرًا لحضورك 🌟</h1><p class="note">التسجيل بيتحفظ تلقائي وبينزل أسفل الصفحة الرئيسية خلال دقايق، لأي حد فاتته الحصة.</p><button class="lvbtn" data-x="close">رجوع للمنصة</button></div></div>
+<div class="lvend" id="lvend"><div class="lvcard"><span class="lvbadge">انتهى البث</span><h1>شكرًا لحضورك 🌟</h1><p class="note">التسجيل بيتحفظ تلقائي وبينزل في ملفك الشخصي الرئيسية خلال دقايق، لأي حد فاتته الحصة.</p><button class="lvbtn" data-x="close">رجوع للمنصة</button></div></div>
 <div class="lvcn" id="lvcn"><div id="lvcm">جاري الاتصال بالبث…</div><button id="lvtap" style="display:none">▶ اضغط للتشغيل</button></div>
 <div class="lvhint" id="lvhint">اسحب بإصبعين أو استخدم 🔍 لتكبير السبورة</div>
 <div class="lvfeed" id="lvfeed"></div><div class="lvcmp" id="lvcmp"><div class="l" id="lvcml"></div><form id="lvcmf"><input id="lvcmi" maxlength="200" placeholder="اكتب تعليقك أو سؤالك…" autocomplete="off"><button>إرسال</button></form></div>
@@ -266,21 +266,34 @@ function renderAll() { injectRecs(); pill(); renderOv(); renderStudio(); admBox(
 /* ---------- recordings below home ---------- */
 async function loadRecs() { const j = await api('/api/live/recs'); if (j) { recs = j.list || []; injectRecs() } }
 function myRecs() {
-  const m = Q('#main'); if (!m || !m.querySelector('.pf')) return;
-  let box = m.querySelector('.myrec'); const sig = JSON.stringify(recs);
-  if (!box) { box = document.createElement('section'); box.className = 'myrec'; (m.querySelector('main') || m).appendChild(box); loadRecs() }
-  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-  box.innerHTML = '<h2>🎬 البثوث المباشرة</h2>' + (recs.map(r => `<a href="#/s/${esc(r.sid)}"><i>▶</i><span><b>${esc(r.title)}</b><small>${r.ts ? new Date(r.ts).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</small></span></a>`).join('') || '<p>لسه مفيش بثوث متسجلة. أي بث جديد هيظهر هنا.</p>');
+  const m = Q('#main'); if (!m || !m.querySelector('.pf') || m.querySelector('.myrec')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn y myrec'; b.textContent = '🎬 البثوث المباشرة'; b.onclick = allRecs; m.querySelector('.pf').after(b);
 }
 let recT = 0; new MutationObserver(() => { if (!recT) recT = setTimeout(() => { recT = 0; myRecs() }, 500) }).observe(document.body, { childList: true, subtree: true });
 function injectRecs() { myRecs();
-  const nh = Q('#main .nh'); if (!nh) return; let sec = nh.querySelector('.lvrec');
-  const on = ['waiting', 'live', 'paused'].includes(S.state), sig = on + JSON.stringify(recs);
-  if (sec && sec.dataset.sig === sig) return;
-  if (!sec) { sec = document.createElement('section'); sec.className = 'lvrec'; nh.insertBefore(sec, nh.children[1] || null) }
-  sec.dataset.sig = sig;
-  sec.innerHTML = '<h2>🔴 البث المباشر</h2>' + (on ? '<button class="btn lvjoin">فيه بث شغّال دلوقتي، ادخل</button>' : '') + '<div>' + (recs.map(r => `<a href="#/s/${esc(r.sid)}"><span>▶️</span><div><b>${esc(r.title)}</b><small>${r.ts ? new Date(r.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : ''}</small></div></a>`).join('') || '<p class="empty">البثوث المسجلة هتنزل هنا بعد انتهاء البث.</p>') + '</div>';
-  const j = sec.querySelector('.lvjoin'); if (j) j.onclick = () => (ME && ME.admin ? openStudio() : openOv());
+  const nh = Q('#main .nh'); if (!nh) return;
+  if (!nh.querySelector('.lvnews')) { const n = document.createElement('section'); n.className = 'lvrec lvnews'; n.innerHTML = '<button type="button" class="nwh">🔔 الإشعارات <b></b></button><div class="nwl"></div>'; nh.prepend(n); n.firstChild.onclick = () => { n.classList.toggle('open'); try { localStorage.setItem('lvseen', String(Date.now())) } catch (e) { } n.querySelector('b').textContent = '' }; loadNews() }
+  const on = ['waiting', 'live', 'paused'].includes(S.state); let j = nh.querySelector('.lvjoin');
+  if (on && !j) { j = document.createElement('button'); j.className = 'btn lvjoin'; j.textContent = '🔴 فيه بث شغّال دلوقتي، ادخل'; j.onclick = () => (ME && ME.admin ? openStudio() : openOv()); nh.querySelector('.lvnews').after(j) } else if (!on && j) j.remove();
+}
+async function loadNews() {
+  const l = Q('.lvnews .nwl'); if (!l) return; const j = await api('/api/notices/feed'); if (!j) return;
+  let seen = 0; try { seen = +localStorage.getItem('lvseen') || 0 } catch (e) { }
+  const n = j.list.filter(x => x.ts > seen).length; Q('.lvnews b').textContent = n || '';
+  l.innerHTML = j.list.map(x => `<a href="${/^\/#/.test(x.url) ? esc(x.url.slice(1)) : '#/'}"><strong>${esc(x.title)}</strong><span>${esc(x.text)}</span><small>${new Date(x.ts).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</small></a>`).join('') || '<p>مفيش إشعارات لسه</p>';
+}
+setInterval(() => { if (!document.hidden) loadNews() }, 30000);
+/* صفحة كل البثوث */
+async function allRecs() {
+  await loadRecs(); let d = Q('#lvall'); if (!d) { d = document.createElement('div'); d.id = 'lvall'; document.body.appendChild(d) }
+  d.innerHTML = '<header><button type="button" class="x">✕</button><b>🎬 البثوث المباشرة</b></header>' + (recs.map(r => `<p data-id="${esc(r.id)}"><a href="#/s/${esc(r.sid)}">▶ ${esc(r.title)}<small>${r.ts ? new Date(r.ts).toLocaleDateString('ar-EG') : ''}</small></a>${ME && ME.admin ? '<button type="button" class="ed">✏️</button><button type="button" class="rm">🗑️</button>' : ''}</p>`).join('') || '<p>مفيش بثوث متسجلة لسه</p>');
+  d.onclick = async e => {
+    if (e.target.closest('.x, a')) return d.remove();
+    const b = e.target.closest('.ed, .rm'); if (!b) return; const id = b.parentNode.dataset.id, body = { id };
+    if (b.classList.contains('rm')) { if (!confirm('تحذف التسجيل ده؟')) return; body.del = true } else { body.title = prompt('العنوان الجديد:', (recs.find(r => r.id === id) || {}).title || ''); if (!body.title) return }
+    const r = await fetch('/api/live/recs/edit', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    if (r && r.ok) allRecs(); else toast('ماقدرتش أعدّل');
+  };
 }
 
 /* ---------- admin: boxes in dashboard ---------- */
@@ -496,9 +509,18 @@ function setView(z, x, y) { z = Math.max(1, Math.min(4, z)); view = { z, x: Math
 const zoomBy = f => { const z = Math.max(1, Math.min(4, view.z * f)), k = z / view.z; setView(z, W / 2 - (W / 2 - view.x) * k, H / 2 - (H / 2 - view.y) * k) };
 const two = () => { const [a, b] = [...fg.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 } };
 let downAt = 0, penId = null;
-function vdown(e) { if (e.isPrimary) { fg.clear(); pin = null; penId = e.pointerType === 'pen' ? e.pointerId : null; downAt = Date.now() } else if (penId !== null || Date.now() - downAt > 200) return; fg.set(e.pointerId, raw(e)); if (fg.size === 1) { pdown(e); redraw() } else if (fg.size === 2) { const i = board.strokes.indexOf(board.cur); if (i > -1) { board.strokes.splice(i, 1); repaint() } board.cur = null; pin = { ...two(), v: view } } }
+let hasPen = false, penDown = false;
+function vdown(e) {
+  const touch = e.pointerType === 'touch';
+  if (e.pointerType === 'pen') { hasPen = penDown = true; fg.clear(); pin = null }
+  else if (touch && penDown) return;
+  else if (e.isPrimary) { fg.clear(); pin = null }
+  fg.set(e.pointerId, raw(e));
+  if (fg.size === 1) { if (!touch || !hasPen || pgDrag || mPick) { pdown(e); redraw() } }
+  else if (fg.size === 2) { const i = board.strokes.indexOf(board.cur); if (i > -1) { board.strokes.splice(i, 1); repaint() } board.cur = null; pgLast = null; pin = { ...two(), v: view } }
+}
 function vmove(e) { if (!fg.has(e.pointerId)) return; e.preventDefault(); fg.set(e.pointerId, raw(e)); if (pin && fg.size > 1) { const n = two(), v = pin.v, z = Math.max(1, Math.min(4, v.z * n.d / pin.d)), k = z / v.z; setView(z, n.x - (pin.x - v.x) * k, n.y - (pin.y - v.y) * k) } else { pmove(e); redraw() } }
-function vup(e) { if (!fg.has(e.pointerId)) return; fg.delete(e.pointerId); if (fg.size < 2) pin = null; pup() }
+function vup(e) { if (e.pointerType === 'pen') penDown = false; if (!fg.has(e.pointerId)) return; fg.delete(e.pointerId); if (fg.size < 2) pin = null; pup() }
 function pdown(e) {
   if (pgDrag) { e.preventDefault(); cv.setPointerCapture(e.pointerId); pgLast = pt(e); return }
   if (mPick) { e.preventDefault(); mPick.pts.push(pt(e)); if (mPick.pts.length >= mPick.n) { const m = mPick; mPick = null; m.fn(m.pts) } return }
@@ -511,7 +533,7 @@ function pmove(e) {
   if (pgLast) { e.preventDefault(); const n = pt(e), [ps, px, py] = pages[pi].t || [1, 0, 0]; pgSet(ps, px + (n[0] - pgLast[0]) / W, py + (n[1] - pgLast[1]) / H); pgLast = n; return }
   const s = board.cur; if (!s) return; e.preventDefault();
   if (s.sh) { s.p[1] = pt(e); return }
-  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => s.p.push(pt(x))); if (!s.pend) paint(s)
+  const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => { const n = pt(x), l = s.p[s.p.length - 1], d = Math.hypot(n[0] - l[0], n[1] - l[1]); if (d < 1) return; const f = d > 12 ? 1 : .7; s.p.push([l[0] + (n[0] - l[0]) * f, l[1] + (n[1] - l[1]) * f]) }); if (!s.pend) paint(s)
 }
 function pup() { pgLast = null; const s = board.cur; board.cur = null; if (s && s.pend) { delete s.pend; strokeTo(bg, s) } else if (s && s.p.length > 1) { const p = s.p, l = p[p.length - 1], m = p[p.length - 2]; bg.save(); bg.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; bg.strokeStyle = s.c; bg.lineWidth = s.w; bg.lineCap = 'round'; bg.beginPath(); bg.moveTo((m[0] + l[0]) / 2, (m[1] + l[1]) / 2); bg.lineTo(l[0], l[1]); bg.stroke(); bg.restore() } }
 function paint(s) {
@@ -700,10 +722,12 @@ async function ensureSub() {
 }
 function pushGate() {
   if (!ME || ME.admin || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  if (Notification.permission === 'granted') { ensureSub(); return }
-  if (Notification.permission !== 'default' || Q('.lvgt') || Q('#pgate')) return;
-  const d = document.createElement('div'); d.className = 'lvn lvgt on'; d.innerHTML = '<div class="lvnc"><i>🔔</i><h3>فعّل الإشعارات</h3><p>علشان توصلك أول بأول: المحاضرات الجديدة، الكويزات، الإعلانات، وبدء البث المباشر. التفعيل إجباري ومش هياخد غير ثانية.</p><div class="a"><button class="ok" id="lvgb">تفعيل الإشعارات الآن</button></div><small>هيظهرلك طلب من المتصفح — اختار «سماح»</small></div>';
-  document.body.appendChild(d); Q('#lvgb').onclick = async () => { const p = await Notification.requestPermission().catch(() => 'denied'); d.remove(); if (p === 'granted') { ensureSub(); toast('✅ الإشعارات اتفعّلت') } else toast('الإشعارات مقفولة — فعّلها من إعدادات المتصفح علشان توصلك التنبيهات وإنت خارج المنصة') };
+  let d = Q('#lvgate');
+  if (Notification.permission === 'granted') { if (d) d.remove(); ensureSub(); return }
+  if (!d) { d = document.createElement('div'); d.id = 'lvgate'; d.className = 'lvn lvgt on'; document.body.appendChild(d) }
+  const no = Notification.permission === 'denied';
+  d.innerHTML = `<div class="lvnc"><i>🔔</i><h3>لازم تفعّل الإشعارات علشان تكمّل</h3><p>${no ? 'الإشعارات مقفولة. افتح إعدادات الموقع من علامة القفل جنب العنوان، واسمح بالإشعارات، وبعدين اضغط الزرار.' : 'علشان يوصلك كل جديد: المحاضرات والبث والكويزات.'}</p><div class="a"><button type="button" style="background:#ffc933">${no ? 'تحقّق تاني' : 'سماح بالإشعارات'}</button></div></div>`;
+  d.querySelector('button').onclick = async () => { await Notification.requestPermission().catch(() => { }); pushGate() };
 }
 
 /* ---------- زر إعداد البث في الهيدر ---------- */
@@ -821,7 +845,7 @@ function playPcm(buf) {
   ov.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / (f.length / 8)) * 6).toFixed(2));
   const src = vac.createBufferSource(); src.buffer = b; src.playbackRate.value = rate; src.connect(vac.destination); src.start(nextT); nextT += b.duration / rate;
 }
-function inkIn(m) { if (m.x) { vink.pg = m.x.pg; calView(m.x.cal); return inkDraw() } const was = vink.bg; if (m.dim) { PW = Math.round(m.dim[0] * 1.5); PH = Math.round(m.dim[1] * 1.5) } if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; if (vcv && (m.all || m.s || m.p || m.v)) vcv.dirty = true; if (vink.bg !== was) zau(S.state === 'live'); inkDraw() }
+function inkIn(m) { if (m.x) { vink.pg = m.x.pg; calView(m.x.cal); return inkDraw() } const was = vink.bg; if (m.dim) { PW = Math.round(m.dim[0] * 1.5); PH = Math.round(m.dim[1] * 1.5) } if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; if (vcv && (m.all || m.s || m.p || m.v)) { const o = vink.all[m.i]; if (!m.all && !m.v && !m.bg && vcv.dirty === false && o && !o.sh && !o.t && (o.a || 1) === 1 && m.i === vink.all.length - 1) strokeTo(vcv.layer.getContext('2d'), m.p ? { ...o, p: o.p.slice(-(m.p.length + 2)) } : o); else vcv.dirty = true } if (vink.bg !== was) zau(S.state === 'live'); inkDraw() }
 function inkDraw() {
   if (vraf) return; vraf = requestAnimationFrame(() => {
     vraf = 0; if (!vcv) return; const x = vcv.getContext('2d'), layer = vcv.layer, l = layer.getContext('2d'), [z, px, py] = vink.v;
@@ -900,7 +924,7 @@ async function openFile(file) {
     toast('بفتح الملف…'); if (!window.pdfjsLib) await loadJs('/pdfjs/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.js';
     pdfDoc = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise; const first = pages.length;
     for (let n = 1; n <= pdfDoc.numPages; n++) pages.push({ s: [], img: null, jpg: null, pdf: pdfDoc, n });
-    showPage(first); toast('اتفتح: ' + pdfDoc.numPages + ' صفحة')
+    showPage(first); pgDrag = false; board.ink = true; board.tool = 'pen'; board.color = '#1d4ed8'; renderTools(); toast('اتفتح: ' + pdfDoc.numPages + ' صفحة')
   } catch (e) { console.error(e); toast('ماقدرتش أفتح الملف') }
 }
 setInterval(() => {
@@ -1125,6 +1149,72 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #lvcal{width:min(290px,72vw);background:#0b0e1af2;border:1px solid #6366f188}#lvcal p,#lvcal h4{background:#07101f;color:#5eead4}
 #lvcal i.n{background:#e8ecf8;color:#0b0e1a}#lvcal i.o{background:#4f46e5}#lvcal i.d{background:#f97316}#lvcal i.q{grid-column:span 4;background:#06b6d4}#lvcal i.on{background:#ffc933;color:#111;transform:scale(1.25)}
 </style>`);
+
+/* ---------- سرعة على التابلت: إيقاف الصفحة اللي ورا الاستوديو + تأثيرات أخف ---------- */
+setInterval(() => document.documentElement.classList.toggle('lvbusy', !!((stx && stx.classList.contains('on')) || (ov && ov.classList.contains('on')))), 500);
+document.head.insertAdjacentHTML('beforeend', `<style>html.lvbusy #main,html.lvbusy canvas#cv{display:none!important}
+@media (pointer:coarse){*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.wtbg,.lvsy{display:none!important}}</style>`);
+
+/* ---------- المشرف يكتب على السبورة + صور الطلاب ---------- */
+let modPen = false, modStroke = null, imgQ = [];
+const sm0 = sMsg, hm0 = hMsg;
+sMsg = m => { if (m.t === 'imgres') return toast(m.ok ? '✅ صورتك اتعرضت على السبورة' : 'المعلم ما وافقش على عرض الصورة'); return sm0(m) };
+hMsg = async m => {
+  if (m.t === 'draw') { if (!board.ink && source() !== 'board') await setSource('board'); board.strokes.push({ c: '#e11d48', w: 4 * W / 960, e: false, a: 1, p: m.s.p }); repaint(); return redraw() }
+  if (m.t === 'img') { if (imgQ.length < 10) imgQ.push(m); return imgAsk() }
+  return hm0(m);
+};
+function imgAsk() {
+  if (Q('#lvimg') || !imgQ.length) return; const m = imgQ.shift(), d = document.createElement('div'); d.id = 'lvimg';
+  d.innerHTML = `<b>🖼️ صورة من ${esc(first(m.name))}</b><img alt=""><div><button type="button" data-ok="1">✅ اعرضها</button><button type="button">❌ ارفض</button></div>`;
+  d.querySelector('img').src = m.d; stx.appendChild(d);
+  d.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return; d.remove(); const ok = !!b.dataset.ok;
+    if (ok) { const bm = await createImageBitmap(await (await fetch(m.d)).blob()).catch(() => null); if (bm) { if (source() !== 'board') await setSource('board'); const p = { s: [], img: null, jpg: null }; pages.push(p); setImage(p, bm, bm.width, bm.height); showPage(pages.length - 1) } }
+    hsend({ t: 'imgres', to: m.id, ok }); imgAsk();
+  };
+}
+function sendImg() {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+  f.onchange = async () => { try { const b = await createImageBitmap(f.files[0]), k = Math.min(1, 1280 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); if (ws && ws.readyState === 1) { ws.send(JSON.stringify({ t: 'img', d: c.toDataURL('image/jpeg', .7) })); toast('📤 الصورة راحت للمعلم') } } catch (e) { toast('ماقدرتش أقرا الصورة') } }; f.click();
+}
+function world(e) { const r = vcv.getBoundingClientRect(), k = Math.min(r.width / PW, r.height / PH), [z, px, py] = vink.v; const x = (e.clientX - r.left - (r.width - PW * k) / 2) / k, y = (e.clientY - r.top - (r.height - PH * k) / 2) / k; return { c: [x, y], w: [Math.round((x / 1.5 - px) / z), Math.round((y / 1.5 - py) / z)] } }
+['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, e => {
+  if (!modPen || !isMod || !vcv || (t === 'pointerdown' ? e.target !== vcv : !modStroke || e.pointerId !== modStroke.id)) return;
+  e.preventDefault(); e.stopPropagation(); const n = world(e);
+  if (t === 'pointerdown') modStroke = { id: e.pointerId, p: [n.w], l: n.c };
+  else if (t === 'pointermove') { const x = vcv.getContext('2d'); x.strokeStyle = '#e11d48'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(...modStroke.l); x.lineTo(...n.c); x.stroke(); modStroke.l = n.c; if (modStroke.p.length < 1400) modStroke.p.push(n.w) }
+  else { ws && ws.send(JSON.stringify({ t: 'draw', s: { p: modStroke.p } })); modStroke = null }
+}, true));
+/* أزرار الطالب + التنقل بين صفحات الـ PDF */
+setInterval(() => {
+  const ct = Q('#lvct');
+  if (ct && !Q('#lvimgb')) { const b = document.createElement('button'); b.id = 'lvimgb'; b.type = 'button'; b.textContent = '📷'; b.title = 'ابعت صورة'; b.onclick = sendImg; const p = document.createElement('button'); p.id = 'lvpen'; p.type = 'button'; p.textContent = '✏️'; p.title = 'اكتب على السبورة'; p.onclick = () => { modPen = !modPen; p.classList.toggle('on', modPen); if (modPen) zoom(1) }; ct.append(b, p) }
+  const pn = Q('#lvpen'); if (pn) pn.style.display = isMod ? '' : 'none';
+  const bar = Q('#pgbar'); if (!bar) return;
+  if (!Q('#pgn2')) bar.insertAdjacentHTML('afterbegin', '<button type="button" data-s2="prev">▶</button><button type="button" id="pgn2" data-s2="go"></button><button type="button" data-s2="next">◀</button>');
+  Q('#pgn2').textContent = (pi + 1) + '/' + pages.length;
+}, 300);
+function goPage(i) { if (i >= 0 && i < pages.length && i !== pi) showPage(i) }
+document.addEventListener('click', e => { const b = e.target.closest('[data-s2]'); if (!b) return; const k = b.dataset.s2; if (k === 'go') { const n = +prompt('روح لصفحة رقم (1 - ' + pages.length + '):'); if (n) goPage(Math.round(n) - 1) } else goPage(pi + (k === 'next' ? 1 : -1)) });
+document.addEventListener('keydown', e => { if (!running || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft' || e.key === 'PageDown') goPage(pi + 1); else if (e.key === 'ArrowRight' || e.key === 'PageUp') goPage(pi - 1) });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.lvnews .nwh{width:100%;border:0;background:none;color:inherit;font:700 1.1rem 'Readex Pro',sans-serif;text-align:start;cursor:pointer}.lvnews .nwh b:not(:empty){background:#e5484d;color:#fff;border-radius:99px;padding:1px 10px;font-size:.85rem}
+.lvnews .nwl{display:none!important}.lvnews.open .nwl{display:flex!important;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-top:10px}.lvnews a{display:grid;gap:2px;padding:10px;border-radius:12px;border:1px solid var(--line,#d3e0e3);color:inherit;text-decoration:none;white-space:pre-line}.lvnews small{opacity:.6}
+.myrec{display:block;width:100%;margin:14px 0}
+#lvall{position:fixed;inset:0;z-index:9500;overflow:auto;background:#0b1020;color:#fff;padding:12px;direction:rtl}#lvall header,#lvall p{display:flex;gap:10px;align-items:center;max-width:640px;margin:0 auto 10px}#lvall p{background:#1a2038;border-radius:14px;padding:12px}#lvall a{flex:1;color:#fff;text-decoration:none}#lvall small{display:block;opacity:.6}#lvall button{border:0;border-radius:10px;padding:8px 12px}
+#lvimg{position:fixed;inset:auto 12px 100px;margin:auto;max-width:360px;z-index:100400;background:#151a2e;color:#fff;border-radius:18px;padding:12px;text-align:center}#lvimg img{width:100%;max-height:40vh;object-fit:contain;margin:8px 0}#lvimg button{border:0;border-radius:99px;padding:10px 18px;margin:0 4px}
+.stx .sthd,.lvov .lvbar{background:linear-gradient(100deg,#111936,#312e81,#0e7490)!important}.stx .zbar,.lvov .lvct{background:#0b0e1aee!important;border-top:1px solid #6366f155}.stx .zbar button,.lvct button{border-radius:16px!important;background:#1c2340}.lvchip{box-shadow:0 0 16px #ff386099}
+</style>`);
+
+/* زرار الحاضرين: اختيار المشرف من الطلاب */
+setInterval(() => {
+  if (!stx) return; let f = Q('#pfab');
+  if (!f) { f = document.createElement('button'); f.id = 'pfab'; f.type = 'button'; f.textContent = '👥'; f.setAttribute('aria-label', 'الحاضرين والمشرف'); f.onclick = () => { const c = stx.querySelector('[data-z=chat]'); if (c) c.click() }; stx.appendChild(f) }
+  f.style.display = running ? '' : 'none';
+}, 500);
+document.head.insertAdjacentHTML('beforeend', `<style>#pfab{position:fixed;right:10px;bottom:276px;z-index:100250;width:56px;height:56px;border-radius:18px;border:0;font-size:1.5rem;background:#312e81;color:#fff}
+html body .stx .stside.zopen>.stfn{display:flex!important;max-height:22vh;flex:none}</style>`);
 })();
 document.head.insertAdjacentHTML('beforeend', '<style>.lvct{flex-wrap:wrap;justify-content:center;row-gap:6px;left:0!important;right:0!important;width:auto!important;transform:none!important}</style>');
 

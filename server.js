@@ -250,7 +250,7 @@ function lvEnd() {
         const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
         DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
         ver.items = Math.max(Date.now(), ver.items + 1); save();
-        notify('lec', '🎞️ تسجيل البث اتحفظ', 'تسجيل «' + t.slice(0, 70) + '» نزل أسفل الصفحة الرئيسية — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
+        notify('lec', '🎞️ تسجيل البث اتحفظ', 'تسجيل «' + t.slice(0, 70) + '» متاح في ملفك الشخصي — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
         reset();
       });
     });
@@ -289,6 +289,9 @@ function lvInit(server) {
         const c = { id: t.toString(36) + 'h', name: '🎓 ' + SUP, text, ts: t }; (LV.cmList = LV.cmList || []).push(c); if (LV.cmList.length > 60) LV.cmList.shift();
         for (const x of lvAll) lvSend(x, { t: 'cm', c }); return;
       }
+      if (m.t === 'draw') { const k = m.s; if (ws.mod && !ws.host && k && Array.isArray(k.p) && k.p.length && k.p.length < 1500 && k.p.every(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]))) for (const x of lvAll) if (x.host) lvSend(x, { t: 'draw', name: ws.name, s: { p: k.p.map(q => [+q[0], +q[1]]) } }); return; }
+      if (m.t === 'img' && !ws.host) { const d = String(m.d || ''), now = Date.now(); if (LV.state === 'live' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(d) && d.length < 900000 && now - (ws.lastImg || 0) > 15000) { ws.lastImg = now; for (const x of lvAll) if (x.host) lvSend(x, { t: 'img', id: ws.id, name: ws.name, d }); } return; }
+      if (m.t === 'imgres' && ws.host) { for (const x of lvAll) if (x.id === m.to) lvSend(x, { t: 'imgres', ok: !!m.ok }); return; }
       if (!ws.host && !(ws.mod && (m.t === 'allow' || m.t === 'cmdel'))) {
         const live = LV.state === 'live' || LV.state === 'paused' || LV.state === 'waiting';
         if (m.t === 'cm' && live && LV.cm !== false) {
@@ -507,8 +510,15 @@ const server = http.createServer(async (req, res) => {
     try { const js = fs.readFileSync(require.resolve('pdfjs-dist/build/' + url.split('/').pop())); res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'public, max-age=86400' }); return res.end(js); }
     catch (e) { return json(res, 404, {}); }
   }
-  if (url === '/api/live/recs') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.items).filter(([k, v]) => v && v.live).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).slice(0, 12).map(([id, v]) => ({ id, title: v.title, ts: v.ts, sid: v.sid })) }); }
+  if (url === '/api/live/recs') { if (!who(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.items).filter(([k, v]) => v && v.live).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).map(([id, v]) => ({ id, title: v.title, ts: v.ts, sid: v.sid })) }); }
 
+  if (url === '/api/live/recs/edit' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, { ok: false });
+    const b = await body(req), it = DB.c.items[b.id]; if (!it || !it.live) return json(res, 404, { ok: false });
+    if (b.del) delete DB.c.items[b.id]; else if (String(b.title || '').trim()) it.title = String(b.title).trim().slice(0, 150);
+    ver.items = Math.max(Date.now(), ver.items + 1); save(); return json(res, 200, { ok: true });
+  }
+  if (url === '/api/notices/feed') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, { list: (DB.notices || []).filter(n => n.to === 'all' || n.to === uid).slice(-60).reverse() }); }
   if (url === '/api/notices' && req.method === 'GET') {
     const uid = who(req); if (!uid) return json(res, 401, {});
     const since = +new URLSearchParams(req.url.split('?')[1] || '').get('since') || 0;
