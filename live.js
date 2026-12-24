@@ -250,7 +250,17 @@ function sMsg(m) {
 }
 
 /* ---------- pill + polling ---------- */
+function banner() {
+  const m = Q('#main .nh'), on = ME && !ME.admin && (S.state === 'waiting' || S.state === 'live' || S.state === 'paused'); let b = Q('#lvban');
+  if (!m || !on) { if (b) b.remove(); return }
+  if (!b) { b = document.createElement('button'); b.id = 'lvban'; b.onclick = openOv; b.innerHTML = '<i>🔴</i><span><b>الأستاذ محمد معاذ بدأ بث مباشر</b><small>اضغط للدخول دلوقتي</small></span><em>ادخل</em>' }
+  if (m.firstChild !== b) m.prepend(b)
+}
+new MutationObserver(banner).observe(document.body, { childList: true, subtree: true });
+document.head.insertAdjacentHTML('beforeend', '<style>#lvban{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:18px;border:2px solid #ffd76a;border-radius:24px;background:linear-gradient(120deg,#c2185b,#ff3860);color:#fff;font-family:inherit;text-align:start;cursor:pointer;box-shadow:0 0 30px #ff386077}#lvban span{flex:1}#lvban i{font-style:normal;font-size:1.6rem}#lvban b{display:block;font-size:1.1rem}#lvban em{font-style:normal;font-weight:800;background:#fff;color:#c2185b;padding:8px 16px;border-radius:99px}</style>');
+
 function pill() {
+  banner();
   let b = Q('#lvpill'); if (!b) { b = document.createElement('button'); b.id = 'lvpill'; b.innerHTML = '<i></i><span></span>'; b.onclick = () => (ME && ME.admin ? openStudio() : openOv()); document.body.appendChild(b) }
   const on = S.state === 'waiting' || S.state === 'live' || S.state === 'paused';
   b.classList.toggle('on', on && !(ME && ME.admin && stx && stx.classList.contains('on')) && !(ov && ov.classList.contains('on')));
@@ -764,9 +774,9 @@ function nnext() {
   ok.onclick = done; go.onclick = () => { done(); if (/^\/#/.test(n.url)) location.hash = n.url.slice(2); else if (n.url) location.href = n.url };
 }
 async function pollNotices() {
-  if (!ME || ME.admin || document.hidden) return; const key = 'lvn_' + ME.uid; let since = 0; try { since = +localStorage.getItem(key) || 0 } catch (e) { }
+  if (!ME || document.hidden) return; const key = 'lvn_' + ME.uid; let since = 0; try { since = +localStorage.getItem(key) || 0 } catch (e) { }
   const j = await api('/api/notices?since=' + since); if (!j) return;
-  if (!since) { try { localStorage.setItem(key, String(j.now)) } catch (e) { } return }
+  if (!since) { try { localStorage.setItem(key, String(j.now - 3 * 864e5)) } catch (e) { } return pollNotices() }
   for (const n of j.list) if (!nshown.has(n.id)) { nshown.add(n.id); nq.push(n) } nnext();
 }
 const b64u = k => { const p = '='.repeat((4 - k.length % 4) % 4), r = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))) };
@@ -776,7 +786,7 @@ async function ensureSub() {
     await fetch('/api/push/sub', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) }) } catch (e) { }
 }
 function pushGate() {
-  if (!ME || ME.admin || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  if (!ME || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
   let d = Q('#lvgate');
   if (Notification.permission === 'granted') { if (d) d.remove(); ensureSub(); return }
   if (!d) { d = document.createElement('div'); d.id = 'lvgate'; d.className = 'lvn lvgt on'; document.body.appendChild(d) }

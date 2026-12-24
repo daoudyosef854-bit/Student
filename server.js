@@ -10,11 +10,12 @@ const INDEX = path.join(__dirname, 'index.html');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';            // اختياري: يحمي إعدادات الأدمن
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '';       // اختياري: لتوليد أسئلة الكويز تلقائيًا
 const crypto = require('crypto');
+const challenge = require('./challenge-server');
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
-const SUP = process.env.SUPERVISOR_NAME || process.env.ADMIN_NAME || 'يوسف داوود';
-const BRAND = process.env.BRAND_NAME || 'منصة المنسق يوسف محمد';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
+const SUP = process.env.SUPERVISOR_NAME || process.env.ADMIN_NAME || 'الأستاذ محمد معاذ';
+const BRAND = process.env.BRAND_NAME || 'منصة الأستاذ محمد معاذ';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
 const PLATFORM = process.env.PLATFORM_NAME || BRAND;   // اسم التطبيق
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
@@ -89,7 +90,6 @@ function notify(kind, title, text, url, withAdmin, only) {
   const p = JSON.stringify({ title: BRAND, body: [head, String(text || '')].filter(Boolean).join('\n'), url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
   for (const [k, sub] of Object.entries(DB.push)) {
     if (only && sub.u !== only) continue;
-    if (sub.u === 'admin1' && !withAdmin && process.env.NOTIFY_ADMIN !== '1') continue;
     wp.sendNotification(sub.s, p, { TTL: 86400, urgency: 'high' }).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) { delete DB.push[k]; save(); } });
   }
 }
@@ -530,6 +530,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url === '/challenge.js') { return fs.readFile(path.join(__dirname, 'challenge.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
+  if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME })); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
   if (url === '/api/live/ice') { if (!who(req)) return json(res, 401, {}); const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; if (process.env.TURN_URL) ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' }); return json(res, 200, { iceServers: ice }); }
@@ -551,7 +553,7 @@ const server = http.createServer(async (req, res) => {
   if (url === '/api/notices' && req.method === 'GET') {
     const uid = who(req); if (!uid) return json(res, 401, {});
     const since = +new URLSearchParams(req.url.split('?')[1] || '').get('since') || 0;
-    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.ts > since && (n.to === 'all' || n.to === uid)).slice(-15) });
+    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.ts > since && (n.to === 'all' || n.to === uid)).slice(0, 30) });
   }
   if (url === '/api/notices/users') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.users).filter(([k, u]) => k !== 'admin1' && u && !u.banned).map(([id, u]) => ({ id, name: u.name || id })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')) }); }
   if (url === '/api/notices/send' && req.method === 'POST') {
