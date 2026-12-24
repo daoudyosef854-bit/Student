@@ -3115,5 +3115,34 @@ html body #main .hpod .hc>b,html body #main .hrest .hch strong{display:block;wid
 html body #main .hpod .hc>b{font-size:clamp(.82rem,3.6vw,1.05rem)}
 html body #main .hrest{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 </style>
+<style>
+#gmCard{display:block;width:100%;margin:12px 0;padding:18px;border-radius:22px;border:1px solid #5be7ff80;background:linear-gradient(135deg,#0f5f86,#4b2a9c);color:#fff;font:800 1.2rem inherit;font-family:inherit;text-align:center;box-shadow:0 10px 28px #0006;cursor:pointer}
+#gm{position:fixed;inset:0;z-index:150000;overflow:auto;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 0,#2a2275,#080b22 70%);color:#fff;text-align:center}
+#gm .w{width:min(100%,420px)}#gm .s{display:flex;justify-content:space-between;gap:8px}#gm .s span{flex:1;padding:8px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff22}
+#gm .q{margin:18px 0;padding:34px 10px;border-radius:26px;border:2px solid #5be7ff;box-shadow:0 0 30px #5be7ff55;font:800 2.4rem Georgia,serif}
+#gm .o{display:grid;grid-template-columns:1fr 1fr;gap:12px}#gm button{padding:18px;border-radius:18px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-family:inherit;font-size:1.5rem;font-weight:800;cursor:pointer}
+#gm button.ok{background:#16a368}#gm button.no{background:#d63b5c}#gm .x{font-size:1rem;padding:10px 24px;margin-top:16px}
+</style>
+<script>
+/* لعبة تحدي الأرقام: 60 ثانية، والمستوى بيعلى مع النقط */
+(()=>{let box,timer;const R=n=>1+Math.floor(Math.random()*n),key=()=>'mathbest_'+((typeof me!=='undefined'&&me&&me.uid)||'');
+const best=()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}};
+const close=()=>{clearInterval(timer);if(box)box.remove();box=null};
+function screen(html){if(!box){box=document.createElement('div');box.id='gm';box.setAttribute('role','dialog');document.body.appendChild(box)}box.innerHTML='<div class="w">'+html+'<button class="x" data-x>خروج</button></div>';box.querySelector('[data-x]').onclick=close}
+function intro(msg){screen('<h2>🧮 تحدي الأرقام</h2><p>'+msg+'</p><p>🏆 أعلى نتيجة ليك: '+best()+'</p><button data-go>ابدأ</button><br>');box.querySelector('[data-go]').onclick=play}
+function play(){let score=0,streak=0,end=Date.now()+60000,ans,lock=false;
+screen('<div class="s"><span>⏱ <b id="gt">60</b></span><span>⭐ <b id="gs">0</b></span><span>🔥 <b id="gk">0</b></span></div><div class="q" id="gq" dir="ltr"></div><div class="o" id="go" dir="ltr"></div>');
+const $g=i=>box.querySelector('#'+i);
+function next(){lock=false;const L=Math.min(4,Math.floor(score/60)),op=['+','−','×','÷'][Math.floor(Math.random()*Math.min(4,L+2))];let a=R(10+L*10),b=R(10+L*8),q;
+if(op==='+'){ans=a+b}else if(op==='−'){if(b>a)[a,b]=[b,a];ans=a-b}else{a=R(6+L*2);b=R(9);if(op==='×')ans=a*b;else{ans=a;a=a*b}}
+q=a+' '+op+' '+b;$g('gq').textContent=q+' = ?';const set=new Set([ans]);while(set.size<4){const v=ans+R(11)-6;if(v>=0)set.add(v)}
+$g('go').innerHTML='';[...set].sort(()=>Math.random()-.5).forEach(v=>{const t=document.createElement('button');t.textContent=v;t.onclick=()=>{if(lock)return;lock=true;
+if(v===ans){streak++;score+=10+Math.min(streak,5);t.className='ok'}else{streak=0;t.className='no';[...$g('go').children].find(c=>+c.textContent===ans).className='ok'}
+$g('gs').textContent=score;$g('gk').textContent=streak;const now=box;setTimeout(()=>{if(box===now&&box.querySelector('#gq'))next()},v===ans?250:800)};$g('go').appendChild(t)})}
+next();clearInterval(timer);timer=setInterval(()=>{const s=Math.ceil((end-Date.now())/1000);if(s>0){$g('gt').textContent=s;return}clearInterval(timer);const rec=score>best();if(rec)try{localStorage.setItem(key(),score)}catch(e){}
+intro((rec?'🎉 رقم قياسي جديد! ':'👏 برافو! ')+'جبت '+score+' نقطة')},250)}
+setInterval(()=>{const old=document.getElementById('gmCard'),m=document.querySelector('#main');if(!m||typeof cur==='undefined'||cur!=='home'){if(old)old.remove();return}if(old)return;
+const b=document.createElement('button');b.id='gmCard';b.textContent='🎮 العب تحدي الأرقام';b.onclick=()=>intro('حل أكبر عدد من المسائل في 60 ثانية');const at=document.getElementById('livesPin');if(at)at.after(b);else(m.querySelector('main')||m).prepend(b)},600)})();
+</script>
 </body>
 </html>
