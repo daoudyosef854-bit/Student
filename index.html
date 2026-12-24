@@ -1252,7 +1252,7 @@ function mpSeek(el,t,bar){t=Math.max(0,t);if(bar&&!adm&&t>(el._t||0)+0.5){toast(
  mpTime(el,t,el._d);el.classList.add('eng')}
 function mpToggle(el){el.classList.add('eng');
  if(el._v){el._v.paused?el._v.play().catch(()=>mpMsg(el,'مقدرش يشغّل الفيديو. اضغط ▶ تاني')):el._v.pause()}
- else if(el._f){if(el.classList.contains('nat'))return;mpCmd(el,el._pl?'pauseVideo':'playVideo');mpUi(el,!el._pl);if(!el._got)setTimeout(()=>{if(!el._got)mpNative(el)},3500)}}
+ else if(el._f){if(el.classList.contains('nat'))return;mpCmd(el,el._pl?'pauseVideo':'playVideo');mpUi(el,!el._pl);if(!el._got){el._want=1;el.classList.add('ld');setTimeout(()=>{if(!el._got)mpNative(el)},12000)}}}
 function mpNative(el){if(el.classList.contains('nat')||!el._f||!el.dataset.yt)return;el.classList.add('nat');el._f.src=YTU(el.dataset.yt,1);
  mpMsg(el,'لو الفيديو مش بيشتغل، حدّث الصفحة أو جرّب تاني بعد شوية');el.querySelector('.mpmsg').classList.add('tiny');setTimeout(()=>mpMsg(el,''),9000)}
 function mpNat(el,txt){el.classList.add('nat');el.classList.add('eng');mpMsg(el,'')}
@@ -1281,6 +1281,7 @@ new MutationObserver(moDeb(vscan)).observe(document.body,{childList:true,subtree
 addEventListener('message',e=>{if(!/(^|\.)youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\//,'')))return;let d;try{d=JSON.parse(e.data)}catch(_){return}
  const el=[...document.querySelectorAll('.mp')].find(x=>x._f&&x._f.contentWindow===e.source);if(!el)return;
  if(d.event==='onReady'||d.event==='initialDelivery'||d.event==='infoDelivery')el._got=1;
+ if(el._got&&el._want){el._want=0;mpCmd(el,'playVideo')}
  if(d.event==='onError'){mpNative(el);return}
  const i=d.info;if(!i)return;
  if(el._rs){const t=el._rs;el._rs=0;mpCmd(el,'seekTo',[t,true]);if(!el._wasPl)mpCmd(el,'pauseVideo')}
@@ -2695,7 +2696,7 @@ img{content-visibility:auto}
 @media(max-width:560px){.acd{padding:12px;gap:10px;border-radius:18px}.ac-i{flex-basis:40px;height:40px;font-size:1.25rem;border-radius:13px}}
 </style>
 <style id="ytclean">
-.mp:not(.nat):not(.isfs):not(.vfx):not(.wide) .mps iframe[src*="youtube"]{inset:auto!important;top:-80px!important;left:0!important;width:100%!important;height:calc(100% + 160px)!important;pointer-events:none!important}
+
 .mp .mps{overflow:hidden}.mp:not(.nat) .mps iframe{pointer-events:none}
 </style>
 <style id="v12">
@@ -3183,10 +3184,11 @@ html body #main .nh>*{animation:yin .55s both}@keyframes yin{from{opacity:0;tran
 </style>
 <script>
 /* علامة متحركة على الفيديو وإيقاف الترجمة المكتوبة */
+{const n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&n.downlink>=5)document.documentElement.classList.add('hq')}
 document.querySelector('#ysig span').animate([{backgroundPosition:'0% 0'},{backgroundPosition:'300% 0'}],{duration:5000,iterations:Infinity});
-setInterval(()=>{document.querySelectorAll('.mp').forEach(m=>{if(!m.querySelector('.ywm')){const w=document.createElement('div');w.className='ywm';w.textContent='✦ يوسف محمد ✦';m.appendChild(w);
+setInterval(()=>{document.querySelectorAll('.mp').forEach(m=>{if(!m.querySelector('.ywm')){const w=document.createElement('div');w.className='ywm';w.innerHTML='<b>✦ يوسف محمد ✦</b>';m.appendChild(w);
 }
-const f=m.querySelector('iframe');if(f){for(const c of ['captions','cc'])f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[c]}),'*')}
+const f=m.querySelector('iframe');if(f&&m._got&&(m._cc=(m._cc||0)+1)<6){for(const c of ['captions','cc'])f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[c]}),'*')}
 const v=m.querySelector('video');if(v)for(const t of v.textTracks)t.mode='disabled'})},1000);
 </script>
 <style id="v33">
@@ -3226,9 +3228,22 @@ html body .mp .ywm.l{left:6px!important;right:auto!important}
 html body .mp .ywm,html body .mp .ywm.l{position:absolute!important;top:7px!important;right:auto!important;bottom:auto!important;transform:none;rotate:none!important;translate:none;filter:none!important;z-index:6;pointer-events:none;white-space:nowrap;opacity:.82!important;font-size:clamp(.66rem,2.6vw,.95rem)!important;font-weight:800;line-height:1.9;padding:0 12px;border-radius:30px;border:1px solid #ffd76a99;background:linear-gradient(135deg,#141a42cc,#2b357fcc)!important;color:#ffe9a8!important;-webkit-text-fill-color:#ffe9a8;box-shadow:0 3px 12px #0006;animation:yglide 22s ease-in-out infinite alternate!important}
 @keyframes yglide{from{left:8px;transform:translateX(0)}to{left:calc(100% - 8px);transform:translateX(-100%)}}
 html body .mp:not(.nat) .mps{container-type:size;overflow:hidden;background-position:center}
-html body .mp:not(.nat) .mps iframe[src*="youtube"]{inset:auto!important;position:absolute!important;top:-200px!important;left:50%!important;transform:translateX(-50%)!important;width:min(100cqw,177.78cqh)!important;height:calc(100cqh + 400px)!important;max-width:none!important;max-height:none!important;pointer-events:none!important;background:transparent!important}
+html body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,1);--v:min(100cqw,177.78cqh);inset:auto!important;position:absolute!important;left:calc(50cqw - var(--v) / 2)!important;top:-200px!important;width:calc(var(--v) * var(--k))!important;height:calc((100cqh + 400px) * var(--k))!important;max-width:none!important;max-height:none!important;transform-origin:0 0!important;transform:scale(calc(1 / var(--k)))!important;pointer-events:none!important;background:#000!important}
+html.hq body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,2)}
+html body .mp .ywm,html body .mp .ywm.l{left:8px!important;right:8px!important;background:none!important;border:0;box-shadow:none;padding:0;transform:none;animation:yg2 22s ease-in-out infinite alternate!important}
+.ywm b{display:block;width:9em;text-align:center;border-radius:30px;border:1px solid #ffd76a99;background:#141a42cc}
+@keyframes yg2{from{transform:translateX(0)}to{transform:translateX(calc(-100% + 9em))}}
 html body .mp.over .mps{visibility:hidden}
 html body .mp.over::after{content:"✅ انتهى الشرح — اضغط ▶ للإعادة";position:absolute;left:0;right:0;top:18%;text-align:center;color:#ffe9a8;font-weight:900;pointer-events:none;z-index:3}
 </style>
+<style>.mp .mpbar .yq{flex:none;max-width:92px;font:700 .75rem inherit;font-family:inherit;color:#fff;background:#141a42;border:1px solid #ffd76a99;border-radius:20px;padding:5px 6px;margin:0;width:auto}</style>
+<script>
+/* اختيار جودة فيديو يوتيوب: يوتيوب بيحدد الجودة حسب حجم المشغّل الداخلي */
+(()=>{const K={auto:null,high:3,mid:1,low:.4};let q='auto';try{q=localStorage.getItem('yq')||'auto'}catch(e){}if(!(q in K))q='auto';
+const set=()=>{const r=document.documentElement.style;K[q]?r.setProperty('--yk',K[q]):r.removeProperty('--yk');document.querySelectorAll('select.yq').forEach(e=>e.value=q)};
+const add=()=>document.querySelectorAll('.mp[data-yt] .mpbar').forEach(b=>{if(b.querySelector('.yq'))return;const e=document.createElement('select');e.className='yq';e.setAttribute('aria-label','جودة الفيديو');e.innerHTML='<option value="auto">⚙️ تلقائي</option><option value="high">عالية</option><option value="mid">متوسطة</option><option value="low">توفير النت</option>';e.value=q;
+ e.onchange=()=>{q=e.value;try{localStorage.setItem('yq',q)}catch(x){}set();toast('الجودة هتتغير خلال ثواني')};e.onclick=e.onkeydown=v=>v.stopPropagation();b.insertBefore(e,b.querySelector(':scope>.mpfs'))});
+set();setInterval(add,800)})();
+</script>
 </body>
 </html>
