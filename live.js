@@ -13,7 +13,8 @@ const toast = t => { let e = Q('#lvtoast'); if (!e) { e = document.createElement
 /* رسم موحّد للخط والأشكال (نفس الدالة عند المعلم والطالب = نفس الوضوح) */
 function strokeTo(c, s) {
   const p = s.p; if (!p || !p.length) return; c.save(); c.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; c.globalAlpha = s.a || 1; c.strokeStyle = c.fillStyle = s.c; c.lineWidth = s.w; c.lineCap = (s.a || 1) < 1 ? 'butt' : 'round'; c.lineJoin = 'round'; c.beginPath();
-  if (s.sh && p.length > 1) {
+  if (s.t) { c.font = '700 ' + s.w + 'px sans-serif'; c.direction = 'ltr'; c.textAlign = 'left'; c.fillText(s.t, p[0][0], p[0][1]) }
+  else if (s.sh && p.length > 1) {
     if (s.sh === 'line') { c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]) }
     else if (s.sh === 'rect') c.rect(p[0][0], p[0][1], p[1][0] - p[0][0], p[1][1] - p[0][1]);
     else { c.ellipse((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2, Math.max(1, Math.abs(p[1][0] - p[0][0]) / 2), Math.max(1, Math.abs(p[1][1] - p[0][1]) / 2), 0, 0, 7) }
@@ -380,7 +381,7 @@ function buildStudio() {
   stx.querySelector('#stlive').appendChild(sw);
   const tb = document.createElement('div'); tb.className = 'tb';
   const btn = (s, id, t, label, st = '') => `<button type="button" data-s="${s}"${id ? ` data-id="${id}"` : ''} aria-label="${label}" title="${label}" style="${st}">${t}</button>`;
-  tb.innerHTML = btn('mic', '', '🎤', 'المايك') + '<i></i>' + ['#111111', '#1d4ed8', '#e11d48', '#15803d'].map(c => btn('col', c, `<em style="background:${c}"></em>`, 'لون')).join('') + '<i></i>' + btn('tool', 'pen', '✏️', 'قلم') + btn('hlc', '#ffe14d', '🖍️', 'تظليل') + btn('tool', 'era', '🧽', 'استيكة') + btn('size', '', '●', 'سمك القلم') + '<i></i>' + btn('tool', 'line', '╱', 'خط') + btn('tool', 'rect', '▭', 'مستطيل') + btn('tool', 'circ', '◯', 'دايرة') + btn('axes', '', '┼', 'محاور') + btn('grid', '', '▦', 'ورق مربعات') + '<i></i>' + btn('undo', '', '↩️', 'تراجع') + btn('clr', '', '🗑️', 'مسح الكل') + btn('prev', '', '›', 'الصفحة السابقة') + '<span id="tbpg">1/1</span>' + btn('next', '', '‹', 'الصفحة التالية') + btn('add', '', '➕', 'صفحة جديدة') + btn('full', '', '⛶', 'ملء الشاشة') + btn('more', '', '⋯', 'كاميرا، صوت، ملف، إنهاء');
+  tb.innerHTML = '<button type="button" data-m="t:calc" title="حاسبة">🧮</button><button type="button" data-m="t:draw" title="أدوات الرياضة">📐</button>' + btn('mic', '', '🎤', 'المايك') + '<i></i>' + ['#111111', '#1d4ed8', '#e11d48', '#15803d'].map(c => btn('col', c, `<em style="background:${c}"></em>`, 'لون')).join('') + '<i></i>' + btn('tool', 'pen', '✏️', 'قلم') + btn('hlc', '#ffe14d', '🖍️', 'تظليل') + btn('tool', 'era', '🧽', 'استيكة') + btn('size', '', '●', 'سمك القلم') + '<i></i>' + btn('tool', 'line', '╱', 'خط') + btn('tool', 'rect', '▭', 'مستطيل') + btn('tool', 'circ', '◯', 'دايرة') + btn('axes', '', '┼', 'محاور') + btn('grid', '', '▦', 'ورق مربعات') + '<i></i>' + btn('undo', '', '↩️', 'تراجع') + btn('clr', '', '🗑️', 'مسح الكل') + btn('prev', '', '›', 'الصفحة السابقة') + '<span id="tbpg">1/1</span>' + btn('next', '', '‹', 'الصفحة التالية') + btn('add', '', '➕', 'صفحة جديدة') + btn('full', '', '⛶', 'ملء الشاشة') + btn('more', '', '⋯', 'كاميرا، صوت، ملف، إنهاء');
   stx.querySelector('#stlive').appendChild(tb);
   const zp = document.createElement('div'); zp.className = 'zpg';
   zp.innerHTML = '<button type="button" data-s="prev" aria-label="الصفحة السابقة">‹ السابقة</button><button type="button" data-s="next" aria-label="الصفحة التالية">التالية ›</button>';
@@ -476,14 +477,15 @@ function draw() {
   g.save(); g.setTransform(view.z, 0, 0, view.z, view.x, view.y);
   if (bgOn) { g.fillStyle = board.bgm === 'light' ? '#f8fafc' : '#12202f'; g.fillRect(0, 0, W, H) }
   else if (hasScr) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); contain(scrV, 0, 0, W, H) }
-  else if (hasCam) cover(camV, 0, 0, W, H);
+  else if (hasCam) (docCam ? contain : cover)(camV, 0, 0, W, H);
   else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#2a1a9a'); gr.addColorStop(1, '#0e7490'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 54px Tahoma,sans-serif'; g.fillText(S.hostName || (ME && ME.name) || 'بث صوتي', W / 2, H / 2 - 10); g.font = '28px Tahoma,sans-serif'; g.globalAlpha = .8; g.fillText(S.title || '', W / 2, H / 2 + 40); g.globalAlpha = 1;
     if (analyser) { const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d); for (let i = 0; i < 24; i++) { const v = d[i] / 255 * 90 + 6; g.fillStyle = '#ffffffcc'; rr(W / 2 - 24 * 11 + i * 22, H - 120 - v / 2, 12, v, 6); g.fill() } } }
-  if (bgOn && pages[pi].img) g.drawImage(pages[pi].img, 0, 0, W, H);
+  if (bgOn && pages[pi].img) { const [ps, px, py] = pages[pi].t || [1, 0, 0]; g.drawImage(pages[pi].img, W * px, H * py, W * ps, H * ps) }
   if (!clean) { g.drawImage(bl, 0, 0); board.strokes.forEach(q => { if (q.pend) strokeTo(g, q) }) }
   g.restore();
-  if ((bgOn || hasScr) && hasCam) { g.save(); rr(18, H - 222, 324, 195, 18); g.clip(); cover(camV, 18, H - 222, 324, 195); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 4; rr(18, H - 222, 324, 195, 18); g.stroke() }
+  if ((bgOn || hasScr) && hasCam) { g.save(); rr(18, H - 222, 324, 195, 18); g.clip(); cover(camV, 18, H - 222, 324, 195); g.restore(); g.strokeStyle = '#ffc933'; g.lineWidth = 6; rr(18, H - 222, 324, 195, 18); g.stroke() }
   if (S.state === 'paused') { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#1b2a78'); gr.addColorStop(1, '#0e7490'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 52px Tahoma'; g.fillText('استراحة قصيرة ☕', W / 2, H / 2 - 20); g.font = '700 40px Tahoma'; g.fillText(brkText(), W / 2, H / 2 + 60) }
+  const cl = calState(); if (cl) { g.save(); g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#dbe7d3'; rr(16, 16, W * .4, 96, 12); g.fill(); g.fillStyle = '#111'; g.font = '700 26px monospace'; g.fillText(cl.e.slice(-28), 28, 52, W * .4 - 24); g.fillText(cl.r.split('\n')[0], 28, 94, W * .4 - 24); g.restore() }
   const c = Q('#stcnt'); if (c) { const v = S.state === 'waiting' ? '⏳ البث يبدأ بعد ' + fmt(Math.ceil((S.startAt - now()) / 1000)) : S.state === 'live' ? '🔴 مباشر ' + fmt((now() - S.started) / 1000) : S.state === 'paused' ? '⏸ فاصل' : ''; if (c.textContent !== v) c.textContent = v }
 }
 let view = { z: 1, x: 0, y: 0 }, raf = 0, pin = null; const fg = new Map();
@@ -498,17 +500,20 @@ function vdown(e) { if (e.isPrimary) { fg.clear(); pin = null; penId = e.pointer
 function vmove(e) { if (!fg.has(e.pointerId)) return; e.preventDefault(); fg.set(e.pointerId, raw(e)); if (pin && fg.size > 1) { const n = two(), v = pin.v, z = Math.max(1, Math.min(4, v.z * n.d / pin.d)), k = z / v.z; setView(z, n.x - (pin.x - v.x) * k, n.y - (pin.y - v.y) * k) } else { pmove(e); redraw() } }
 function vup(e) { if (!fg.has(e.pointerId)) return; fg.delete(e.pointerId); if (fg.size < 2) pin = null; pup() }
 function pdown(e) {
+  if (pgDrag) { e.preventDefault(); cv.setPointerCapture(e.pointerId); pgLast = pt(e); return }
+  if (mPick) { e.preventDefault(); mPick.pts.push(pt(e)); if (mPick.pts.length >= mPick.n) { const m = mPick; mPick = null; m.fn(m.pts) } return }
   if (!board.ink) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
   const t = board.tool, er = t === 'era', hl = t === 'hl', sh = (t === 'line' || t === 'rect' || t === 'circ') ? t : null, p0 = pt(e), k = W / 960;
   board.cur = { c: hl ? board.hc : board.color, w: er ? Math.max(20, board.size * 3.2 * k) : hl ? Math.max(24, board.size * 3.4 * k) : board.size * k, e: er, a: hl ? .4 : 1, sh, p: sh ? [p0, p0.slice()] : [p0] };
   if (hl || sh) board.cur.pend = true; board.strokes.push(board.cur); if (!board.cur.pend) paint(board.cur)
 }
 function pmove(e) {
+  if (pgLast) { e.preventDefault(); const n = pt(e), [ps, px, py] = pages[pi].t || [1, 0, 0]; pgSet(ps, px + (n[0] - pgLast[0]) / W, py + (n[1] - pgLast[1]) / H); pgLast = n; return }
   const s = board.cur; if (!s) return; e.preventDefault();
   if (s.sh) { s.p[1] = pt(e); return }
   const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (ev.length ? ev : [e]).forEach(x => s.p.push(pt(x))); if (!s.pend) paint(s)
 }
-function pup() { const s = board.cur; board.cur = null; if (s && s.pend) { delete s.pend; strokeTo(bg, s) } else if (s && s.p.length > 1) { const p = s.p, l = p[p.length - 1], m = p[p.length - 2]; bg.save(); bg.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; bg.strokeStyle = s.c; bg.lineWidth = s.w; bg.lineCap = 'round'; bg.beginPath(); bg.moveTo((m[0] + l[0]) / 2, (m[1] + l[1]) / 2); bg.lineTo(l[0], l[1]); bg.stroke(); bg.restore() } }
+function pup() { pgLast = null; const s = board.cur; board.cur = null; if (s && s.pend) { delete s.pend; strokeTo(bg, s) } else if (s && s.p.length > 1) { const p = s.p, l = p[p.length - 1], m = p[p.length - 2]; bg.save(); bg.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; bg.strokeStyle = s.c; bg.lineWidth = s.w; bg.lineCap = 'round'; bg.beginPath(); bg.moveTo((m[0] + l[0]) / 2, (m[1] + l[1]) / 2); bg.lineTo(l[0], l[1]); bg.stroke(); bg.restore() } }
 function paint(s) {
   const p = s.p, c = bg; c.save(); c.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; c.strokeStyle = c.fillStyle = s.c; c.lineWidth = s.w; c.lineCap = c.lineJoin = 'round';
   if (p.length === 1) { c.beginPath(); c.arc(p[0][0], p[0][1], s.w / 2, 0, 7); c.fill() }
@@ -535,7 +540,7 @@ function goWide() { const d = document.documentElement, lock = () => screen.orie
 /* ورق مربعات ومحاور: خطوط عادية فبتوصل للطلاب وتتسجل */
 function mathPaper(kind) {
   const had = board.strokes.find(x => x.g && x.g.startsWith(kind));
-  for (let i = board.strokes.length - 1; i >= 0; i--) if (board.strokes[i].g) board.strokes.splice(i, 1);
+  for (let i = board.strokes.length - 1; i >= 0; i--) if (/^(grid|axes)/.test(board.strokes[i].g || '')) board.strokes.splice(i, 1);
   if (!had) {
     const g = kind + Date.now(), u = H / 14, cx = Math.round(W / 2), cy = H / 2, out = [], soft = board.bgm === 'dark' ? '#33475c' : '#cbd5e1';
     const ln = (a, b, c, d, col, w) => out.push({ c: col, w, e: false, a: 1, sh: 'line', g, p: [[a, b], [c, d]] });
@@ -783,7 +788,7 @@ setInterval(() => {
   if (on !== fastOn || on !== !!S.fast) { fastOn = on; hsend({ t: 'fast', on }) }
   const k = board.strokes, v = [view.z, view.x, view.y], kind = source() === 'cam' && !clean ? 'camink' : source(), sig = v.join() + kind + W + S.id;
   if (sig !== sentV) { sentV = sig; hsend({ t: 'ink', v, bg: kind, dim: [W, H] }) }
-  const pts = a => a.map(p => [Math.round(p[0]), Math.round(p[1])]), ser = o => ({ c: o.c, w: Math.round(o.w * 10) / 10, e: o.e, a: o.a, sh: o.sh, p: pts(o.p) });
+  const pts = a => a.map(p => [Math.round(p[0]), Math.round(p[1])]), ser = o => ({ c: o.c, w: Math.round(o.w * 10) / 10, e: o.e, a: o.a, sh: o.sh, t: o.t, p: pts(o.p) });
   if (sent.length > k.length || sent.some((x, i) => x.o !== k[i])) { sent = k.map(o => ({ o, n: o.p.length })); hsend({ t: 'ink', all: k.map(ser) }) }
   k.forEach((o, i) => { if (!sent[i]) { sent[i] = { o, n: o.p.length, k: o.sh ? o.p[1].join() : '' }; hsend({ t: 'ink', i, s: ser(o) }) } else if (o.sh) { const kk = o.p[1].join(); if (kk !== sent[i].k) { sent[i].k = kk; hsend({ t: 'ink', i, s: ser(o) }) } } else if (o.p.length > sent[i].n) { hsend({ t: 'ink', i, p: pts(o.p.slice(sent[i].n)) }); sent[i].n = o.p.length } });
   if (ac && ac.state === 'suspended') ac.resume();
@@ -816,16 +821,18 @@ function playPcm(buf) {
   ov.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / (f.length / 8)) * 6).toFixed(2));
   const src = vac.createBufferSource(); src.buffer = b; src.playbackRate.value = rate; src.connect(vac.destination); src.start(nextT); nextT += b.duration / rate;
 }
-function inkIn(m) { const was = vink.bg; if (m.dim) { PW = Math.round(m.dim[0] * 1.5); PH = Math.round(m.dim[1] * 1.5) } if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; if (vink.bg !== was) zau(S.state === 'live'); inkDraw() }
+function inkIn(m) { if (m.x) { vink.pg = m.x.pg; calView(m.x.cal); return inkDraw() } const was = vink.bg; if (m.dim) { PW = Math.round(m.dim[0] * 1.5); PH = Math.round(m.dim[1] * 1.5) } if (m.all) vink.all = m.all; else if (m.s) vink.all[m.i] = m.s; else if (m.p && vink.all[m.i]) vink.all[m.i].p.push(...m.p); if (m.v) vink.v = m.v; if (m.bg) vink.bg = m.bg; if (vcv && (m.all || m.s || m.p || m.v)) vcv.dirty = true; if (vink.bg !== was) zau(S.state === 'live'); inkDraw() }
 function inkDraw() {
   if (vraf) return; vraf = requestAnimationFrame(() => {
     vraf = 0; if (!vcv) return; const x = vcv.getContext('2d'), layer = vcv.layer, l = layer.getContext('2d'), [z, px, py] = vink.v;
+    if (vcv.dirty !== false) { vcv.dirty = false;
     l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, PW, PH); l.setTransform(1.5 * z, 0, 0, 1.5 * z, 1.5 * px, 1.5 * py);
     vink.all.forEach(o => { if (o && o.p && o.p.length) strokeTo(l, o) });
-    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, PW, PH); if (vpage) x.drawImage(vpage, 1.5 * px, 1.5 * py, PW * z, PH * z); const vid = ['cam', 'camink', 'screen'].includes(vink.bg), fresh = pip && Date.now() - pipAt < 3000;
+    }
+    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, PW, PH); if (vpage) { const [ps, fx, fy] = vink.pg || [1, 0, 0]; x.drawImage(vpage, 1.5 * px + PW * z * fx, 1.5 * py + PH * z * fy, PW * z * ps, PH * z * ps) } const vid = ['cam', 'camink', 'screen'].includes(vink.bg), fresh = pip && Date.now() - pipAt < 3000;
     if (vid) { x.fillStyle = '#000'; x.fillRect(0, 0, PW, PH); if (fresh) { const k = Math.min(PW / pip.width, PH / pip.height); x.drawImage(pip, (PW - pip.width * k) / 2, (PH - pip.height * k) / 2, pip.width * k, pip.height * k) } }
     if (vink.bg !== 'cam') x.drawImage(layer, 0, 0);
-    if (!vid && fresh) { x.drawImage(pip, 27, PH - 222, 324, 195); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(27, PH - 222, 324, 195) }
+    if (!vid && fresh) { const box = () => { x.beginPath(); if (x.roundRect) x.roundRect(27, PH - 222, 324, 195, 30); else x.rect(27, PH - 222, 324, 195) }; x.save(); x.shadowColor = '#0008'; x.shadowBlur = 24; box(); x.fill(); x.restore(); x.save(); box(); x.clip(); x.drawImage(pip, 27, PH - 222, 324, 195); x.restore(); box(); x.strokeStyle = '#ffc933'; x.lineWidth = 7; x.stroke() }
   });
 }
 setInterval(() => {
@@ -853,20 +860,21 @@ document.head.insertAdjacentHTML('beforeend', `<style>.stx .stcmv{position:absol
 
 /* كاميرا المعلم للطلاب في وضع السبورة */
 let pip = null, pipAt = 0, camSmall = null, camWas = false;
-function camIn(buf) { if (!buf.byteLength) { pip = null; return inkDraw() } createImageBitmap(new Blob([buf], { type: 'image/jpeg' })).then(b => { if (pip) pip.close(); pip = b; pipAt = Date.now(); inkDraw() }).catch(() => { }) }
+let camDec = false, camNext = null;
+function camIn(buf) { if (!buf.byteLength) { camNext = null; pip = null; return inkDraw() } if (camDec) { camNext = buf; return } camDec = true; createImageBitmap(new Blob([buf], { type: 'image/jpeg' })).then(b => { if (pip) pip.close(); pip = b; pipAt = Date.now(); inkDraw() }).catch(() => { }).finally(() => { camDec = false; const n = camNext; camNext = null; if (n) camIn(n) }) }
 let camBusy = false, camLast = 0;
 setInterval(() => {
   if (!running || !fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 40000 || camBusy) return;
   const src = source(), full = src === 'cam' || src === 'screen';
-  if (Date.now() - camLast < (full ? 200 : 330)) return;
+  if (Date.now() - camLast < (docCam ? 450 : full ? 160 : 300)) return;
   const v = src === 'screen' ? scrV : camV, has = src !== 'audio' && !!((src === 'screen' ? scr : cam) && v.videoWidth);
   if (!has) { if (camWas) { camWas = false; hws.send(new Uint8Array([4, 0])) } return }
   camWas = true; camLast = Date.now(); camBusy = true; if (!camSmall) camSmall = document.createElement('canvas');
-  const cw = src === 'screen' ? 960 : full ? 480 : 240, ch = Math.round(cw * (full ? v.videoHeight / v.videoWidth : .6));
+  const doc = docCam && src === 'cam', long = 1280 / Math.max(v.videoWidth, v.videoHeight), cw = doc ? Math.round(v.videoWidth * Math.min(1, long)) : src === 'screen' ? 960 : full ? 420 : 240, ch = Math.round(cw * (full ? v.videoHeight / v.videoWidth : .6));
   if (camSmall.width !== cw || camSmall.height !== ch) { camSmall.width = cw; camSmall.height = ch }
   const k = Math.max(cw / v.videoWidth, ch / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
   camSmall.getContext('2d').drawImage(v, (cw - w) / 2, (ch - h) / 2, w, h);
-  const bin = atob(camSmall.toDataURL('image/jpeg', .5).split(',')[1]), out = new Uint8Array(bin.length + 2); out[0] = 4; for (let i = 0; i < bin.length; i++) out[i + 2] = bin.charCodeAt(i); hws.send(out); camBusy = false;
+  camSmall.toBlob(bl2 => { if (!bl2) { camBusy = false; return } bl2.arrayBuffer().then(ab => { const out = new Uint8Array(ab.byteLength + 2); out[0] = 4; out.set(new Uint8Array(ab), 2); if (hws && hws.readyState === 1) hws.send(out); camBusy = false }) }, 'image/jpeg', doc ? .72 : src === 'screen' ? .6 : .45);
 }, 100);
 /* شكل شاشة الانتظار والمشاهدة */
 setInterval(() => {
@@ -883,7 +891,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 let pages = [{ s: [], img: null, jpg: null }], pi = 0, pdfDoc = null, pageSent = null, pageSock = null, vpage = null;
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
 function showPage(i) { pages[pi].s = board.strokes; pi = i; board.strokes = pages[i].s; board.cur = null; view = { z: 1, x: 0, y: 0 }; repaint(); redraw(); const n = Q('#pgn'); if (n) n.textContent = (i + 1) + ' / ' + pages.length; if (pdfDoc && pages[i].pdf && !pages[i].img) renderPdf(pages[i]) }
-function setImage(p, source, w, h) { const c = document.createElement('canvas'); c.width = HPW; c.height = HPH; const x = c.getContext('2d'), k = Math.min(HPW / w, HPH / h); x.fillStyle = '#fff'; x.fillRect(0, 0, HPW, HPH); x.drawImage(source, (HPW - w * k) / 2, (HPH - h * k) / 2, w * k, h * k); p.img = c; c.toBlob(b => b.arrayBuffer().then(a => { const out = new Uint8Array(a.byteLength + 2); out[0] = 5; out.set(new Uint8Array(a), 2); p.jpg = out; redraw() }), 'image/jpeg', .85) }
+function setImage(p, source, w, h) { const c = document.createElement('canvas'); c.width = HPW; c.height = HPH; const x = c.getContext('2d'), k = Math.min(HPW / w, HPH / h); x.fillStyle = '#fff'; x.fillRect(0, 0, HPW, HPH); x.drawImage(source, (HPW - w * k) / 2, (HPH - h * k) / 2, w * k, h * k); p.img = c; p.ar = w * k / HPW; c.toBlob(b => b.arrayBuffer().then(a => { const out = new Uint8Array(a.byteLength + 2); out[0] = 5; out.set(new Uint8Array(a), 2); p.jpg = out; redraw() }), 'image/jpeg', .85) }
 async function renderPdf(p) { const pg = await p.pdf.getPage(p.n), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(HPW / v1.width, HPH / v1.height) }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; setImage(p, c, c.width, c.height) }
 async function openFile(file) {
   if (!file) return;
@@ -904,6 +912,219 @@ function pageIn(buf) { if (!buf.byteLength) { vpage = null; return inkDraw() } c
 document.head.insertAdjacentHTML('beforeend', `<style>.stx .ststage.big{padding-bottom:58px}.stx .ststage.big .stpv{width:min(100vw,calc((100dvh - 58px)*4/3))}#pgn{color:#fff;align-self:center;white-space:nowrap;padding:0 6px}</style>`);
 
 document.head.insertAdjacentHTML('beforeend', `<style>.lvnc.grade{background:radial-gradient(300px 200px at 100% 0,#ffffff30,transparent 70%),linear-gradient(150deg,#0f9d58,#0e7490)}.lvnc p{font-size:1.05rem}</style>`);
+
+/* ---------- أدوات مدرس الرياضيات: حاسبة علمية + رسومات + كراسة ---------- */
+let mPanel = null, mPick = null, docCam = false, angU = 'DEG', ans = 0, memo = 0, yaw = 35;
+const V = { A: 0, B: 0, C: 0, D: 0, X: 0, Y: 0 };
+const ink = () => board.bgm === 'dark' ? '#ffffff' : '#111111', U = () => H / 14;
+function calc(src, x = 0) {
+  const t = String(src).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').match(/\d+\.?\d*|\.\d+|asinh|acosh|atanh|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|sqrt|cbrt|log|ln|abs|exp|Ans|pi|nCr|nPr|Ran#|[πexMABCDXY²³√∛!%^*\/+\-(),]|\S/g) || [];
+  let i = 0; const k = () => angU === 'DEG' ? Math.PI / 180 : angU === 'GRA' ? Math.PI / 200 : 1;
+  const fact = n => { if (n < 0 || n % 1 || n > 170) throw 0; let r = 1; while (n > 1) r *= n--; return r };
+  const F = { sin: a => Math.sin(a * k()), cos: a => Math.cos(a * k()), tan: a => Math.tan(a * k()), asin: a => Math.asin(a) / k(), acos: a => Math.acos(a) / k(), atan: a => Math.atan(a) / k(), log: Math.log10, ln: Math.log, sqrt: Math.sqrt, '√': Math.sqrt, cbrt: Math.cbrt, '∛': Math.cbrt, abs: Math.abs, exp: Math.exp, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh };
+  const expr = () => { let v = term(); while (t[i] === '+' || t[i] === '-') v = t[i++] === '+' ? v + term() : v - term(); return v };
+  const term = () => { let v = unary(); for (;;) { const o = t[i]; if (o === '*') { i++; v *= unary() } else if (o === '/') { i++; v /= unary() } else if (o === 'nCr') { i++; const r = unary(); v = fact(v) / fact(r) / fact(v - r) } else if (o === 'nPr') { i++; const r = unary(); v = fact(v) / fact(v - r) } else if (o && !/^[+\-),!%^²³]$/.test(o)) v *= unary(); else return v } };
+  const unary = () => { if (t[i] === '-') { i++; return -unary() } if (t[i] === '+') { i++; return unary() } return power() };
+  const power = () => { let v = atom(); while (/^[!%²³]$/.test(t[i])) { const q = t[i++]; v = q === '!' ? fact(v) : q === '%' ? v / 100 : v ** (q === '²' ? 2 : 3) } if (t[i] === '^') { i++; v = Math.pow(v, unary()) } return v };
+  const atom = () => { const o = t[i++]; if (o === '(') { const v = expr(); if (t[i] === ')') i++; return v } if (F[o]) return F[o](atom()); if (o === 'π' || o === 'pi') return Math.PI; if (o === 'e') return Math.E; if (o === 'x') return x; if (o in V) return V[o]; if (o === 'Ran#') return Math.random(); if (o === 'Ans') return ans; if (o === 'M') return memo; const n = Number(o); if (o === undefined || isNaN(n)) throw 0; return n };
+  const v = expr(); if (i < t.length) throw 0; return v;
+}
+const nf = v => !isFinite(v) ? 'Math ERROR' : String(+v.toPrecision(10));
+function frac(v) { for (let d = 1; d <= 10000; d++) { const n = Math.round(v * d); if (Math.abs(n / d - v) < 1e-9) return d === 1 ? String(n) : n + '/' + d } return nf(v) }
+const nums = s => String(s).split(/[,،\s]+/).filter(Boolean).map(a => calc(a));
+function solveLin(M) { const n = M.length; for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; if (Math.abs(M[p][c]) < 1e-12) throw 0; [M[c], M[p]] = [M[p], M[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; M[r] = M[r].map((a, j) => a - f * M[c][j]) } } return M.map((r, i) => r[n] / r[i]) }
+function poly([a, b, c, d]) {
+  if (d === undefined) { const D = b * b - 4 * a * c, re = -b / (2 * a), im = Math.sqrt(Math.abs(D)) / (2 * Math.abs(a)); return D >= 0 ? [nf(re + im), nf(re - im)] : [nf(re) + ' + ' + nf(im) + 'i', nf(re) + ' − ' + nf(im) + 'i'] }
+  let r = 0, lo = -1 - Math.max(...[b, c, d].map(v => Math.abs(v / a))), hi = -lo; const f = x => (((a * x + b) * x + c) * x + d) / a; for (let i = 0; i < 100; i++) { r = (lo + hi) / 2; if (f(r) > 0) hi = r; else lo = r } const q = b + a * r; return [nf(r), ...poly([a, q, c + q * r])];
+}
+const JOBS = {
+  'معادلة تربيعية / تكعيبية': ['المعاملات: 1,-5,6', s => poly(nums(s)).join(' ، ')],
+  'معادلتين أو ٣ معادلات': ['كل معادلة في سطر: 2,1,5', s => solveLin(s.trim().split('\n').map(nums)).map((v, i) => 'xyz'[i] + '=' + nf(v)).join(' ، ')],
+  'تكامل محدد': ['سطر الدالة ثم a,b', s => { const [f, r] = s.trim().split('\n'), [a, b] = nums(r), n = 1000, h = (b - a) / n; let t = calc(f, a) + calc(f, b); for (let i = 1; i < n; i++) t += (i % 2 ? 4 : 2) * calc(f, a + i * h); return '∫ = ' + nf(t * h / 3) }],
+  'تفاضل عند نقطة': ['سطر الدالة ثم قيمة x', s => { const [f, a] = s.trim().split('\n'), x = calc(a); return "f' = " + nf(+((calc(f, x + 1e-5) - calc(f, x - 1e-5)) / 2e-5).toFixed(6)) }],
+  'مجموع Σ': ['سطر الدالة ثم من,إلى', s => { const [f, r] = s.trim().split('\n'), [a, b] = nums(r); let t = 0; for (let x = a; x <= b && x - a < 100000; x++) t += calc(f, x); return 'Σ = ' + nf(t) }],
+  'جدول دالة': ['سطر الدالة ثم بداية,نهاية,خطوة', s => { const [f, r] = s.trim().split('\n'), [a, b, h] = nums(r), o = []; for (let x = a; x <= b + 1e-9 && o.length < 30 && h > 0; x += h) o.push('x=' + nf(x) + '  y=' + nf(calc(f, x))); return o.join('\n') }],
+  'إحصاء': ['سطر X (واختياري سطر Y للانحدار)', s => { const [X, Y] = s.trim().split('\n').map(nums), n = X.length, sum = a => a.reduce((p, q) => p + q, 0), m = sum(X) / n, ss = sum(X.map(v => (v - m) ** 2)); let o = 'n=' + n + '  Σx=' + nf(sum(X)) + '\nx̄=' + nf(m) + '\nσx=' + nf(Math.sqrt(ss / n)) + '  sx=' + nf(Math.sqrt(ss / (n - 1))); if (Y) { const my = sum(Y) / n, sp = sum(X.map((v, i) => (v - m) * (Y[i] - my))), B = sp / ss; o += '\ny = ' + nf(my - B * m) + ' + ' + nf(B) + 'x\nr=' + nf(sp / Math.sqrt(ss * sum(Y.map(v => (v - my) ** 2)))) } return o }],
+  'متجهات (استاتيكا)': ['سطر A ثم سطر B: 1,2,3', s => { const [a, b] = s.trim().split('\n').map(nums), len = v => Math.hypot(...v), dot = a.reduce((p, v, i) => p + v * b[i], 0); return '|A|=' + nf(len(a)) + '  |B|=' + nf(len(b)) + '\nA+B=(' + a.map((v, i) => nf(v + b[i])) + ')\nA·B=' + nf(dot) + '\nA×B=(' + [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]].map(nf) + ')\nθ=' + nf(Math.acos(dot / len(a) / len(b)) * 180 / Math.PI) + '°' }],
+  'محدد ومعكوس مصفوفة': ['كل صف في سطر', s => { const A = s.trim().split('\n').map(nums), det = m => m.length === 1 ? m[0][0] : m[0].reduce((p, v, j) => p + (j % 2 ? -v : v) * det(m.slice(1).map(r => r.filter((_, c) => c !== j))), 0), d = det(A); if (A.length > 4) throw 0; if (!d) return 'det = 0 (مفيش معكوس)'; const inv = A.map((_, i) => solveLin(A.map((r, k) => [...r, +(k === i)]))); return 'det=' + nf(d) + '\n' + A.map((_, r) => inv.map(col => frac(col[r])).join('  ')).join('\n') }]
+};
+/* الرسم على السبورة: خطوط عادية، فبتوصل للطلاب وتتسجل */
+function stamp(build, g = 'm' + Date.now()) {
+  const out = [], L = (a, b, c, d, col = ink(), w = 3) => out.push({ c: col, w, e: false, a: 1, sh: 'line', g, p: [[a, b], [c, d]] });
+  const T = (s, x, y, col = ink(), size = H / 24) => out.push({ c: col, w: size, e: false, a: 1, sh: 'text', t: String(s), g, p: [[x, y], [x, y]] });
+  const P = (pts, col = ink(), w = 3) => out.push({ c: col, w, e: false, a: 1, g, p: pts });
+  const A = (a, b, c, d, col = ink(), w = 4) => { L(a, b, c, d, col, w); const q = Math.atan2(d - b, c - a); for (const s of [-.45, .45]) L(c, d, c - 18 * Math.cos(q + s), d - 18 * Math.sin(q + s), col, w) };
+  build({ L, T, P, A }); board.strokes.push(...out); repaint(); redraw();
+}
+const centre = () => [(W / 2 - view.x) / view.z, (H / 2 - view.y) / view.z];
+function axes3(vec) {
+  for (let i = board.strokes.length - 1; i >= 0; i--) if (board.strokes[i].g === 'ax3') board.strokes.splice(i, 1);
+  stamp(({ L, T, A, P }) => {
+    const [cx, cy] = centre(), u = U(), q = yaw * Math.PI / 180;
+    const pr = (x, y, z) => [cx + u * (-x * Math.sin(q) + y * Math.cos(q)), cy + u * (.42 * (x * Math.cos(q) + y * Math.sin(q)) - z)];
+    [['X', [1, 0, 0], '#e11d48'], ['Y', [0, 1, 0], '#15803d'], ['Z', [0, 0, 1], '#1d4ed8']].forEach(([n, d, col]) => {
+      const at = k => pr(d[0] * k, d[1] * k, d[2] * k), end = at(6); A(...pr(0, 0, 0), ...end, col); T(n, end[0] + 8, end[1] - 6, col);
+      for (let k = 1; k <= 5; k++) { const [x, y] = at(k); L(x - 4, y, x + 4, y, col, 3); T(k, x + 7, y + 4, col, H / 48) }
+    });
+    if (vec) { const [a, b, c] = vec, o = pr(0, 0, 0), e = pr(a, b, c); A(...o, ...e, '#d97706', 6); T('(' + vec.join(', ') + ')  |F|=' + nf(+Math.hypot(a, b, c).toFixed(3)), e[0] + 10, e[1], '#d97706'); [[o, pr(a, 0, 0)], [pr(a, 0, 0), pr(a, b, 0)], [pr(0, b, 0), pr(a, b, 0)], [pr(a, b, 0), e], [o, pr(a, b, 0)]].forEach(([m, n]) => L(...m, ...n, '#64748b', 2)) }
+  }, 'ax3');
+}
+function plot(f) {
+  calc(f, 1); stamp(({ P }) => { const [cx, cy] = centre(), u = U(); let s = []; for (let X = -W / 2; X <= W / 2; X += 4) { const y = calc(f, X / u); if (isFinite(y) && Math.abs(y * u) < H / 2) s.push([cx + X, cy - y * u]); else { if (s.length > 1) P(s, '#e11d48', 4); s = [] } } if (s.length > 1) P(s, '#e11d48', 4) });
+}
+const SHAPES = {
+  'دائرة الوحدة': ({ L, T, P, A }, x, y) => { const r = U() * 4; A(x - r - 40, y, x + r + 40, y); A(x, y + r + 40, x, y - r - 40); P(Array.from({ length: 73 }, (_, i) => [x + r * Math.cos(i * Math.PI / 36), y - r * Math.sin(i * Math.PI / 36)])); [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330].forEach(d => { const c = Math.cos(d * Math.PI / 180), s = Math.sin(d * Math.PI / 180); L(x, y, x + r * c, y - r * s, '#94a3b8', 1.5); T(d + '°', x + (r + 24) * c - 14, y - (r + 24) * s + 6, ink(), H / 42) }) },
+  'منقلة': ({ L, T, P }, x, y) => { const r = U() * 5, at = (d, k) => [x + k * Math.cos(d * Math.PI / 180), y - k * Math.sin(d * Math.PI / 180)]; P(Array.from({ length: 91 }, (_, i) => at(i * 2, r))); L(x - r, y, x + r, y); for (let d = 0; d <= 180; d += 5) L(...at(d, r), ...at(d, r - (d % 30 ? 12 : 26)), ink(), 2); for (let d = 0; d <= 180; d += 30) { const [a, b] = at(d, r - 55); T(d, a - 14, b, ink(), H / 36) } },
+  'مسطرة': ({ L, T }, x, y) => { const u = U(), a = x - u * 6; L(a, y, a + u * 12, y); for (let i = 0; i <= 60; i++) L(a + i * u / 5, y, a + i * u / 5, y + (i % 5 ? 10 : 22), ink(), 2); for (let i = 0; i <= 12; i++) T(i, a + i * u - 6, y + 50, ink(), H / 40) },
+  'مثلث قائم': ({ L, T }, x, y) => { L(x - 150, y + 100, x + 150, y + 100); L(x - 150, y + 100, x - 150, y - 120); L(x - 150, y - 120, x + 150, y + 100); L(x - 150, y + 70, x - 120, y + 70); L(x - 120, y + 70, x - 120, y + 100); T('A', x - 180, y - 120); T('B', x - 180, y + 130); T('C', x + 160, y + 130) },
+  'كمرة ودعامات': ({ L, A, T }, x, y) => { L(x - 300, y, x + 300, y, ink(), 10); for (const s of [-300, 300]) { L(x + s, y + 6, x + s - 30, y + 55); L(x + s, y + 6, x + s + 30, y + 55); L(x + s - 40, y + 55, x + s + 40, y + 55) } A(x, y - 130, x, y - 8, '#e11d48'); T('P', x + 10, y - 110, '#e11d48'); A(x - 300, y + 140, x - 300, y + 65, '#1d4ed8'); A(x + 300, y + 140, x + 300, y + 65, '#1d4ed8'); T('R₁', x - 290, y + 135); T('R₂', x + 310, y + 135) },
+  'مستوى مائل': ({ L, A, T }, x, y) => { L(x - 250, y + 130, x + 250, y + 130); L(x - 250, y + 130, x + 250, y - 110); L(x + 250, y - 110, x + 250, y + 130); A(x, y, x, y + 115, '#e11d48'); T('W', x + 10, y + 100, '#e11d48'); A(x, y, x - 55, y - 114, '#1d4ed8'); T('N', x - 80, y - 110, '#1d4ed8'); A(x, y, x + 104, y - 50, '#15803d'); T('F', x + 110, y - 55, '#15803d'); T('θ', x - 160, y + 122) }
+};
+async function needBoard() { if (source() !== 'board') await setSource('board') }
+function placeAt(n, fn, hint) { mPick = { n, fn, pts: [] }; mClose(); toast(hint) }
+const mClose = () => mPanel && (mPanel.style.display = 'none');
+async function notebook() {
+  docCam = !docCam;
+  if (docCam) { try { const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); if (cam) cam.getTracks().forEach(t => t.stop()); cam = s; mix.facing = 'environment'; camV.srcObject = s; await camV.play().catch(() => { }) } catch (e) { docCam = false; return toast('ماقدرتش أفتح الكاميرا') } }
+  await setSource('cam'); toast(docCam ? '📓 وضع الكراسة: صورة كاملة وواضحة' : 'رجعنا للكاميرا العادية'); mClose();
+}
+const KEYS = ['STO', 'S⇔D', '°\'"', 'DEG', 'M+', '📌', 'sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'sinh(', 'cosh(', 'tanh(', 'log(', 'ln(', 'exp(', '√(', '∛(', '²', '³', '^', '^(-1)', '!', '%', 'nCr', 'nPr', 'abs(', 'Ran#', 'A', 'B', 'C', 'D', 'X', 'Y', 'π', 'e', 'x', 'M', '×10^', ',', '7', '8', '9', '(', ')', 'AC', '4', '5', '6', '×', '÷', '⌫', '1', '2', '3', '+', '−', 'Ans', '0', '.', '='];
+function mOpen(tab) {
+  if (!mPanel) { mPanel = document.createElement('div'); mPanel.id = 'mpan'; mPanel.dir = 'rtl'; stx.appendChild(mPanel) }
+  mPanel.style.display = 'block';
+  const head = '<div class="mh"><button data-m="t:calc">🧮 حاسبة</button><button data-m="t:adv">معادلات</button><button data-m="t:draw">📐 أدوات</button><button data-m="side">⇆</button><button data-m="x">✕</button></div>';
+  if (tab === 'calc') mPanel.innerHTML = head + `<input id="mi" dir="ltr" placeholder="0"><output id="mo" dir="ltr"></output><div class="mk" dir="ltr">${KEYS.map(k => `<button data-m="k:${k}">${k === 'DEG' ? angU : k}</button>`).join('')}</div>`;
+  else if (tab === 'adv') { mPanel.innerHTML = head + `<select id="mj">${Object.keys(JOBS).map(k => `<option>${k}</option>`).join('')}</select><textarea id="ma" rows="3" dir="ltr"></textarea><button class="mw" data-m="run">احسب</button><output id="mo" dir="ltr"></output><button class="mw" data-m="put">📌 اكتب الناتج على السبورة</button>`; const s = Q('#mj'), f = () => Q('#ma').placeholder = JOBS[s.value][0]; s.onchange = f; f() }
+  else mPanel.innerHTML = head + `<div class="mg">${Object.keys(SHAPES).map(k => `<button data-m="s:${k}">${k}</button>`).join('')}<button data-m="vec">↗ قوة / متجه</button><button data-m="txt">🔤 كتابة</button><button data-m="grid">▦ ورق مربعات</button><button data-m="axes">✛ محاور XY</button><button data-m="nb">📓 عرض كراسة</button></div>
+  <b>محاور ثلاثية الأبعاد</b><label>لف المحاور <input id="my" type="range" min="0" max="90" value="${yaw}"></label><input id="mv" dir="ltr" placeholder="المتجه: 3,4,5 (اختياري)"><button class="mw" data-m="3d">ارسم 3D</button>
+  <b>رسم دالة</b><input id="mf" dir="ltr" placeholder="x^2 - 3"><button class="mw" data-m="plot">ارسم الدالة</button>`;
+}
+async function mAct(m) {
+  const [a, v] = [m.split(':')[0], m.slice(m.indexOf(':') + 1)];
+  try {
+    if (a === 'side') return void mPanel.classList.toggle('side'); if (a === 'x') return mClose(); if (a === 't') return mOpen(v);
+    if (a === 'k') { const i = Q('#mi'), o = Q('#mo'); lastKey = v;
+      if (v === 'STO') { sto = true; toast('اختار حرف A..Y') }
+      else if (sto && v in V) { V[v] = calc(i.value || 'Ans'); sto = false; o.value = v + ' = ' + nf(V[v]) }
+      else if (v === '°\'"') o.value = dms(ans)
+      else if (v === 'AC') i.value = o.value = ''; else if (v === '⌫') i.value = i.value.slice(0, -1);
+      else if (v === '=') { ans = calc(i.value); o.value = nf(ans) }
+      else if (v === 'S⇔D') o.value = o.value.includes('/') ? nf(ans) : frac(ans)
+      else if (v === 'M+') { memo += calc(i.value || 'Ans'); toast('M = ' + nf(memo)) }
+      else if (v === 'DEG' || v === angU) { angU = { DEG: 'RAD', RAD: 'GRA', GRA: 'DEG' }[angU]; mPanel.querySelector('[data-m="k:DEG"]').textContent = angU }
+      else if (v === '📌') { if (o.value) { const s = i.value + ' = ' + o.value; placeAt(1, ([p]) => stamp(({ T }) => T(s, ...p)), 'المس مكان الكتابة على السبورة'); await needBoard() } }
+      else i.value += v; return }
+    if (a === 'run') return void (Q('#mo').value = JOBS[Q('#mj').value][1](Q('#ma').value));
+    if (a === 'put') { const lines = Q('#mo').value.split('\n'); if (!lines[0]) return; placeAt(1, ([[x, y]]) => stamp(({ T }) => lines.forEach((s, i) => T(s, x, y + i * H / 18))), 'المس مكان الكتابة'); return needBoard() }
+    if (a === 'nb') return notebook();
+    await needBoard();
+    if (a === 's') { stamp(t => SHAPES[v](t, ...centre())); mClose() }
+    else if (a === 'vec') placeAt(2, ([p, q]) => stamp(({ A }) => A(...p, ...q, '#e11d48', 5)), 'المس بداية المتجه ثم نهايته');
+    else if (a === 'txt') { const s = prompt('اكتب النص أو القانون:'); if (s) placeAt(1, ([p]) => stamp(({ T }) => T(s, ...p)), 'المس مكان الكتابة') }
+    else if (a === 'grid' || a === 'axes') { mathPaper(a); mClose() }
+    else if (a === '3d') { const s = Q('#mv').value.trim(); yaw = +Q('#my').value; axes3(s ? nums(s) : null); mClose() }
+    else if (a === 'plot') { plot(Q('#mf').value); mClose() }
+  } catch (e) { const o = Q('#mo'); if (o) o.value = 'ERROR'; else toast('راجع اللي كتبته') }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) mAct(b.dataset.m) });
+document.head.insertAdjacentHTML('beforeend', `<style>#mpan{position:fixed;left:8px;right:8px;bottom:8px;max-width:420px;margin-inline:auto;max-height:80vh;overflow:auto;z-index:100300;background:#1a1d24;color:#fff;border-radius:18px;padding:10px;box-shadow:0 20px 50px #000a}
+#mpan button,#mpan input:not([type=range]),#mpan textarea,#mpan select{border:0;border-radius:10px;padding:9px 6px;background:#2b303b;color:#fff;font-size:.9rem}#mpan input,#mpan textarea,#mpan select,#mpan output,.mw{width:100%;box-sizing:border-box;margin-top:6px}
+#mpan output{display:block;background:#dbe7d3;color:#111;border-radius:10px;padding:8px;min-height:24px;white-space:pre-wrap;font:700 1.1rem monospace}#mpan b,#mpan label{display:block;margin-top:10px}.mh,.mk,.mg{display:grid;gap:6px;margin-top:6px}.mh{grid-template-columns:repeat(3,1fr) 36px 36px}.mk{grid-template-columns:repeat(6,1fr)}.mg{grid-template-columns:repeat(2,1fr)}#mpan .mw{background:#2d8cff}.stx.bm .tb{overflow-x:auto}</style>`);
+
+/* ---------- باقي أوضاع 991 + الحاسبة للطلاب + تحريك الـ PDF ---------- */
+let lastKey = '', sto = false, pgDrag = false, pgLast = null, calSig = '', calAt = 0;
+const cx2 = s => { const m = s.replace(/\s/g, '').match(/^([+-]?[\d.]+(?![\d.i]))?([+-]?[\d.]*i)?$/); if (!m || !s.trim()) throw 0; const b = m[2] ? m[2].slice(0, -1) : '0'; return [+(m[1] || 0), +(b === '' || b === '+' ? 1 : b === '-' ? -1 : b)] };
+const cs = ([a, b]) => nf(a) + (b < 0 ? ' − ' : ' + ') + nf(Math.abs(b)) + 'i';
+const lines = s => s.trim().split('\n'), R2D = 180 / Math.PI;
+Object.assign(JOBS, {
+  'أعداد مركبة CMPLX': ['z1 في سطر و z2 في سطر: 3+4i', s => lines(s).map(cx2).reduce((o, z, n, a) => { o.push('|z' + (n + 1) + '|=' + nf(Math.hypot(...z)) + ' ∠' + nf(Math.atan2(z[1], z[0]) * R2D) + '°'); if (n === 1) { const [p, q] = a[0], [c, d] = z, m = c * c + d * d; o.push('z1+z2=' + cs([p + c, q + d]), 'z1−z2=' + cs([p - c, q - d]), 'z1×z2=' + cs([p * c - q * d, p * d + q * c]), 'z1÷z2=' + cs([(p * c + q * d) / m, (q * c - p * d) / m])) } return o }, []).join('\n')],
+  'أنظمة العد BASE-N': ['العدد,الأساس  مثال: FF,16 (سطرين للمنطق)', s => { const v = lines(s).map(l => { const [n, b] = l.split(','), r = parseInt(n, +b || 10); if (isNaN(r)) throw 0; return r }), show = n => 'DEC ' + n + '  HEX ' + n.toString(16).toUpperCase() + '\nBIN ' + n.toString(2) + '  OCT ' + n.toString(8); return v.length < 2 ? show(v[0]) : 'AND: ' + show(v[0] & v[1]) + '\nOR: ' + show(v[0] | v[1]) + '\nXOR: ' + show(v[0] ^ v[1]) }],
+  'SOLVE حل معادلة': ['مثال: x^2=2x+3 وفي سطر تاني قيمة بداية', s => { const [eq, g] = lines(s), [l, r = '0'] = eq.split('='), f = x => calc(l, x) - calc(r, x); let x = g ? calc(g) : 1; for (let i = 0; i < 100; i++) { const d = (f(x + 1e-6) - f(x - 1e-6)) / 2e-6; if (!d) x += .1; else x -= f(x) / d } if (!(Math.abs(f(x)) < 1e-6)) throw 0; return 'x = ' + nf(x) }],
+  'CALC تعويض': ['المقدار: A^2+B وفي سطر تاني A=3,B=1', s => { const [e, v] = lines(s), old = { ...V }; (v || '').split(',').forEach(p => { const [k, n] = p.split('='); if (n) V[k.trim().toUpperCase()] = calc(n) }); const r = calc(e, V.X); Object.assign(V, old); return '= ' + nf(r) }],
+  'متباينة تربيعية INEQ': ['a,b,c ثم في سطر تاني > أو <', s => { const [c1, op = '>'] = lines(s); let [a, b, c] = nums(c1), gt = op.includes('>'); if (a < 0) { a = -a; b = -b; c = -c; gt = !gt } const D = b * b - 4 * a * c; if (D < 0) return gt ? 'كل الأعداد الحقيقية' : 'لا يوجد حل'; const p = nf((-b - Math.sqrt(D)) / (2 * a)), q = nf((-b + Math.sqrt(D)) / (2 * a)), e = op.includes('=') ? '≤' : '<'; return gt ? 'x ' + e + ' ' + p + '  أو  ' + q + ' ' + e + ' x' : p + ' ' + e + ' x ' + e + ' ' + q }],
+  'Pol / Rec تحليل قوى': ['pol ثم x,y  أو  rec ثم r,θ', s => { const [m, v] = lines(s), [a, b] = nums(v); return m.trim() === 'rec' ? 'x=' + nf(a * Math.cos(b / R2D)) + '\ny=' + nf(a * Math.sin(b / R2D)) : 'r=' + nf(Math.hypot(a, b)) + '\nθ=' + nf(Math.atan2(b, a) * R2D) + '°' }],
+  'نسبة RATIO': ['a,b,d  (a:b = X:d)', s => { const [a, b, d] = nums(s); return 'X = ' + nf(a * d / b) }],
+  'توزيع طبيعي DIST': ['x, المتوسط, الانحراف المعياري', s => { const [x, m, sd] = nums(s), z = (x - m) / sd; let t = 0; const h = Math.abs(z) / 1000; for (let i = 0; i < 1000; i++) t += Math.exp(-(((i + .5) * h) ** 2) / 2) * h; t /= Math.sqrt(2 * Math.PI); return 'z=' + nf(z) + '\nP(X<x)=' + (.5 + Math.sign(z) * t).toFixed(6) }],
+  'ثوابت CONST': ['اكتب: g أو G أو c أو h أو e أو NA', s => { const k = { g: '9.80665 m/s²', G: '6.6743e-11', c: '299792458 m/s', h: '6.62607015e-34', e: '1.602176634e-19 C', NA: '6.02214076e23' }[s.trim()]; if (!k) throw 0; return k }],
+  'تحويلات CONV': ['القيمة ثم: in-cm, ft-m, lb-kg, kgf-N, km/h-m/s', s => { const [v, u] = lines(s), k = { 'in-cm': 2.54, 'ft-m': .3048, 'lb-kg': .45359237, 'kgf-N': 9.80665, 'km/h-m/s': 1 / 3.6 }, key = u.trim(), inv = key.split('-').reverse().join('-'), f = k[key] || 1 / k[inv]; if (!f) throw 0; return nf(calc(v) * f) }]
+});
+const dms = v => { const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60); return (v < 0 ? '-' : '') + d + '° ' + m + "' " + nf((a - d - m / 60) * 3600) + '"' };
+function calState() {
+  if (!mPanel || mPanel.style.display === 'none' || !Q('#mo')) return null;
+  const j = Q('#mj'); return { a: angU, k: lastKey, m: j ? j.value : '', e: j ? Q('#ma').value : Q('#mi').value, r: Q('#mo').value };
+}
+setInterval(() => {
+  if (!running || !hws || hws.readyState !== 1) return;
+  const x = { cal: calState(), pg: pages[pi].t || null }, sig = JSON.stringify(x);
+  if (sig !== calSig || Date.now() - calAt > 3000) { if (sig !== calSig) redraw(); calSig = sig; calAt = Date.now(); hsend({ t: 'ink', x }) }
+  const bar = Q('#pgbar'); if (bar) bar.style.display = source() === 'board' && pages[pi].img && !calState() ? 'flex' : 'none';
+}, 200);
+function calView(c) {
+  let b = Q('#lvcal'); if (!c) { if (b) b.remove(); return }
+  if (!b) { b = document.createElement('div'); b.id = 'lvcal'; b.dir = 'ltr'; Q('#lvst').appendChild(b) }
+  b.innerHTML = `<small>fx-991 · ${esc(c.a)} ${esc(c.m)}</small><p>${esc(c.e) || '0'}</p><h4>${esc(c.r)}</h4>` + (c.m ? '' : `<div>${KEYS.map(k => `<i class="${k === c.k ? 'on' : ''}">${k === 'DEG' ? esc(c.a) : k}</i>`).join('')}</div>`);
+}
+/* تكبير وتحريك صفحة الـ PDF لوحدها */
+function pgSet(s, x, y) { pages[pi].t = [Math.max(.3, Math.min(3, s)), Math.max(-2, Math.min(1, x)), Math.max(-2, Math.min(1, y))]; redraw() }
+function pgAct(a) {
+  const p = pages[pi], [s, x, y] = p.t || [1, 0, 0];
+  if (a === 'in' || a === 'out') { const n = s * (a === 'in' ? 1.15 : 1 / 1.15); pgSet(n, x - (n - s) / 2, y - (n - s) / 2) }
+  else if (a === 'R' || a === 'L') { const w = p.ar || 1, n = Math.min(1, .5 / w), side = (a === 'R' ? 1 : -1) * (.5 - w * n / 2); pgSet(n, (1 - n) / 2 + side, (1 - n) / 2) }
+  else if (a === 'hand') { pgDrag = !pgDrag; Q('#pgbar [data-p=hand]').classList.toggle('on', pgDrag); toast(pgDrag ? '✋ اسحب الصفحة بصباعك' : '✏️ رجعت للقلم') }
+  else { p.t = null; redraw() }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (b) pgAct(b.dataset.p);
+  if (stx && !Q('#pgbar')) stx.insertAdjacentHTML('beforeend', `<div id="pgbar" dir="rtl" style="display:none">${[['in', '➕'], ['out', '➖'], ['R', 'يمين ▶'], ['L', '◀ شمال'], ['hand', '✋'], ['fit', '⤢']].map(x => `<button type="button" data-p="${x[0]}">${x[1]}</button>`).join('')}</div>`);
+});
+document.head.insertAdjacentHTML('beforeend', `<style>#pgbar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:10002;gap:4px;padding:6px;border-radius:16px;background:#1a1d24ee;white-space:nowrap}#pgbar button{border:0;border-radius:10px;padding:10px;background:#2b303b;color:#fff}#pgbar button.on{background:#ffc933;color:#111}
+#mpan.side{right:auto;width:min(340px,60vw)}
+#lvcal{position:absolute;top:8px;left:8px;width:min(250px,62vw);z-index:6;background:#1a1d24;color:#fff;border-radius:14px;padding:8px;pointer-events:none;box-shadow:0 10px 30px #0008}#lvcal p,#lvcal h4{margin:4px 0;background:#dbe7d3;color:#111;border-radius:6px;padding:3px 6px;font:700 .9rem monospace;white-space:pre-wrap;word-break:break-all}#lvcal h4{text-align:right}#lvcal div{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}#lvcal i{font-style:normal;font-size:.55rem;text-align:center;background:#2b303b;border-radius:4px;padding:3px 0}#lvcal i.on{background:#ffc933;color:#111}</style>`);
+
+/* ---------- شكل الحاسبة الحديث + نتيجة فورية + سجل ---------- */
+let hist = [];
+const kc = k => /^[0-9.]$/.test(k) ? 'n' : /^[×÷+−]$/.test(k) || k === 'Ans' || k === '(' || k === ')' ? 'o' : k === 'AC' || k === '⌫' ? 'd' : k === '=' ? 'q' : 'f';
+function preview() {
+  const i = Q('#mi'), p = Q('#mpv'); if (!i || !p) return;
+  try { p.textContent = i.value && !i.value.includes('Ran#') ? '≈ ' + nf(calc(i.value)) : '' } catch (e) { p.textContent = '' }
+}
+const open0 = mOpen, act0 = mAct, state0 = calState, view0 = calView;
+mOpen = tab => {
+  open0(tab); if (tab !== 'calc') return;
+  const i = Q('#mi'); i.inputMode = 'none'; i.oninput = preview;
+  i.insertAdjacentHTML('beforebegin', '<div id="mh" dir="ltr"></div>'); i.insertAdjacentHTML('afterend', '<div id="mpv" dir="ltr"></div>');
+  mPanel.querySelectorAll('.mk button').forEach(b => b.className = kc(b.dataset.m.slice(2)));
+  Q('#mh').textContent = hist.join('\n');
+};
+mAct = async m => {
+  await act0(m);
+  if (m === 'k:=') { const i = Q('#mi'), o = Q('#mo'); if (i && o.value && o.value !== 'ERROR') { hist = [...hist, i.value + ' = ' + o.value].slice(-3); Q('#mh').textContent = hist.join('\n') } }
+  if (m.startsWith('k:')) preview();
+};
+calState = () => { const c = state0(); if (c && !c.m) { c.p = Q('#mpv') ? Q('#mpv').textContent : ''; c.h = hist.slice(-2).join('\n') } return c };
+calView = c => {
+  view0(c); const b = Q('#lvcal'); if (!b || !c || c.m) return;
+  b.querySelector('p').insertAdjacentHTML('beforebegin', `<small class="h">${esc(c.h || '')}</small>`);
+  if (!c.r && c.p) b.querySelector('h4').textContent = c.p;
+  b.querySelectorAll('i').forEach((e, n) => e.classList.add(kc(KEYS[n])));
+};
+/* زرار الحاسبة ظاهر طول البث: كاميرا أو شاشة أو سبورة */
+setInterval(() => {
+  if (!stx) return; let f = Q('#mfab');
+  if (!f) { f = document.createElement('button'); f.id = 'mfab'; f.type = 'button'; f.textContent = '🧮'; f.setAttribute('aria-label', 'الآلة الحاسبة'); f.onclick = () => mPanel && mPanel.style.display !== 'none' ? mClose() : mOpen('calc'); stx.appendChild(f) }
+  f.style.display = running ? '' : 'none';
+}, 500);
+document.head.insertAdjacentHTML('beforeend', `<style>
+#mfab{position:fixed;right:10px;bottom:210px;z-index:100250;width:56px;height:56px;border-radius:18px;border:0;font-size:1.6rem;background:linear-gradient(135deg,#22d3ee,#6366f1);box-shadow:0 8px 24px #6366f199}
+#mpan{background:linear-gradient(160deg,#151a2e,#0b0e1a);border:1px solid #6366f166;border-radius:24px}
+#mpan #mh,#lvcal .h{display:block;white-space:pre-wrap;color:#8b93b8;font:.75rem monospace;text-align:right}
+#mpan #mi,#mpan #mo{background:#07101f;color:#e6fbff;border:1px solid #22d3ee55;border-radius:12px;font-family:monospace;text-align:right}
+#mpan #mo{font-size:1.6rem;color:#5eead4}#mpv{color:#8b93b8;text-align:right;min-height:18px;font:.85rem monospace}
+#mpan .mk button{padding:8px 0;font-weight:700;box-shadow:0 3px 0 #0006}#mpan .mk button:active{transform:translateY(2px);box-shadow:none;filter:brightness(1.5)}
+#mpan .mk .f{font-size:.75rem;background:#252c4a;color:#c7d2fe}#mpan .mk .n{font-size:1.15rem;background:#e8ecf8;color:#0b0e1a}#mpan .mk .o{background:#4f46e5}#mpan .mk .d{background:#f97316}#mpan .mk .q{grid-column:span 4;background:linear-gradient(90deg,#06b6d4,#6366f1);font-size:1.3rem}
+#lvcal{width:min(290px,72vw);background:#0b0e1af2;border:1px solid #6366f188}#lvcal p,#lvcal h4{background:#07101f;color:#5eead4}
+#lvcal i.n{background:#e8ecf8;color:#0b0e1a}#lvcal i.o{background:#4f46e5}#lvcal i.d{background:#f97316}#lvcal i.q{grid-column:span 4;background:#06b6d4}#lvcal i.on{background:#ffc933;color:#111;transform:scale(1.25)}
+</style>`);
 })();
 document.head.insertAdjacentHTML('beforeend', '<style>.lvct{flex-wrap:wrap;justify-content:center;row-gap:6px;left:0!important;right:0!important;width:auto!important;transform:none!important}</style>');
 
