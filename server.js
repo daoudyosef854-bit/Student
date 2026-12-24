@@ -278,7 +278,7 @@ function lvInit(server) {
         if (!ws.host) return;
         const b = Buffer.isBuffer(data) ? data : Buffer.concat([].concat(data).map(x => Buffer.from(x)));
         if (b[0] === 5) { LV.page = b.length > 2 ? Buffer.from(b) : null; for (const c of lvAll) if (!c.host && c.readyState === 1) c.send(b, { binary: true }); }
-        else if ((b[0] === 3 || b[0] === 4) && LV.state === 'live') { for (const c of lvAll) if (!c.host && c.readyState === 1 && c.bufferedAmount < 200000) c.send(b, { binary: true }); }
+        else if ((b[0] === 3 || b[0] === 4) && LV.state === 'live') { for (const c of lvAll) if (!c.host && c.readyState === 1 && c.bufferedAmount < (b[0] === 3 ? 160000 : 40000)) c.send(b, { binary: true }); }
         else if (b[0] === 1 && (LV.state === 'live' || LV.state === 'paused')) { lvSeg = b; for (const c of lvAll) if (!c.host && c.readyState === 1) { try { c.send(b, { binary: true }); } catch (e) {} } }
         else if (b[0] === 2 && lvRec && (LV.state === 'live' || LV.state === 'paused')) lvRec.write(b.subarray(1));
         return;

@@ -207,7 +207,7 @@ function renderOv() {
   if (!ov) return; const live = S.state === 'live', wt = S.state === 'waiting', pa = S.state === 'paused', en = S.state === 'ended';
   Q('#lvt').textContent = S.title || 'بث مباشر'; zau(live); Q('#lvw').classList.toggle('on', wt); Q('#lvbrk').classList.toggle('on', pa); Q('#lvend').classList.toggle('on', en || S.state === 'idle');
   Q('#lvct').style.display = (live || pa) ? 'flex' : 'none'; Q('#lvbcm').style.display = S.cm === false ? 'none' : ''; if (S.cm === false) Q('#lvcmp').classList.remove('on'); Q('#lvhint').style.display = live ? '' : 'none'; Q('#lvch').style.display = (live || pa) ? '' : 'none';
-  if (wt) fillWait(Q('#lvw')); if (live && !started && !ms) { Q('#lvcn').classList.add('on'); Q('#lvcm').textContent = 'جاري الاتصال بالبث…'; Q('#lvtap').style.display = 'none' } if (wt || en) { if (ms) closeMse() } if (live || pa) { setTimeout(() => { if (live && !started) { Q('#lvhint').style.display = '' } }, 0) }
+  if (wt) fillWait(Q('#lvw')); if (live && !S.fast && !started && !ms) { Q('#lvcn').classList.add('on'); Q('#lvcm').textContent = 'جاري الاتصال بالبث…'; Q('#lvtap').style.display = 'none' } if (wt || en) { if (ms) closeMse() } if (live || pa) { setTimeout(() => { if (live && !started) { Q('#lvhint').style.display = '' } }, 0) }
 }
 
 
@@ -271,7 +271,7 @@ function myRecs() {
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
   box.innerHTML = '<h2>🎬 البثوث المباشرة</h2>' + (recs.map(r => `<a href="#/s/${esc(r.sid)}"><i>▶</i><span><b>${esc(r.title)}</b><small>${r.ts ? new Date(r.ts).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</small></span></a>`).join('') || '<p>لسه مفيش بثوث متسجلة. أي بث جديد هيظهر هنا.</p>');
 }
-new MutationObserver(() => myRecs()).observe(document.body, { childList: true, subtree: true });
+let recT = 0; new MutationObserver(() => { if (!recT) recT = setTimeout(() => { recT = 0; myRecs() }, 500) }).observe(document.body, { childList: true, subtree: true });
 function injectRecs() { myRecs();
   const nh = Q('#main .nh'); if (!nh) return; let sec = nh.querySelector('.lvrec');
   const on = ['waiting', 'live', 'paused'].includes(S.state), sig = on + JSON.stringify(recs);
@@ -452,12 +452,12 @@ function initMixer() {
   if (cam) { camV.srcObject = cam; camV.play().catch(() => { }) } if (scr) { scrV.srcObject = scr; scrV.play().catch(() => { }) }
   ac = new (window.AudioContext || window.webkitAudioContext)(); dest = ac.createMediaStreamDestination(); micG = ac.createGain(); const ms0 = cleanMic(ac, ac.createMediaStreamSource(mic)); analyser = ac.createAnalyser(); analyser.fftSize = 64; ms0.connect(micG); micG.connect(dest); micG.connect(analyser);
   if (scr && scr.getAudioTracks().length) { ac.createMediaStreamSource(new MediaStream(scr.getAudioTracks())).connect(dest) }
-  const vt = cv.captureStream(24).getVideoTracks(); try { vt[0].contentHint = 'detail' } catch (e) { }
+  const vt = cv.captureStream(10).getVideoTracks(); try { vt[0].contentHint = 'detail' } catch (e) { }
   stream = new MediaStream([...vt, ...dest.stream.getAudioTracks()]);
   const pv2 = Q('#stpv'); pv2.insertBefore(cv, pv2.firstChild); cv.style.cssText = 'width:100%;height:100%;display:block';
   cv.addEventListener('pointerdown', vdown); cv.addEventListener('pointermove', vmove); cv.addEventListener('pointerup', vup); cv.addEventListener('pointercancel', vup); cv.addEventListener('lostpointercapture', vup); Q('#ststage').classList.add('big', 'sqo'); syncInk();
   if (!Q('#stzm')) { const z = document.createElement('div'); z.id = 'stzm'; z.className = 'zm'; pv2.appendChild(z) }
-  timer = setInterval(() => { draw(); zmHost() }, 1000 / 24); draw(); renderTools();
+  timer = setInterval(() => { draw(); zmHost() }, 100); draw(); renderTools();
 }
 function zmHost() {
   const z = Q('#stzm'); if (!z) return; const on = running && source() === 'audio';
@@ -610,10 +610,9 @@ async function act(a, id) {
 function startRecorders() {
   if (recA || !stream) return;
   const send = (type, blob) => { if (hws && hws.readyState === 1) hws.send(new Blob([new Uint8Array([type]), blob])) };
-  recA = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1500000, audioBitsPerSecond: 128000 });
-  recA.ondataavailable = e => { if (e.data && e.data.size) send(2, e.data) }; recA.start(3000);
+  recA = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 350000, audioBitsPerSecond: 64000 });
+  recA.ondataavailable = e => { if (e.data && e.data.size) send(2, e.data) }; recA.start(1000);
   const seg = () => { if (!running) return; if (fastOn) { segT = setTimeout(seg, 3000); return } const r = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 900000, audioBitsPerSecond: 96000 }), ch = []; r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data) }; r.onstop = () => { if (ch.length) send(1, new Blob(ch)) }; r.start(); segR = r; segT = setTimeout(() => { if (!running) return; const old = r; seg(); try { old.stop() } catch (e) { } }, 3000) };
-  seg();
 }
 function endBroadcast() {
   const fin = () => { hsend({ t: 'end' }); stopAll() };
@@ -780,27 +779,40 @@ let fastOn = false, tap = null, sent = [], sentV = '', fsock = null;
 setInterval(() => {
   if (!running || !hws || hws.readyState !== 1) { if (tap && !running) { tap.disconnect(); tap = null } sent = []; sentV = ''; fastOn = false; return }
   if (fsock !== hws) { fsock = hws; sent = []; sentV = ''; fastOn = false }
-  const on = ['live', 'paused'].includes(S.state) && (board.bgm !== 'off' || source() === 'audio');
+  const on = ['live', 'paused'].includes(S.state);
   if (on !== fastOn || on !== !!S.fast) { fastOn = on; hsend({ t: 'fast', on }) }
-  const k = board.strokes, v = [view.z, view.x, view.y], kind = source(), sig = v.join() + kind + W + S.id;
+  const k = board.strokes, v = [view.z, view.x, view.y], kind = source() === 'cam' && !clean ? 'camink' : source(), sig = v.join() + kind + W + S.id;
   if (sig !== sentV) { sentV = sig; hsend({ t: 'ink', v, bg: kind, dim: [W, H] }) }
   const pts = a => a.map(p => [Math.round(p[0]), Math.round(p[1])]), ser = o => ({ c: o.c, w: Math.round(o.w * 10) / 10, e: o.e, a: o.a, sh: o.sh, p: pts(o.p) });
   if (sent.length > k.length || sent.some((x, i) => x.o !== k[i])) { sent = k.map(o => ({ o, n: o.p.length })); hsend({ t: 'ink', all: k.map(ser) }) }
   k.forEach((o, i) => { if (!sent[i]) { sent[i] = { o, n: o.p.length, k: o.sh ? o.p[1].join() : '' }; hsend({ t: 'ink', i, s: ser(o) }) } else if (o.sh) { const kk = o.p[1].join(); if (kk !== sent[i].k) { sent[i].k = kk; hsend({ t: 'ink', i, s: ser(o) }) } } else if (o.p.length > sent[i].n) { hsend({ t: 'ink', i, p: pts(o.p.slice(sent[i].n)) }); sent[i].n = o.p.length } });
-  if (!tap && ac && dest && fastOn) {
-    const src = ac.createMediaStreamSource(dest.stream), r = ac.sampleRate / 16000; tap = ac.createScriptProcessor(4096, 1, 1);
-    tap.onaudioprocess = e => { if (!fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 1500000) return; const d = e.inputBuffer.getChannelData(0), n = Math.floor(d.length / r), out = new Int16Array(n + 1); out[0] = 3; for (let i = 0; i < n; i++) { const a = Math.floor(i * r), z = Math.floor((i + 1) * r); let t = 0; for (let j = a; j < z; j++) t += d[j]; out[i + 1] = Math.max(-1, Math.min(1, t / (z - a))) * 32767 } hws.send(out.buffer) };
-    src.connect(tap); tap.connect(ac.destination);
-  }
+  if (ac && ac.state === 'suspended') ac.resume();
+  if (!tap && ac && dest && fastOn) startTap();
 }, 40);
+function sendPcm(d) { if (!fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 200000) return; const out = new Int16Array(d.length + 1); out[0] = 3; for (let i = 0; i < d.length; i++) out[i + 1] = Math.max(-1, Math.min(1, d[i])) * 32767; hws.send(out.buffer) }
+const TAP = `registerProcessor('lvtap', class extends AudioWorkletProcessor { constructor() { super(); this.o = new Float32Array(960); this.n = 0; this.t = 0; this.c = 0; this.p = 0 }
+  process(i) { const d = i[0][0]; if (d) for (let k = 0; k < d.length; k++) { this.t += d[k]; this.c++; this.p += 16000; if (this.p >= sampleRate) { this.p -= sampleRate; this.o[this.n++] = this.t / this.c; this.t = this.c = 0; if (this.n === 960) { this.port.postMessage(this.o.slice()); this.n = 0 } } } return true } })`;
+async function startTap() {
+  const a = ac; tap = { disconnect() { } };
+  try {
+    await a.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })));
+    if (a !== ac) return;
+    const n = new AudioWorkletNode(a, 'lvtap'); n.port.onmessage = e => sendPcm(e.data); a.createMediaStreamSource(dest.stream).connect(n); n.connect(a.destination); tap = n;
+  } catch (e) {
+    console.error(e); if (a !== ac) return;
+    const n = a.createScriptProcessor(2048, 1, 1), r = a.sampleRate / 16000;
+    n.onaudioprocess = ev => { const d = ev.inputBuffer.getChannelData(0), out = new Float32Array(Math.floor(d.length / r)); for (let i = 0; i < out.length; i++) out[i] = d[Math.floor(i * r)]; sendPcm(out) };
+    a.createMediaStreamSource(dest.stream).connect(n); n.connect(a.destination); tap = n;
+  }
+}
 let vac = null, nextT = 0, vink = { all: [], v: [1, 0, 0], bg: 'light' }, vraf = 0, vcv = null;
-function audioOn() { if (!vac) vac = new (window.AudioContext || window.webkitAudioContext)(); if (vac.state !== 'running') vac.resume() }
+function audioOn() { const C = window.AudioContext || window.webkitAudioContext; try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { } if (!vac) { try { vac = new C({ sampleRate: 16000, latencyHint: 'playback' }) } catch (e) { vac = new C() } } if (vac.state !== 'running') vac.resume() }
 document.addEventListener('click', () => { if (ov && ov.classList.contains('on')) audioOn() }, true);
 function playPcm(buf) {
   if (!vac || vac.state !== 'running' || (pv && pv.muted) || !ov.classList.contains('on')) return;
   const i = new Int16Array(buf), b = vac.createBuffer(1, i.length, 16000), f = b.getChannelData(0); for (let n = 0; n < i.length; n++) f[n] = i[n] / 32768;
-  const t = vac.currentTime; if (nextT > t + 3) nextT = t + .2; if (nextT < t) nextT = t + .2;
-  const rate = nextT - t > .6 ? 1.06 : 1; let sum = 0; for (let n = 0; n < f.length; n += 8) sum += f[n] * f[n];
+  const t = vac.currentTime; if (nextT > t + 1.5) nextT = t + .35; if (nextT < t + .02) nextT = t + .35;
+  const rate = nextT - t > .8 ? 1.03 : 1; let sum = 0; for (let n = 0; n < f.length; n += 8) sum += f[n] * f[n];
   ov.style.setProperty('--lvl', Math.min(1, Math.sqrt(sum / (f.length / 8)) * 6).toFixed(2));
   const src = vac.createBufferSource(); src.buffer = b; src.playbackRate.value = rate; src.connect(vac.destination); src.start(nextT); nextT += b.duration / rate;
 }
@@ -810,8 +822,10 @@ function inkDraw() {
     vraf = 0; if (!vcv) return; const x = vcv.getContext('2d'), layer = vcv.layer, l = layer.getContext('2d'), [z, px, py] = vink.v;
     l.setTransform(1, 0, 0, 1, 0, 0); l.clearRect(0, 0, PW, PH); l.setTransform(1.5 * z, 0, 0, 1.5 * z, 1.5 * px, 1.5 * py);
     vink.all.forEach(o => { if (o && o.p && o.p.length) strokeTo(l, o) });
-    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, PW, PH); if (vpage) x.drawImage(vpage, 1.5 * px, 1.5 * py, PW * z, PH * z); x.drawImage(layer, 0, 0);
-    if (pip && Date.now() - pipAt < 2000) { x.drawImage(pip, 27, PH - 222, 324, 195); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(27, PH - 222, 324, 195) }
+    x.fillStyle = vink.bg === 'dark' ? '#12202f' : '#f8fafc'; x.fillRect(0, 0, PW, PH); if (vpage) x.drawImage(vpage, 1.5 * px, 1.5 * py, PW * z, PH * z); const vid = ['cam', 'camink', 'screen'].includes(vink.bg), fresh = pip && Date.now() - pipAt < 3000;
+    if (vid) { x.fillStyle = '#000'; x.fillRect(0, 0, PW, PH); if (fresh) { const k = Math.min(PW / pip.width, PH / pip.height); x.drawImage(pip, (PW - pip.width * k) / 2, (PH - pip.height * k) / 2, pip.width * k, pip.height * k) } }
+    if (vink.bg !== 'cam') x.drawImage(layer, 0, 0);
+    if (!vid && fresh) { x.drawImage(pip, 27, PH - 222, 324, 195); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(27, PH - 222, 324, 195) }
   });
 }
 setInterval(() => {
@@ -828,7 +842,8 @@ function cleanMic(a, src) {
   const hi = a.createBiquadFilter(); hi.type = 'highpass'; hi.frequency.value = 90;
   const lo = a.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 7500;
   const c = a.createDynamicsCompressor(); c.threshold.value = -24; c.ratio.value = 3; c.attack.value = .005; c.release.value = .25;
-  src.connect(hi); hi.connect(lo); lo.connect(c); return c;
+  const up = a.createGain(); up.gain.value = 1.15; const lim = a.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .1;
+  src.connect(hi); hi.connect(lo); lo.connect(c); c.connect(up); up.connect(lim); if (a.state === 'suspended') a.resume(); return lim;
 }
 function popCm(c) {
   const v = Q('#stcmv'); if (!v) return; const d = document.createElement('div'); d.innerHTML = cmLine(c); v.appendChild(d);
@@ -839,14 +854,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>.stx .stcmv{position:absol
 /* كاميرا المعلم للطلاب في وضع السبورة */
 let pip = null, pipAt = 0, camSmall = null, camWas = false;
 function camIn(buf) { if (!buf.byteLength) { pip = null; return inkDraw() } createImageBitmap(new Blob([buf], { type: 'image/jpeg' })).then(b => { if (pip) pip.close(); pip = b; pipAt = Date.now(); inkDraw() }).catch(() => { }) }
+let camBusy = false, camLast = 0;
 setInterval(() => {
-  if (!running || !fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 100000) return;
-  const t = cam && cam.getVideoTracks()[0], has = !!(t && t.enabled && camV.videoWidth);
+  if (!running || !fastOn || S.state !== 'live' || !hws || hws.readyState !== 1 || hws.bufferedAmount > 40000 || camBusy) return;
+  const src = source(), full = src === 'cam' || src === 'screen';
+  if (Date.now() - camLast < (full ? 200 : 330)) return;
+  const v = src === 'screen' ? scrV : camV, has = src !== 'audio' && !!((src === 'screen' ? scr : cam) && v.videoWidth);
   if (!has) { if (camWas) { camWas = false; hws.send(new Uint8Array([4, 0])) } return }
-  camWas = true; if (!camSmall) { camSmall = document.createElement('canvas'); camSmall.width = 240; camSmall.height = 144 }
-  const c = camSmall.getContext('2d'), k = Math.max(240 / camV.videoWidth, 144 / camV.videoHeight), w = camV.videoWidth * k, h = camV.videoHeight * k;
-  c.drawImage(camV, (240 - w) / 2, (144 - h) / 2, w, h);
-  camSmall.toBlob(b => b && b.arrayBuffer().then(a => { if (!hws || hws.readyState !== 1) return; const out = new Uint8Array(a.byteLength + 2); out[0] = 4; out.set(new Uint8Array(a), 2); hws.send(out) }), 'image/jpeg', .6);
+  camWas = true; camLast = Date.now(); camBusy = true; if (!camSmall) camSmall = document.createElement('canvas');
+  const cw = src === 'screen' ? 960 : full ? 480 : 240, ch = Math.round(cw * (full ? v.videoHeight / v.videoWidth : .6));
+  if (camSmall.width !== cw || camSmall.height !== ch) { camSmall.width = cw; camSmall.height = ch }
+  const k = Math.max(cw / v.videoWidth, ch / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
+  camSmall.getContext('2d').drawImage(v, (cw - w) / 2, (ch - h) / 2, w, h);
+  const bin = atob(camSmall.toDataURL('image/jpeg', .5).split(',')[1]), out = new Uint8Array(bin.length + 2); out[0] = 4; for (let i = 0; i < bin.length; i++) out[i + 2] = bin.charCodeAt(i); hws.send(out); camBusy = false;
 }, 100);
 /* شكل شاشة الانتظار والمشاهدة */
 setInterval(() => {

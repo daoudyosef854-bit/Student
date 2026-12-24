@@ -699,7 +699,11 @@ body{background:radial-gradient(900px 520px at 100% -8%,#c9d4ff55,transparent 60
 @media (prefers-reduced-motion:reduce){.nh .subs>div>a{animation:none}}
 </style>
 <script src="/live.js" defer></script>
-<style>#lvB[hidden]{display:none!important}</style>
+<style>#lvB[hidden]{display:none!important}
+/* وضع السرعة: بدون خلفيات متحركة ولا تأثيرات تقيلة */
+.fx,#cv,#geo .eq{display:none!important}
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-attachment:scroll!important}
+</style><script>document.documentElement.classList.add('calm')</script>
 </head>
 <body>
 <div class="fx" aria-hidden="true"><span style="left:6%;animation-duration:19s;animation-delay:-0s">π</span><span style="left:18%;animation-duration:25s;animation-delay:-8s">∑</span><span style="left:32%;animation-duration:21s;animation-delay:-3s">∫</span><span style="left:48%;animation-duration:27s;animation-delay:-14s">√</span><span style="left:62%;animation-duration:22s;animation-delay:-6s">∞</span><span style="left:76%;animation-duration:24s;animation-delay:-11s">θ</span><span style="left:90%;animation-duration:26s;animation-delay:-17s">x²</span></div>
