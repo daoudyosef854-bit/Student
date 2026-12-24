@@ -13,8 +13,8 @@ const crypto = require('crypto');
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
-const SUP = process.env.SUPERVISOR_NAME || 'يوسف داود';
-const PLATFORM = process.env.PLATFORM_NAME || SUP + ' — مشرف المنصة';   // الاسم اللي بيظهر في الإشعارات
+const SUP = process.env.SUPERVISOR_NAME || process.env.ADMIN_NAME || 'يوسف داوود';
+const PLATFORM = process.env.PLATFORM_NAME || 'منشئ المنصة ' + SUP;   // الاسم اللي بيظهر في الإشعارات
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
 const AI_MODEL = process.env.QUIZ_MODEL || 'claude-sonnet-4-6';
@@ -226,7 +226,8 @@ const lvSend = (c, o) => { try { if (c.readyState === 1) c.send(JSON.stringify(o
 const lvState = () => { const o = { t: 'state', s: lvPub() }; for (const c of lvAll) lvSend(c, o); };
 const inkSend = () => { for (const c of lvAll) if (!c.host) lvSend(c, { t: 'ink', ...LV.ink }); };
 const lvCount = () => [...lvAll].filter(c => !c.host).length;
-const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', people: [...lvAll].filter(c => !c.host).slice(0, 300).map(c => ({ id: c.id, name: c.name, mod: !!c.mod })), n: names.length, list: [...new Set(names)].slice(0, 300) }; for (const c of lvAll) if (c.host) lvSend(c, o); }, 700); };
+const lvViewers = () => { clearTimeout(lvVT); lvVT = setTimeout(() => { const names = [...lvAll].filter(c => !c.host).map(c => c.name); const o = { t: 'viewers', people: [...lvAll].filter(c => !c.host).slice(0, 300).map(c => ({ id: c.id, name: c.name, mod: !!c.mod })), n: names.length, list: [...new Set(names)].slice(0, 300) }; const grid = { t: 'grid', n: names.length, names: names.slice(0, 40).map(x => String(x).trim().split(/\s+/)[0]) };   // للطلاب: الاسم الأول فقط
+  for (const c of lvAll) lvSend(c, c.host ? o : grid); }, 700); };
 function lvGo() { if (LV.state !== 'waiting') return; clearTimeout(lvWaitT); LV.state = 'live'; LV.started = Date.now(); lvState(); }
 function lvFix(fp, cb) {
   const out = fp.replace(/\.webm$/, '-fix.webm');
@@ -283,6 +284,11 @@ function lvInit(server) {
         return;
       }
       let m; try { m = JSON.parse(String(data)); } catch (e) { return; }
+      if (ws.host && m.t === 'cm') {   // رسالة نصية من صاحب البث
+        const text = String(m.text || '').trim().slice(0, 200), t = Date.now(); if (!text) return;
+        const c = { id: t.toString(36) + 'h', name: '🎓 ' + SUP, text, ts: t }; (LV.cmList = LV.cmList || []).push(c); if (LV.cmList.length > 60) LV.cmList.shift();
+        for (const x of lvAll) lvSend(x, { t: 'cm', c }); return;
+      }
       if (!ws.host && !(ws.mod && (m.t === 'allow' || m.t === 'cmdel'))) {
         const live = LV.state === 'live' || LV.state === 'paused' || LV.state === 'waiting';
         if (m.t === 'cm' && live && LV.cm !== false) {
