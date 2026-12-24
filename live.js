@@ -354,7 +354,7 @@ function admBox() {
       bx.innerHTML = '<h3>🔴 مركز البث المباشر</h3><p class="empty" style="padding:0 0 10px">بث بالكاميرا أو صوت فقط، سبورة بالقلم، مشاركة شاشة، شاشة انتظار احترافية، إشعار للكل، وتسجيل تلقائي ينزل للطلاب.</p><div class="row"><span class="tag" id="lvst2">…</span><button class="btn bad" id="lvopen">🎬 فتح استوديو البث</button></div>';
       bx.querySelector('#lvopen').onclick = openStudio;
       bx.insertAdjacentHTML('afterend', `<div class="box" id="lvnbox"><h3>📣 إشعار إجباري للطلاب</h3><p class="empty" style="padding:0 0 10px">بيظهر للطالب فوق الشاشة ولازم يضغط «تمام» + بيوصله كإشعار على موبايله. مناسب لإعلان أو تنبيه تقصير.</p>
-<div class="row"><select id="lvn_k"><option value="ann">📢 إعلان</option><option value="warn">⚠️ تنبيه تقصير</option><option value="imp">⭐ هام</option></select><select id="lvn_to"><option value="all">كل الطلاب</option><option value="lagging">المتأخرين في المحاضرات فقط</option><option value="one">طالب محدد…</option></select><select id="lvn_u" style="display:none"></select></div>
+<div class="row"><select id="lvn_k"><option value="ann">📢 إعلان</option><option value="warn">⚠️ تنبيه تقصير</option><option value="imp">⭐ هام</option></select><select id="lvn_to"><option value="all">كل الطلاب</option><option value="lagging">المتأخرين في المحاضرات فقط</option><option value="one">مستخدم محدد…</option><option value="admin1">📱 لنفسي (الأدمن)</option></select><select id="lvn_u" style="display:none"></select></div>
 <div class="row"><input id="lvn_t" placeholder="العنوان" maxlength="80"></div><div class="row"><textarea id="lvn_x" rows="3" maxlength="400" placeholder="نص الرسالة — ولو للمتأخرين تقدر تكتب {name} و{n} (اسم الطالب وعدد محاضراته الفايتة)" style="width:100%"></textarea></div>
 <div class="row"><button class="btn bad" id="lvn_s">🚀 أرسل الإشعار الإجباري</button></div></div>`);
       const to = Q('#lvn_to'), us = Q('#lvn_u');
@@ -363,7 +363,7 @@ function admBox() {
         const text = Q('#lvn_x').value.trim(); if (!text) return toast('اكتب نص الرسالة');
         const body = { kind: Q('#lvn_k').value, to: to.value === 'one' ? us.value : to.value, title: Q('#lvn_t').value.trim(), text };
         const r = await fetch('/api/notices/send', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).catch(() => null);
-        toast(r && r.ok ? '✅ اتبعت لـ ' + r.n + ' طالب' : 'فشل الإرسال'); if (r && r.ok) Q('#lvn_x').value = '';
+        toast(r && r.ok ? '✅ اتبعت · وصل لـ ' + r.devices + ' جهاز مفعّل' : 'فشل الإرسال'); if (r && r.ok) Q('#lvn_x').value = '';
       };
     }
   }
@@ -782,7 +782,8 @@ async function pollNotices() {
 const b64u = k => { const p = '='.repeat((4 - k.length % 4) % 4), r = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))) };
 async function ensureSub() {
   try { const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
-    if (!sub) { const k = ((await api('/api/push/key')) || {}).key; if (!k) return; sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k) }) }
+    const k = ((await api('/api/push/key')) || {}).key; if (!k) return; if (sub && sub.options.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) !== String(b64u(k))) { await sub.unsubscribe(); sub = null }
+    if (!sub) { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k) }) }
     await fetch('/api/push/sub', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub.toJSON()) }) } catch (e) { }
 }
 function pushGate() {

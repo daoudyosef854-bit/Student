@@ -1,40 +1,51 @@
-// غرف تحدي الرياضيات (في الذاكرة)
+// من سيربح المليون — فريقين (الغرف في الذاكرة)
 const crypto = require('crypto');
-const rooms = new Map(), seen = new Map();
-module.exports = ({ uid, b, DB, adminName }) => {
+const bank = require('./questions');
+const rooms = new Map();
+const PRIZE = [100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+module.exports = ({ uid, b, DB, adminName, save }) => {
+  const adm = uid === 'admin1';
+  if (b.a === 'toggle' && adm) { DB.gameOpen = DB.gameOpen === false; save(); if (!DB.gameOpen) rooms.clear(); }
+  const open = DB.gameOpen !== false;
+  if (b.a === 'status' || b.a === 'toggle' || (!open && !adm)) return { status: true, open, adm };
   const now = Date.now();
-  const codeOf = id => String(parseInt(crypto.createHmac('sha256', DB.secret).update(id).digest('hex').slice(0, 10), 16) % 900000 + 100000);
-  const nameOf = id => id === 'admin1' ? adminName : String((DB.c.users[id] || {}).name || 'طالب').split(/\s+/).slice(0, 2).join(' ');
-  for (const [k, r] of rooms) if (now - r.ts > 15 * 60000) rooms.delete(k);
-  seen.set(uid, now);
-  const leave = () => { for (const [k, r] of rooms) { delete r.p[uid]; if (!Object.keys(r.p).length) rooms.delete(k); else if (r.host === uid) r.host = Object.keys(r.p)[0]; } };
-  const playing = r => r.start && now < r.start + 62000;
+  const name = uid === 'admin1' ? adminName : String((DB.c.users[uid] || {}).name || 'طالب').split(/\s+/).slice(0, 2).join(' ');
+  for (const [k, r] of rooms) {
+    for (const [id, p] of Object.entries(r.p)) if (now - p.ts > 20000) delete r.p[id];
+    if (!Object.keys(r.p).length) rooms.delete(k);
+  }
   let r = [...rooms.values()].find(x => x.p[uid]);
-  if (b.a === 'create') { leave(); r = { id: crypto.randomBytes(5).toString('hex'), host: uid, p: { [uid]: { s: 0 } }, inv: new Set(), start: 0, seed: 0, ts: now }; rooms.set(r.id, r); }
-  else if (b.a === 'invite') {
-    if (!r) return { error: 'اعمل غرفة الأول' };
-    const to = [...Object.keys(DB.c.users), 'admin1'].find(id => codeOf(id) === String(b.code));
-    if (!to || to === uid) return { error: 'المعرّف ده مش موجود' };
-    r.inv.add(to);
-    if (now - (seen.get(to) || 0) > 20000) return { ...view(r), msg: 'اتبعتت الدعوة، بس ' + nameOf(to) + ' مش على الرئيسية دلوقتي' };
-    return { ...view(r), msg: 'اتبعتت الدعوة لـ ' + nameOf(to) };
-  }
-  else if (b.a === 'join') {
-    const t = rooms.get(String(b.id));
-    if (!t || !t.inv.has(uid) || playing(t) || Object.keys(t.p).length >= 8) return { error: 'التحدي مش متاح' };
-    leave(); t.p[uid] = { s: 0 }; t.inv.delete(uid); r = t;
-  }
-  else if (b.a === 'start' && r && r.host === uid && !playing(r) && Object.keys(r.p).length > 1) {
-    r.start = now + 4000; r.seed = crypto.randomInt(1, 1e9); for (const p of Object.values(r.p)) p.s = 0;
-  }
-  else if (b.a === 'score' && r && playing(r)) r.p[uid].s = Math.max(0, Math.min(2000, +b.s || 0));
-  else if (b.a === 'decline') { const t = rooms.get(String(b.id)); if (t) t.inv.delete(uid); }
-  else if (b.a === 'leave') { leave(); r = null; }
-  if (r) { r.ts = now; return view(r); }
-  const i = [...rooms.values()].find(x => x.inv.has(uid) && !playing(x));
-  return { code: codeOf(uid), invite: i ? { id: i.id, from: nameOf(i.host) } : null };
-  function view(r) {
-    return { code: codeOf(uid), room: { host: r.host === uid, seed: r.seed, startIn: r.start ? r.start - now : null,
-      players: Object.entries(r.p).map(([id, p]) => ({ n: nameOf(id), s: p.s, me: id === uid })).sort((a, b) => b.s - a.s) } };
-  }
+  const leave = () => { if (r) { delete r.p[uid]; r = null; } };
+  const small = t => Object.values(r.p).filter(p => p.t === t).length;
+  const join = x => { x.p[uid] = { pid: ++x.n, n: name, t: 0, ts: now, in: [], mic: false }; r = x; r.p[uid].t = small(0) - 1 > small(1) ? 1 : 0; };
+  if (b.a === 'create') {
+    leave(); let code; do code = String(crypto.randomInt(100000, 999999)); while (rooms.has(code));
+    const x = { code, p: {}, n: 0, chat: [], phase: 'lobby', i: 0, score: [0, 0], used: new Set() }; rooms.set(code, x); join(x);
+  } else if (b.a === 'join') {
+    const x = rooms.get(String(b.code));
+    if (!x) return { error: 'الكود غير صحيح' };
+    if (x !== r) { if (Object.keys(x.p).length >= 10) return { error: 'الغرفة كاملة' }; leave(); join(x); }
+  } else if (b.a === 'leave') leave();
+  if (!r) return { rooms: [...rooms.values()].filter(x => x.phase === 'lobby').slice(0, 8).map(x => ({ code: x.code, n: Object.keys(x.p).length, host: Object.values(x.p)[0].n })) };
+  const me = r.p[uid]; me.ts = now;
+  const host = () => Object.keys(r.p)[0] === uid;
+  const ask = () => { r.q = bank(r.i, r.used); r.phase = 'q'; r.end = now + 35000; r.votes = {}; r.cut = [null, null]; };
+  if (b.a === 'team' && r.phase === 'lobby') me.t = b.t ? 1 : 0;
+  if (b.a === 'mic') me.mic = !!b.on;
+  if (b.a === 'chat' && String(b.text || '').trim()) { r.chat.push({ n: name, t: me.t, x: String(b.text).trim().slice(0, 200) }); r.chat = r.chat.slice(-40); }
+  if (b.a === 'sig') { const to = Object.values(r.p).find(p => p.pid === b.to); if (to && to.in.length < 30) to.in.push({ from: me.pid, d: b.d }); }
+  if (b.a === 'start' && host() && ['lobby', 'over'].includes(r.phase) && small(0) && small(1)) { r.i = 0; r.score = [0, 0]; r.lives = [3, 3]; r.half = [false, false]; ask(); }
+  if (b.a === 'vote' && r.phase === 'q' && b.i === r.i && [0, 1, 2, 3].includes(b.c)) r.votes[uid] = b.c;
+  if (b.a === 'half' && r.phase === 'q' && !r.half[me.t]) { r.half[me.t] = true; r.cut[me.t] = [0, 1, 2, 3].filter(i => i !== r.q.c).sort(() => Math.random() - .5).slice(0, 2); }
+  if (r.phase === 'q' && (now >= r.end || Object.keys(r.p).every(id => id in r.votes))) {
+    r.pick = [0, 1].map(t => { const c = [0, 0, 0, 0]; for (const [id, v] of Object.entries(r.votes)) if (r.p[id] && r.p[id].t === t) c[v]++; const m = Math.max(...c); return m && c.filter(x => x === m).length === 1 ? c.indexOf(m) : -1; });
+    r.pick.forEach((p, t) => { if (p === r.q.c) r.score[t] = PRIZE[r.i]; else { r.lives[t]--; r.score[t] = r.score[t] >= 32000 ? 32000 : r.score[t] >= 1000 ? 1000 : 0; } });
+    r.phase = 'reveal'; r.end = now + 6000;
+  } else if (r.phase === 'reveal' && now >= r.end) { if (r.i >= PRIZE.length - 1 || r.lives.some(l => l <= 0)) r.phase = 'over'; else { r.i++; ask(); } }
+  const inbox = me.in.splice(0);
+  return { code: r.code, host: host(), me: { pid: me.pid, t: me.t, mic: me.mic }, phase: r.phase, i: r.i, score: r.score, lives: r.lives || [3, 3], prize: PRIZE[r.i],
+    left: Math.max(0, Math.ceil((r.end - now) / 1000) || 0),
+    q: r.q && r.phase !== 'lobby' ? { q: r.q.q, o: r.q.o, c: r.phase === 'q' ? null : r.q.c } : null,
+    my: r.votes ? r.votes[uid] : null, cut: r.cut ? r.cut[me.t] : null, half: r.half ? r.half[me.t] : false, pick: r.phase === 'q' ? null : r.pick,
+    players: Object.entries(r.p).map(([id, p]) => ({ pid: p.pid, n: p.n, t: p.t, mic: p.mic, done: !!(r.votes && id in r.votes) })), chat: r.chat, inbox };
 };

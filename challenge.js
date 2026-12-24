@@ -1,112 +1,117 @@
-/* تحدي العباقرة: فردي أو جماعي */
+/* من سيربح المليون — فريقين مع دردشة وصوت */
 (() => {
-const css = `#chCard{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0;padding:18px;border:1px solid #ffd76a99;border-radius:26px;background:linear-gradient(130deg,#1b2a78,#4b2a9c 60%,#0f5f86);color:#fff;font-family:inherit;text-align:start;cursor:pointer;box-shadow:0 12px 30px #1b2a7855;position:relative;overflow:hidden}
-#chCard::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#ffffff30 50%,transparent 60%);transform:translateX(-100%);animation:chS 3.5s infinite}
-@keyframes chS{40%,100%{transform:translateX(100%)}}
-#chCard{flex-wrap:wrap;cursor:default}#chCard .bt{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;position:relative;z-index:1}#chCard .bt button{padding:14px;border:0;border-radius:18px;font:800 1.05rem inherit;font-family:inherit;cursor:pointer;background:#ffd76a;color:#1b1540;box-shadow:0 5px 0 #0004}#chCard .bt button+button{background:#fff}#chCard::after{pointer-events:none}
-#chCard i{font-style:normal;font-size:2.4rem}#chCard span{flex:1}#chCard b{display:block;font-size:1.3rem;color:#ffd76a}#chCard small{opacity:.85}#chCard em{font-style:normal;background:#ffd76a;color:#1b1540;font-weight:800;padding:8px 16px;border-radius:99px}
-#ch{position:fixed;inset:0;z-index:150000;overflow:auto;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 0,#2a2275,#080b22 70%);color:#fff;text-align:center;direction:rtl}
-#ch .w{width:min(100%,430px)}#ch h2{color:#ffd76a}#ch button,#ch input{width:100%;box-sizing:border-box;margin:6px 0;padding:15px;border-radius:18px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:800 1.15rem inherit;font-family:inherit;text-align:center}
-#ch button{cursor:pointer}#ch button.g{background:#ffd76a;color:#1b1540;border:0}#ch button.ok{background:#16a368}#ch button.no{background:#d63b5c}
-#ch .r{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;margin:5px 0;border-radius:14px;background:#ffffff12}#ch .r.me{border:1px solid #7dffa8}
-#ch .q{margin:14px 0;padding:30px 8px;border-radius:26px;border:2px solid #5be7ff;box-shadow:0 0 30px #5be7ff55;font:800 2.4rem Georgia,serif;direction:ltr}
-#ch .o{display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:ltr}#ch .code{font:800 2rem monospace;letter-spacing:6px;color:#ffd76a}
-#ch{background:radial-gradient(circle at 15% 10%,#5b3fd155,transparent 45%),radial-gradient(circle at 85% 90%,#0fa3b144,transparent 45%),#080b22}
-#ch .w{padding:20px 16px;border-radius:32px;background:linear-gradient(170deg,#ffffff17,#ffffff08);border:1px solid #ffffff26;box-shadow:0 30px 70px #0008}
-#ch button{transition:transform .12s}#ch button:active{transform:scale(.96)}
-#ch button.g{background:linear-gradient(135deg,#ffe39a,#ffc933);box-shadow:0 10px 24px #ffc93344}
-#ch #solo{background:linear-gradient(135deg,#ff8a3d,#e0447c);color:#fff}#ch #grp{background:linear-gradient(135deg,#2f7cf6,#7a3fd1)}
-#ch .o button{min-height:84px;font-size:1.8rem;border-radius:24px;background:linear-gradient(160deg,#ffffff24,#ffffff0d);box-shadow:0 6px 0 #0005}
-#ch .o button.ok{background:#16a368}#ch .o button.no{background:#d63b5c;animation:chX .3s}
-@keyframes chX{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-#ch .bar{height:10px;border-radius:9px;background:#ffffff1c;overflow:hidden;margin:10px 0}#ch .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7dffa8,#ffc933,#ff5470);transition:width .2s linear}
-#ch .q{background:linear-gradient(160deg,#1b2a78,#10164a);animation:chP .25s}@keyframes chP{from{opacity:.4;transform:scale(.95)}}`;
-document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
-let box, clock, poll, code = '', mode = '', game = null, seed = 0, invited = '';
-const api = async o => { try { const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+document.head.insertAdjacentHTML('beforeend', `<style>#chCard{display:block;width:100%;margin:14px 0;padding:20px;border:2px solid #ffd76a;border-radius:26px;background:radial-gradient(circle at 50% 0,#3a2aa8,#0b0d33);color:#ffd76a;font:900 1.3rem inherit;font-family:inherit;cursor:pointer;box-shadow:0 12px 30px #1b2a7866}#chCard small{display:block;color:#fff;font-size:.85rem}
+#ch{position:fixed;inset:0;z-index:150000;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px;background:radial-gradient(circle at 50% 0,#2e2590,#05061a 70%);color:#fff;text-align:center;direction:rtl}#ch>div{max-width:520px;margin:auto}
+#ch::before{content:"";position:fixed;inset:0;pointer-events:none;background:conic-gradient(from 160deg at 15% -5%,transparent,#6f7bff30 20deg,transparent 40deg),conic-gradient(from 160deg at 85% -5%,transparent,#ffd76a26 20deg,transparent 40deg);animation:sw 5s ease-in-out infinite alternate}@keyframes sw{to{opacity:.4}}#ch>div{position:relative}
+#ch h2{color:#ffd76a;text-shadow:0 0 18px #ffb020;margin:6px}#ch .hx{clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);border:0;border-radius:0}
+#ch .tm{background:linear-gradient(#16307a,#080c2c);box-shadow:0 0 18px #3aa0ff66}#ch .tm+.tm{background:linear-gradient(#6b4508,#1d1204);box-shadow:0 0 18px #ffb02066}#ch .hr{font-size:1.2rem;letter-spacing:3px}
+#ch .clk{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;border:5px solid #ffd76a;font-size:1.4rem;font-weight:900;background:#05061a;box-shadow:0 0 22px #ffd76a88}#ch .clk.hot{border-color:#ff4d6d;animation:sw .5s infinite alternate}
+#ch button,#ch input{font:700 1rem inherit;font-family:inherit;border-radius:40px;border:2px solid #7d8cff;background:#10144a;color:#fff;padding:11px 16px;margin:4px}#ch button.g{background:#ffd76a;color:#14123a;border-color:#ffd76a}#ch button:disabled{opacity:.35}
+#ch .row{display:flex;gap:8px;align-items:stretch}#ch .row>*{flex:1;min-width:0}#ch .tm{border:2px solid;border-radius:18px;padding:8px;border-color:#3aa0ff}#ch .tm+.tm{border-color:#ffb020}
+#ch .q{margin:12px 0;padding:26px 9%;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);background:linear-gradient(#232c8f,#0a0d38 45%,#232c8f);font-size:1.25rem;font-weight:800;box-shadow:0 0 24px #5b6cff77}#ch .op{width:calc(50% - 8px);min-height:58px}#ch .op.sel{background:#d98200;border-color:#ffd76a}#ch .op.ok{background:#0d9a55;border-color:#6dffb0}#ch .op.no{background:#a3243b}
+#ch .log{height:130px;overflow:auto;text-align:start;background:#0007;border-radius:16px;padding:8px;margin-top:10px}#ch .pz{color:#ffd76a;font-size:1.5rem;font-weight:900}</style>`);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const $ = s => box && box.querySelector(s);
-const rows = p => p.map((x, i) => `<div class="r${x.me ? ' me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1} ${esc(x.n)}</span><b>${x.s}</b></div>`).join('');
-function close() { clearInterval(clock); clearInterval(poll); if (box) box.remove(); box = null; game = null; if (mode === 'group') api({ a: 'leave' }); mode = ''; }
-function screen(name, html) {
-  if (!box) { box = document.createElement('div'); box.id = 'ch'; box.setAttribute('role', 'dialog'); document.body.appendChild(box); }
-  box.dataset.s = name; box.innerHTML = `<div class="w">${html}<button data-x>خروج</button></div>`; $('[data-x]').onclick = close;
+let box, timer, S = {}, stream = null, ice, peers = {}, busy = false;
+const api = async b => { try { return await (await fetch('/api/game', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json(); } catch (e) { return null; } };
+const act = async b => { const x = await api(b); if (x) draw(x); };
+const names = ['🔵 الفريق الأزرق', '🟡 الفريق الذهبي'];
+function open() {
+  box = document.createElement('div'); box.id = 'ch'; document.body.appendChild(box);
+  box.innerHTML = `<div><button data-g="x">✕ خروج</button><h2>🏆 تحدي المليون</h2><div style="color:#cfd4ff;font-weight:800;margin-bottom:8px">✦ من إنشاء يوسف محمد ✦</div><div id="gm"></div><div id="gc" hidden><div class="log" id="gl"></div><div class="row"><input id="gi" maxlength="200" placeholder="اكتب رسالة..."><button data-g="send" class="g" style="flex:0 0 auto">إرسال</button></div><button data-g="mic" id="gmic">🎙️ افتح المايك</button></div></div>`;
+  box.onclick = click; box.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'gi') send(); };
+  act({ a: 'state' }); timer = setInterval(async () => { if (busy) return; busy = true; await act({ a: 'state' }); busy = false; }, 1000);
 }
-const on = (s, f) => { const e = $(s); if (e) e.onclick = f; };
-function menu() {
-  clearInterval(poll); mode = '';
-  screen('menu', `<h2>🧠 تحدي العباقرة</h2><p>حل أكبر عدد من المسائل في 60 ثانية</p><button class="g" id="solo">🎯 العب فردي</button><button id="grp">👥 تحدي مع أصحابك</button><p>معرّفك</p><div class="code">${code || '...'}</div>`);
-  on('#solo', () => { mode = 'solo'; play(Math.floor(Math.random() * 1e9) + 1, 3000); });
-  on('#grp', async () => { const d = await api({ a: 'create' }); if (d && d.room) group(d); });
-}
-function group(d) {
-  mode = 'group'; lobby(d); clearInterval(poll);
-  poll = setInterval(async () => { const x = await api({ a: 'state' }); if (x && x.room && mode === 'group') update(x); }, 1000);
-}
-function lobby(d) {
-  screen('lobby', `<h2>👥 غرفة التحدي</h2><p>معرّفك: <b>${code}</b></p><input id="code" inputmode="numeric" maxlength="6" placeholder="اكتب معرّف صاحبك"><button id="inv">📨 ابعت دعوة</button><p id="msg"></p><div id="list"></div><button class="g" id="go"></button>`);
-  on('#inv', async () => { const x = await api({ a: 'invite', code: $('#code').value.trim() }); if ($('#msg')) $('#msg').textContent = x ? x.error || x.msg : 'مفيش اتصال'; });
-  on('#go', async () => { const x = await api({ a: 'start' }); if (x && x.room) update(x); });
-  update(d);
-}
-function update({ room }) {
-  if (room.startIn > -60000 && room.startIn !== null && room.seed !== seed) return play(room.seed, room.startIn);
-  if ($('#list')) $('#list').innerHTML = rows(room.players);
-  if ($('#board')) $('#board').innerHTML = rows(room.players.slice(0, box.dataset.s === 'play' ? 3 : 8));
-  const g = $('#go'); if (g) { g.disabled = !room.host || room.players.length < 2; g.textContent = room.players.length < 2 ? 'مستني أصحابك...' : room.host ? '🚀 ابدأ التحدي' : 'مستني صاحب الغرفة يبدأ'; }
-}
-function play(s, wait) {
-  seed = s; let n = 0, score = 0, streak = 0, ans;
-  let st = s; const R = m => { st = st * 48271 % 2147483647; return 1 + st % m; };
-  const begin = Date.now() + wait, end = begin + 60000; game = s;
-  screen('play', `<div class="r"><span>⏱ <b id="t">60</b></span><span>⭐ <b id="s">0</b></span><span>🔥 <b id="k">0</b></span></div><div class="bar"><i id="bar"></i></div><div class="q" id="q">استعد!</div><div class="o" id="o"></div><div id="board"></div>`);
-  function next() {
-    const L = Math.min(4, Math.floor(n++ / 5)), op = '+−×÷'[R(Math.min(4, L + 2)) - 1]; let a = R(10 + L * 10), b = R(10 + L * 8);
-    if (op === '+') ans = a + b; else if (op === '−') { if (b > a) [a, b] = [b, a]; ans = a - b; } else { a = R(6 + L * 2); b = R(9); if (op === '×') ans = a * b; else { ans = a; a *= b; } }
-    const set = new Set([ans]); while (set.size < 4) { const v = ans + R(11) - 6; if (v >= 0) set.add(v); }
-    const opts = [...set]; for (let i = 3; i > 0; i--) { const j = R(i + 1) - 1; [opts[i], opts[j]] = [opts[j], opts[i]]; }
-    const qe = $('#q'); qe.textContent = `${a} ${op} ${b}`; qe.style.animation = 'none'; void qe.offsetWidth; qe.style.animation = ''; $('#o').innerHTML = opts.map(v => `<button>${v}</button>`).join('');
-    let lock = false;
-    [...$('#o').children].forEach(t => t.onclick = () => {
-      if (lock || Date.now() >= end) return; lock = true; const ok = +t.textContent === ans;
-      if (ok) { streak++; score += 10 + Math.min(streak, 5); } else { streak = 0; [...$('#o').children].find(c => +c.textContent === ans).className = 'ok'; }
-      t.className = ok ? 'ok' : 'no'; $('#s').textContent = score; $('#k').textContent = streak;
-      if (mode === 'group') api({ a: 'score', s: score });
-      setTimeout(() => { if (game === s && box && box.dataset.s === 'play') next(); }, ok ? 250 : 800);
-    });
+function send() { const i = box.querySelector('#gi'), text = i.value.trim(); if (text) { i.value = ''; act({ a: 'chat', text }); } }
+function hang() { Object.values(peers).forEach(p => { p.pc.close(); p.au.remove(); }); peers = {}; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+async function click(e) {
+  const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g, v = +b.dataset.v;
+  Object.values(peers).forEach(p => p.au.play().catch(() => {}));
+  if (k === 'x') { clearInterval(timer); hang(); api({ a: 'leave' }); box.remove(); box = null; }
+  else if (k === 'new') act({ a: 'create' });
+  else if (k === 'join') act({ a: 'join', code: b.dataset.v || box.querySelector('#gk').value });
+  else if (k === 'team') act({ a: 'team', t: v });
+  else if (k === 'go') act({ a: 'start' });
+  else if (k === 'v') act({ a: 'vote', c: v, i: S.i });
+  else if (k === 'half') act({ a: 'half' });
+  else if (k === 'send') send();
+  else if (k === 'mic') {
+    try {
+      if (!stream) stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      else { const t = stream.getAudioTracks()[0]; t.enabled = !t.enabled; }
+      const t = stream.getAudioTracks()[0];
+      Object.values(peers).forEach(p => p.tx && p.tx.sender.replaceTrack(t));
+      b.textContent = t.enabled ? '🔇 اقفل المايك' : '🎙️ افتح المايك'; act({ a: 'mic', on: t.enabled });
+    } catch (err) { b.textContent = '🚫 اسمح بالمايك من إعدادات المتصفح'; }
   }
-  let started = false; clearInterval(clock);
-  clock = setInterval(() => {
-    const now = Date.now();
-    if (now < begin) { $('#q').textContent = Math.ceil((begin - now) / 1000); return; }
-    if (!started) { started = true; next(); }
-    if (now < end) { $('#t').textContent = Math.ceil((end - now) / 1000); $('#bar').style.width = (end - now) / 600 + '%'; return; }
-    clearInterval(clock); finish(score);
-  }, 200);
 }
-function finish(score) {
-  let best = 0; try { best = +localStorage.getItem('chBest') || 0; if (score > best) localStorage.setItem('chBest', score); } catch (e) {}
-  screen('end', `<h2>${score > best ? '🎉 رقم قياسي جديد!' : '👏 برافو!'}</h2><div class="code">${score}</div>${mode === 'group' ? '<h3>🏆 الترتيب</h3><div id="board"></div>' : `<p>أعلى نتيجة ليك: ${Math.max(best, score)}</p>`}<button class="g" id="again">العب تاني</button>`);
-  on('#again', async () => { if (mode !== 'group') return menu(); const d = await api({ a: 'state' }); if (d && d.room) lobby(d); else menu(); });
+function peer(pid) {
+  if (peers[pid]) return peers[pid];
+  const pc = new RTCPeerConnection({ iceServers: ice }), au = document.createElement('audio'); au.autoplay = true; box.appendChild(au);
+  pc.ontrack = e => { au.srcObject = e.streams[0] || new MediaStream([e.track]); au.play().catch(() => {}); };
+  return peers[pid] = { pc, au };
 }
-const card = () => {
-  const m = document.querySelector('#main .nh'); if (!m || document.getElementById('chCard')) return;
-  const el = document.createElement('section'); el.id = 'chCard';
-  el.innerHTML = '<i>🏆</i><span><b>تحدي العباقرة</b><small>60 ثانية · مسائل بتصعب كل شوية</small></span><div class="bt"><button type="button" data-m="solo">🎯 لعب فردي</button><button type="button" data-m="group">👥 لعب جماعي</button></div>';
-  el.onclick = async e => {
-    const t = e.target.closest('[data-m]'); if (!t) return;
-    menu(); const d = await api({ a: 'state' }); if (!d || !box || box.dataset.s !== 'menu') return; code = d.code;
-    if (d.room) return group(d); menu(); $(t.dataset.m === 'solo' ? '#solo' : '#grp').click();
-  };
+async function sdp(pid, pc) {
+  await new Promise(ok => { if (pc.iceGatheringState === 'complete') return ok(); pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && ok(); setTimeout(ok, 2500); });
+  act({ a: 'sig', to: pid, d: pc.localDescription });
+}
+async function voice(x) {
+  if (!window.RTCPeerConnection) return;
+  if (!ice) { try { ice = (await (await fetch('/api/live/ice')).json()).ice; } catch (e) {} ice = ice || [{ urls: 'stun:stun.l.google.com:19302' }]; }
+  if (!box) return;
+  for (const p of x.players) if (p.pid > x.me.pid && !peers[p.pid]) {
+    const n = peer(p.pid); n.tx = n.pc.addTransceiver('audio', { direction: 'sendrecv' });
+    if (stream) n.tx.sender.replaceTrack(stream.getAudioTracks()[0]);
+    await n.pc.setLocalDescription(await n.pc.createOffer()); sdp(p.pid, n.pc);
+  }
+  for (const m of x.inbox || []) try {
+    const n = peer(m.from); await n.pc.setRemoteDescription(m.d);
+    if (m.d.type === 'offer') {
+      n.tx = n.pc.getTransceivers()[0]; n.tx.direction = 'sendrecv';
+      if (stream) await n.tx.sender.replaceTrack(stream.getAudioTracks()[0]);
+      await n.pc.setLocalDescription(await n.pc.createAnswer()); sdp(m.from, n.pc);
+    }
+  } catch (e) {}
+  for (const id in peers) if (!x.players.some(p => p.pid == id)) { peers[id].pc.close(); peers[id].au.remove(); delete peers[id]; }
+}
+let last = '', lastChat = '';
+function draw(x) {
+  if (!box) return;
+  const gm = box.querySelector('#gm'), gc = box.querySelector('#gc');
+  if (x.status) { if (!x.open && !x.adm) { gm.innerHTML = '<div class="q">🔒 اللعبة مقفولة حاليًا</div>'; gc.hidden = true; last = ''; hang(); } return; }
+  if (x.error) { alert(x.error); return; }
+  if (!x.code) {
+    gc.hidden = true; if (Object.keys(peers).length) hang();
+    const k = box.querySelector('#gk'), typed = k ? k.value : '', h = JSON.stringify(x.rooms);
+    if (h !== last) { last = h; gm.innerHTML = `<button class="g" data-g="new">➕ اعمل غرفة</button><div class="row"><input id="gk" inputmode="numeric" placeholder="كود الغرفة"><button data-g="join" style="flex:0 0 auto">دخول</button></div>${(x.rooms || []).map(r => `<button data-g="join" data-v="${r.code}">🚪 غرفة ${esc(r.host)} (${r.n}) — انضم</button>`).join('')}`; if (typed) box.querySelector('#gk').value = typed; }
+    return;
+  }
+  S = x; gc.hidden = false; voice(x);
+  const team = t => `<div class="tm"><b>${names[t]}${x.me.t === t ? ' (فريقك)' : ''}</b><div class="hr">${'❤️'.repeat(Math.max(0, x.lives[t]))}${'🖤'.repeat(3 - Math.max(0, x.lives[t]))}</div><div class="pz">${x.score[t].toLocaleString('en')}</div>${x.players.filter(p => p.t === t).map(p => `<div>${p.mic ? '🎙️' : ''} ${esc(p.n)} ${x.phase === 'q' && p.done ? '✅' : ''}</div>`).join('')}</div>`;
+  let h = `<div class="row">${team(0)}${team(1)}</div>`;
+  if (x.phase === 'lobby') h += `<p>كود الغرفة: <span class="pz">${x.code}</span></p><button data-g="team" data-v="0">انضم للأزرق</button><button data-g="team" data-v="1">انضم للذهبي</button><p>${x.host ? `<button class="g" data-g="go" ${[0, 1].every(t => x.players.some(p => p.t === t)) ? '' : 'disabled'}>▶ ابدأ المسابقة</button>` : 'مستنيين صاحب الغرفة يبدأ...'}</p>`;
+  else if (x.phase === 'over') { const [a, b] = x.lives[0] > 0 === x.lives[1] > 0 ? x.score : x.lives.map(l => l > 0 ? 1 : 0); h += `<div class="q">🏆 ${a === b ? 'تعادل!' : 'الفائز: ' + names[a > b ? 0 : 1]}</div>${x.host ? '<button class="g" data-g="go">🔁 العب تاني</button>' : ''}`; }
+  else h += `<p>سؤال ${x.i + 1} من 15 · <span class="pz">💰 ${x.prize.toLocaleString('en')}</span></p>${x.phase === 'q' ? `<div class="clk ${x.left <= 10 ? 'hot' : ''}">${x.left}</div>` : `<p class="pz">${x.pick[x.me.t] === x.q.c ? '🎉 إجابة صحيحة!' : '💔 خسرتوا قلب ورجعتوا لنقطة الأمان'}</p>`}<div class="q">${esc(x.q.q)}</div>${x.q.o.map((o, j) => { const cl = x.phase === 'reveal' ? (j === x.q.c ? 'ok' : j === x.pick[x.me.t] ? 'no' : '') : j === x.my ? 'sel' : ''; return `<button class="op hx ${cl}" data-g="v" data-v="${j}" ${x.phase !== 'q' || (x.cut || []).includes(j) ? (cl ? '' : 'disabled') : ''}>${'أبجد'[j]}) ${esc(o)}</button>`; }).join('')}<div><button data-g="half" ${x.half || x.phase !== 'q' ? 'disabled' : ''}>✂️ حذف إجابتين</button></div><small>إجابة الفريق = تصويت الأغلبية (التعادل أو عدم الإجابة = خسارة) · نقاط الأمان: 1,000 و 32,000</small>`;
+  if (h !== last) { last = h; gm.innerHTML = h; }
+  const c = x.chat.map(m => `<div>${m.t ? '🟡' : '🔵'} <b>${esc(m.n)}:</b> ${esc(m.x)}</div>`).join('');
+  if (c !== lastChat) { lastChat = c; const l = box.querySelector('#gl'); l.innerHTML = c; l.scrollTop = l.scrollHeight; }
+}
+let st = { open: false, adm: false };
+function card() {
+  const adm = document.body.classList.contains('adm'), main = document.querySelector('#main');
+  let p = document.getElementById('gmAdm');
+  if (adm && st.adm && main) {
+    if (!p) { p = document.createElement('button'); p.id = 'gmAdm'; p.type = 'button'; p.onclick = async () => { const x = await api({ a: 'toggle' }); if (x) { st = x; card(); } }; main.prepend(p); p.style.cssText = 'display:block;width:100%;margin:10px 0;padding:16px;border:0;border-radius:18px;color:#fff;font:800 1.05rem inherit;cursor:pointer'; }
+    const t = st.open ? '🟢 لعبة المليون مفتوحة — اضغط للقفل' : '🔴 لعبة المليون مقفولة — اضغط للفتح';
+    if (p.textContent !== t) { p.textContent = t; p.style.background = st.open ? '#0d7a47' : '#8f1f36'; }
+  } else if (p) p.remove();
+  const m = document.querySelector('#main .nh'), old = document.getElementById('chCard');
+  if (old && !st.open) return old.remove();
+  if (!m || old || !st.open) return;
+  const el = document.createElement('button'); el.id = 'chCard'; el.type = 'button';
+  el.innerHTML = '🏆 تحدي المليون<small>فريقين · 3 قلوب · دردشة وصوت<br>✦ من إنشاء يوسف محمد ✦</small>';
+  el.onclick = () => { last = lastChat = ''; if (!box) open(); };
   const at = m.querySelector('.motto'); if (at) at.after(el); else m.prepend(el);
-};
-new MutationObserver(card).observe(document.body, { childList: true, subtree: true }); card();
-// استقبال الدعوات على الرئيسية
-setInterval(async () => {
-  if (box || document.hidden || !document.querySelector('#main .nh')) return;
-  const d = await api({ a: 'state' }); if (!d || box) return; code = d.code; const i = d.invite; if (!i || invited === i.id) return; invited = i.id;
-  screen('invite', `<h2>⚔️ دعوة تحدي</h2><p>${esc(i.from)} بيتحداك!</p><button class="g" id="yes">قبول التحدي</button>`);
-  on('#yes', async () => { const x = await api({ a: 'join', id: i.id }); if (x && x.room) group(x); else close(); });
-  on('[data-x]', () => { api({ a: 'decline', id: i.id }); close(); });
-}, 4000);
+}
+async function status() { if (document.hidden) return; const x = await api({ a: 'status' }); if (x && x.status) { st = x; card(); } }
+new MutationObserver(card).observe(document.body, { childList: true, subtree: true }); setInterval(status, 8000); status();
 })();

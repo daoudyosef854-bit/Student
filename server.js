@@ -90,7 +90,7 @@ function notify(kind, title, text, url, withAdmin, only) {
   const p = JSON.stringify({ title: BRAND, body: [head, String(text || '')].filter(Boolean).join('\n'), url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
   for (const [k, sub] of Object.entries(DB.push)) {
     if (only && sub.u !== only) continue;
-    wp.sendNotification(sub.s, p, { TTL: 86400, urgency: 'high' }).catch(e => { if (e.statusCode === 404 || e.statusCode === 410) { delete DB.push[k]; save(); } });
+    wp.sendNotification(sub.s, p, { TTL: 86400, urgency: 'high' }).catch(e => { console.log('push failed', e.statusCode || e.message); if ([403, 404, 410].includes(e.statusCode)) { delete DB.push[k]; save(); } });
   }
 }
 // الأحداث اللي بتبعت إشعار للطلاب: محاضرة، ملف، كويز، إعلان، مادة، ملخص، بث، صيانة
@@ -531,7 +531,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url === '/challenge.js') { return fs.readFile(path.join(__dirname, 'challenge.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
-  if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME })); }
+  if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
   if (url === '/api/live/ice') { if (!who(req)) return json(res, 401, {}); const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; if (process.env.TURN_URL) ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' }); return json(res, 200, { iceServers: ice }); }
@@ -565,9 +565,10 @@ const server = http.createServer(async (req, res) => {
     if (b.to === 'all') { notify(kind, title, SUP + ' (مشرف المنصة): ' + text, '/'); n = Object.keys(DB.c.users).filter(k => k !== 'admin1' && !DB.c.users[k].banned).length; }
     else if (b.to === 'lagging') {
       for (const [uid, u, c] of lagList(1)) { const nm = String(u.name || '').trim().split(/\s+/)[0] || 'يا بطل'; notify(kind === 'ann' ? 'warn' : kind, title, text.replace(/\{name\}/g, nm).replace(/\{n\}/g, c), '/', false, uid); n++; }
-    } else if (DB.c.users[b.to] && b.to !== 'admin1') { const u = DB.c.users[b.to], nm = String(u.name || '').trim().split(/\s+/)[0] || 'يا بطل'; notify(kind, title, text.replace(/\{name\}/g, nm).replace(/\{n\}/g, ''), '/', false, b.to); n = 1; }
+    } else if (b.to === 'admin1') { notify(kind, title, text.replace(/\{name\}|\{n\}/g, ''), '/', true, 'admin1'); n = 1; }
+    else if (DB.c.users[b.to]) { const u = DB.c.users[b.to], nm = String(u.name || '').trim().split(/\s+/)[0] || 'يا بطل'; notify(kind, title, text.replace(/\{name\}/g, nm).replace(/\{n\}/g, ''), '/', false, b.to); n = 1; }
     else return json(res, 400, { ok: false, error: 'مستلم غير صحيح' });
-    return json(res, 200, { ok: true, n });
+    return json(res, 200, { ok: true, n, devices: wp ? Object.values(DB.push).filter(x => b.to === 'all' ? true : b.to === 'lagging' ? lagList(1).some(l => l[0] === x.u) : x.u === b.to).length : 0 });
   }
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
