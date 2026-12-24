@@ -913,12 +913,12 @@ function oldHomeView(){cur='home';const a=anim?'rise':'';
  $('#main').innerHTML=homeHero()+liveBar()+annBar()+(SET.notice?`<div class="note">${esc(SET.notice)}</div>`:'')+`<main><h2 class="sech2"><i></i>المواد الدراسية</h2>`+(SUB.length?`<div class="grid">${SUB.map((s,i)=>{const it=ITM.filter(x=>x.sid===s.id),c=PAL[i%6];
  return`<a class="sc ${https(s.cover)?'cv ':''}${a}" href="#/s/${esc(s.id)}" style="--i:${i};--c1:${c[0]};--c2:${c[1]}${https(s.cover)?`;background-image:url('${esc(s.cover)}')`:''}"><span class="ic">${mico(s.shape||s.name)}</span><b>${esc(s.name)}</b><small>${it.filter(x=>x.kind==='video').length} فيديو، ${it.filter(x=>x.kind==='pdf').length} ملف</small></a>`}).join('')}</div>`:'<p class="empty">لسه مفيش مواد.</p>')+`<div class="feat">${MENU.slice(1).map((m,i)=>`<a class="fc ${a}" style="--i:${i}" href="#/${m[0]}"><span>${m[1]}</span><b>${m[2]}</b></a>`).join('')}</div>`+
  `<div class="row" style="margin-top:24px">${(SET.links||[]).filter(l=>https(l.url)).map(l=>`<a class="btn ghost sm" style="flex:0 0 auto" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>${onlHTML()}</main>`}
-function subjView(id){cur='subj';const s=SUB.find(x=>x.id===id);if(!s)return homeView();const it=ITM.filter(x=>x.sid===id),a=anim?'rise':'';
+function subjView(id){cur='subj';const lv=id==='lives',s=lv?{id:'lives',name:'البثوث المباشرة'}:SUB.find(x=>x.id===id);if(!s)return homeView();const it=lv?ITM.filter(x=>x.live).sort((a,b)=>(b.ts||0)-(a.ts||0)):ITM.filter(x=>x.sid===id),a=anim?'rise':'';
  const sec=(k,t,f)=>{const l=it.filter(x=>x.kind===k&&!x.lid);return l.length?`<h3>${t}</h3><div class="${k==='video'?'vg':'ll'}">${l.map(f).join('')}</div>`:''};
- curS=id;const pi=SUB.indexOf(s)%6;$('#main').innerHTML=`<main><header class="sjh" style="--c:${sqc(s,SUB.indexOf(s))}"><a href="#/">→ الرئيسية</a><span class="sq-i">${mico(s.name)}</span><h2>${esc(s.name)}</h2><div><em>🎥 ${sqn(id).v.length} محاضرة</em><em>📎 ${sqn(id).f} ملف</em><em>📝 ${sqn(id).q} كويز</em><em>✅ أنجزت ${sqn(id).p}%</em></div></header>`+
+ curS=id;const pi=SUB.indexOf(s)%6;$('#main').innerHTML=`<main><header class="sjh" style="--c:${sqc(s,Math.max(0,SUB.indexOf(s)))}"><a href="#/">→ الرئيسية</a><span class="sq-i">${mico(s.name)}</span><h2>${esc(s.name)}</h2><div>${lv?`<em>🎥 ${it.length} تسجيل</em></div></header>`:`<em>🎥 ${sqn(id).v.length} محاضرة</em><em>📎 ${sqn(id).f} ملف</em><em>📝 ${sqn(id).q} كويز</em><em>✅ أنجزت ${sqn(id).p}%</em></div></header>`}`+
  lecs(it)+
  sec('pdf','ملفات PDF',(x,i)=>`<div class="pr ${a}" style="--i:${i}"><span class="pi">PDF</span><div><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">فتح</a></div>`)+
- sec('link','روابط',(x,i)=>https(x.url)?`<div class="pr ${a}" style="--i:${i}"><span class="pi l">رابط</span><div><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">افتح</a></div>`:'')+(it.length?'':'<p class="empty">المادة دي لسه فاضية.</p>')+'</main>'}
+ sec('link','روابط',(x,i)=>https(x.url)?`<div class="pr ${a}" style="--i:${i}"><span class="pi l">رابط</span><div><b>${esc(x.title)}</b><small>${dt(x.ts)}</small></div><a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">افتح</a></div>`:'')+(it.length?'':'<p class="empty">'+(lv?'لسه مفيش تسجيلات بث.':'المادة دي لسه فاضية.')+'</p>')+'</main>'}
 
 /* ---- admin ---- */
 function adminView(){cur='admin';document.body.classList.add('adm');const l=LIVE||{};
@@ -3079,5 +3079,19 @@ html body .top .lk{min-height:32px!important;padding:2px 8px!important;font-size
 @media(prefers-reduced-motion:reduce){html body .top .brand{animation:none!important}}
 </style>
 <script>new MutationObserver(()=>{document.querySelectorAll('body.adm #main .box>h3:not([data-ic])').forEach(h=>{const n=h.firstChild;if(!n||n.nodeType!==3)return;const m=n.textContent.match(/^\s*(\p{Extended_Pictographic}\uFE0F?)\s*/u);h.dataset.ic=1;const i=document.createElement('i');i.className='hi3';i.textContent=m?m[1]:'⚙️';if(m)n.textContent=n.textContent.slice(m[0].length);h.prepend(i)})}).observe(document.body,{childList:true,subtree:true});</script>
+<style>
+#livesPin{display:flex;align-items:center;gap:14px;margin:12px 0;padding:16px 18px;border-radius:22px;background:linear-gradient(135deg,#8f1d46,#35237a);border:1px solid #ffd76a80;color:#fff;text-decoration:none;box-shadow:0 10px 28px #0006}
+#livesPin i{width:14px;height:14px;border-radius:50%;background:#ff5470;box-shadow:0 0 0 7px #ff547033;flex:none;margin:0 6px}
+#livesPin b{display:block;font-size:1.2rem}#livesPin small{opacity:.85}
+</style>
+<script>
+/* خانة البثوث المباشرة: مثبتة أعلى الصفحة الرئيسية */
+(()=>{const pin=()=>{const m=document.querySelector('#main');if(!m)return;const old=document.getElementById('livesPin');
+if(typeof cur==='undefined'||cur!=='home'){if(old)old.remove();return}
+const n=ITM.filter(x=>x.live).length,t=n?'عدد التسجيلات: '+n:'تسجيلات البث هتنزل هنا تلقائيًا',box=m.querySelector('main')||m;
+if(old&&old.parentNode===box&&box.firstChild===old){const s=old.querySelector('small');if(s.textContent!==t)s.textContent=t;return}
+if(old)old.remove();const a=document.createElement('a');a.id='livesPin';a.href='#/s/lives';a.innerHTML='<i></i><span><b>البثوث المباشرة</b><small></small></span>';a.querySelector('small').textContent=t;box.prepend(a)};
+setInterval(pin,500)})();
+</script>
 </body>
 </html>

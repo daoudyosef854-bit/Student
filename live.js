@@ -129,7 +129,7 @@ function buildOv() {
 <div class="lvst" id="lvst"><div class="lvvw" id="lvvw"><video id="lvv" playsinline autoplay></video></div>
 <div class="lvw" id="lvw">${waitHTML()}</div>
 <div class="lvbrk" id="lvbrk"><div class="lvsy"><i>π</i><i>∑</i><i>∫</i></div><div class="lvcard"><span class="lvbadge"><i></i>فاصل قصير</span><h1>هنكمّل بعد لحظات ☕</h1><p class="note">المحاضر عمل وقفة قصيرة، خليك معانا.</p></div></div>
-<div class="lvend" id="lvend"><div class="lvcard"><span class="lvbadge">انتهى البث</span><h1>شكرًا لحضورك 🌟</h1><p class="note">التسجيل بيتحفظ تلقائي وبينزل في ملفك الشخصي الرئيسية خلال دقايق، لأي حد فاتته الحصة.</p><button class="lvbtn" data-x="close">رجوع للمنصة</button></div></div>
+<div class="lvend" id="lvend"><div class="lvcard"><span class="lvbadge">انتهى البث</span><h1>شكرًا لحضورك 🌟</h1><p class="note">التسجيل بيتحفظ تلقائي وبينزل في خانة البثوث المباشرة خلال دقايق، لأي حد فاتته الحصة.</p><button class="lvbtn" data-x="close">رجوع للمنصة</button></div></div>
 <div class="lvcn" id="lvcn"><div id="lvcm">جاري الاتصال بالبث…</div><button id="lvtap" style="display:none">▶ اضغط للتشغيل</button></div>
 <div class="lvhint" id="lvhint">اسحب بإصبعين أو استخدم 🔍 لتكبير السبورة</div>
 <div class="lvfeed" id="lvfeed"></div><div class="lvcmp" id="lvcmp"><div class="l" id="lvcml"></div><form id="lvcmf"><input id="lvcmi" maxlength="200" placeholder="اكتب تعليقك أو سؤالك…" autocomplete="off"><button>إرسال</button></form></div>
@@ -1389,4 +1389,13 @@ html body div.stx.on{background:#0f1115!important}
 #lvapp{position:fixed;inset-inline:10px;bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:420px;margin-inline:auto;z-index:8500;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;background:#171c45;color:#fff;border:1px solid #ffffff33;box-shadow:0 16px 40px #0008;direction:rtl}
 #lvapp img{width:46px;height:46px;border-radius:12px}#lvapp div{flex:1;min-width:0}#lvapp b,#lvapp small{display:block}#lvapp small{opacity:.7;font-size:.76rem}
 #lvapp button{border:0;border-radius:99px;cursor:pointer;font-weight:700}#lvapp .in{background:#ffc933;color:#111;padding:9px 16px}#lvapp .no{background:none;color:#fff}
+</style>`);
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#lvov .lvbar{background:linear-gradient(90deg,#14103c,#35237a);border-bottom:2px solid #ffd76a;color:#fff}
+#lvov .lvchip{background:#e5244f;color:#fff;border-radius:99px;padding:4px 14px;box-shadow:0 0 16px #e5244f88}
+#lvov .lvct button{border-radius:50%;border:1px solid #ffd76a66;background:#17164ae6;box-shadow:0 6px 18px #0007;transition:transform .15s}
+#lvov .lvct button:active{transform:scale(.92)}
+#lvov .lvcard{border-radius:26px;border:1px solid #ffd76a66;background:linear-gradient(150deg,#1d1a58,#0d1236);color:#fff}
+#lvov .lvcmp input{border-radius:99px;border:1px solid #ffffff33}
 </style>`);

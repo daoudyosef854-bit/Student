@@ -272,7 +272,7 @@ function lvEnd() {
         const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
         DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
         ver.items = Math.max(Date.now(), ver.items + 1); save();
-        notify('lec', BRAND + ' أضافت تسجيل البث 🎞️', 'تسجيل «' + t.slice(0, 70) + '» متاح في ملفك الشخصي — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
+        notify('lec', BRAND + ' أضافت تسجيل البث 🎞️', 'تسجيل «' + t.slice(0, 70) + '» متاح في خانة البثوث المباشرة — لو فاتتك الحصة شوفها دلوقتي', '/#/s/lives');
         reset();
       });
     });
