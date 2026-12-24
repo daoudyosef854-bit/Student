@@ -65,7 +65,7 @@ css.textContent = `
 
 .stx.lvm .stbd{max-width:none}.stx.lvm #stlive{display:grid!important;grid-template-columns:minmax(0,1fr) 240px;gap:14px;align-items:start}
 @media(max-width:900px){.stx.lvm #stlive{grid-template-columns:1fr}}
-.stx.wt .ststage{max-width:560px;margin-inline:auto}
+
 .ststage{position:relative;background:#000;border-radius:20px;overflow:hidden;box-shadow:0 18px 50px #0008}
 .ststage:fullscreen{border-radius:0;display:grid;place-items:center}
 .ststage:fullscreen .stpv{width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));aspect-ratio:16/9;border-radius:0}
@@ -147,6 +147,7 @@ function buildOv() {
   document.body.appendChild(ov); pv = Q('#lvv'); Q('#lvcmf').onsubmit = e => { e.preventDefault(); const i = Q('#lvcmi'), t = i.value.trim(); if (t && ws && ws.readyState === 1) { ws.send(JSON.stringify({ t: 'cm', text: t })); i.value = '' } };
   ov.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; ({ cm: toggleCm, hand: toggleHand, close: closeOv, zi: () => zoom(z * 1.3), zo: () => zoom(z / 1.3), rz: () => { z = 1; px = py = 0; applyZ() }, fs: fullscreen, mu: () => { pv.muted = !pv.muted; b.textContent = pv.muted ? '🔇' : '🔊' } })[b.dataset.x]() });
   Q('#lvtap').onclick = () => { pv.play().then(() => Q('#lvcn').classList.remove('on')).catch(() => { }) };
+  Q('#lvst').addEventListener('click', e => { if (ov.classList.contains('bd') && !e.target.closest('button')) ov.classList.toggle('ui') });
   const st = Q('#lvst'), pts = new Map(); let d0 = 0, z0 = 1, lx = 0, ly = 0, lt = 0;
   st.addEventListener('pointerdown', e => { if (e.target.closest('.lvct,.lvbar,button')) return; st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = z } lx = e.clientX; ly = e.clientY; if (Date.now() - lt < 300) { zoom(z > 1.2 ? 1 : 2.4); } lt = Date.now() });
   st.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; zoom(z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / (d0 || 1)) } else if (z > 1) { px += e.clientX - lx; py += e.clientY - ly; lx = e.clientX; ly = e.clientY; applyZ() } });
@@ -156,7 +157,7 @@ function buildOv() {
 }
 function zoom(v) { z = Math.max(1, Math.min(5, v)); if (z === 1) px = py = 0; applyZ() }
 function applyZ() { const r = Q('#lvst').getBoundingClientRect(), mx = r.width * (z - 1) / 2, my = r.height * (z - 1) / 2; px = Math.max(-mx, Math.min(mx, px)); py = Math.max(-my, Math.min(my, py)); Q('#lvvw').style.transform = `translate(${px}px,${py}px) scale(${z})`; Q('#lvz').textContent = Math.round(z * 100) + '%' }
-function fullscreen() { const e = Q('#lvst'); if (document.fullscreenElement) document.exitFullscreen(); else if (e.requestFullscreen) e.requestFullscreen().catch(() => { }); else if (pv.webkitEnterFullscreen) pv.webkitEnterFullscreen() }
+function fullscreen() { const e = Q('#lvst'); if (document.fullscreenElement) document.exitFullscreen(); else if (e.requestFullscreen) e.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => { }); else if (pv.webkitEnterFullscreen) pv.webkitEnterFullscreen() }
 function openOv() { buildOv(); closedByUser = false; ov.classList.add('on'); audioOn(); document.body.style.overflow = 'hidden'; connect(); renderAll(); if (pv && pv.paused && started) pv.play().catch(() => { }) }
 function closeOv() { closedByUser = true; if (ov) ov.classList.remove('on'); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); disconnect() }
 function disconnect() { try { if (ws) { ws.onclose = null; ws.close() } } catch (e) { } ws = null; closeMse() }
@@ -377,6 +378,10 @@ function buildStudio() {
   const sw = document.createElement('div'); sw.className = 'srcsw'; sw.setAttribute('aria-label', 'مصدر البث');
   sw.innerHTML = '<button type="button" data-s="src_board">⬜ سبورة</button><button type="button" data-s="src_cam">📹 كاميرا</button><button type="button" data-s="src_audio">🎙️ صوت</button><button type="button" data-s="flip" aria-label="قلب الكاميرا">🔄</button>';
   stx.querySelector('#stlive').appendChild(sw);
+  const tb = document.createElement('div'); tb.className = 'tb';
+  const btn = (s, id, t, label, st = '') => `<button type="button" data-s="${s}"${id ? ` data-id="${id}"` : ''} aria-label="${label}" title="${label}" style="${st}">${t}</button>`;
+  tb.innerHTML = btn('mic', '', '🎤', 'المايك') + '<i></i>' + ['#111111', '#1d4ed8', '#e11d48', '#15803d'].map(c => btn('col', c, `<em style="background:${c}"></em>`, 'لون')).join('') + '<i></i>' + btn('tool', 'pen', '✏️', 'قلم') + btn('hlc', '#ffe14d', '🖍️', 'تظليل') + btn('tool', 'era', '🧽', 'استيكة') + btn('size', '', '●', 'سمك القلم') + '<i></i>' + btn('tool', 'line', '╱', 'خط') + btn('tool', 'rect', '▭', 'مستطيل') + btn('tool', 'circ', '◯', 'دايرة') + btn('axes', '', '┼', 'محاور') + btn('grid', '', '▦', 'ورق مربعات') + '<i></i>' + btn('undo', '', '↩️', 'تراجع') + btn('clr', '', '🗑️', 'مسح الكل') + btn('prev', '', '›', 'الصفحة السابقة') + '<span id="tbpg">1/1</span>' + btn('next', '', '‹', 'الصفحة التالية') + btn('add', '', '➕', 'صفحة جديدة') + btn('full', '', '⛶', 'ملء الشاشة') + btn('more', '', '⋯', 'كاميرا، صوت، ملف، إنهاء');
+  stx.querySelector('#stlive').appendChild(tb);
   const zp = document.createElement('div'); zp.className = 'zpg';
   zp.innerHTML = '<button type="button" data-s="prev" aria-label="الصفحة السابقة">‹ السابقة</button><button type="button" data-s="next" aria-label="الصفحة التالية">التالية ›</button>';
   stx.querySelector('#stlive').appendChild(zp);
@@ -422,7 +427,7 @@ function connectHost() {
 }
 function pickMime() { return ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '' }
 async function startBroadcast() {
-  if (running) return; if (!window.MediaRecorder || !(mime = pickMime())) return toast('المتصفح ده مش بيدعم التسجيل المباشر — استخدم Chrome على أندرويد أو الكمبيوتر');
+  if (running) return; if ((stx.querySelector('[name=sf_m]:checked') || {}).value === 'board') goWide(); if (!window.MediaRecorder || !(mime = pickMime())) return toast('المتصفح ده مش بيدعم التسجيل المباشر — استخدم Chrome على أندرويد أو الكمبيوتر');
   const t = Q('#sf_t').value.trim(); if (!t) return toast('اكتب عنوان البث');
   const mode = (stx.querySelector('[name=sf_m]:checked') || {}).value || 'camera';
   const o = { title: t, sid: Q('#sf_sid').value, wait: +Q('#sf_w').value || 0, hn: Q('#sf_hn').value.trim(), hr: Q('#sf_hr').value.trim(), hnote: Q('#sf_hnote').value.trim(), msg: Q('#sf_msg').value.trim(), notify: Q('#sf_n').checked, mode };
@@ -434,7 +439,7 @@ async function startBroadcast() {
     if (mode === 'camera') { try { cam = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: mix.facing } }) } catch (e) { toast('الكاميرا مش متاحة — هيشتغل صوت فقط'); mix.mode = 'audio'; mix.camOn = false } }
     if (mode === 'screen') { if (!navigator.mediaDevices.getDisplayMedia) { toast('مشاركة الشاشة مش مدعومة في المتصفح ده — هيشتغل صوت فقط'); mix.mode = 'audio' } else { try { scr = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); scr.getVideoTracks()[0].onended = stopScr } catch (e) { toast('اتلغت مشاركة الشاشة — هيشتغل صوت فقط'); mix.mode = 'audio' } } }
   } catch (e) { btn.disabled = false; return toast('لازم تسمح بالمايك علشان تبدأ البث') }
-  { let ar = innerWidth / innerHeight; if (ar < 1) { ar = 1 / ar; toast('لف الموبايل أفقي علشان السبورة تملا الشاشة كلها') } ar = Math.max(1.33, Math.min(2.3, ar)); H = 720; W = Math.round(H * ar / 2) * 2; HPW = Math.round(W * 1.5); HPH = Math.round(H * 1.5); stx.style.setProperty('--ar', W + '/' + H) }
+  { const big = Math.max(screen.width, screen.height), small = Math.min(screen.width, screen.height), ar = Math.max(1.33, Math.min(2.9, big / (small - 54))); H = 720; W = Math.round(H * ar / 2) * 2; HPW = Math.round(W * 1.5); HPH = Math.round(H * 1.5); stx.style.setProperty('--ar', W + '/' + H) }
   running = true; renderStudio(); initMixer(); connectHost();
   const go = () => { if (hws && hws.readyState === 1) hsend({ t: 'start', title: o.title, sid: o.sid, mode: mix.mode === 'board' ? 'audio' : mix.mode, wait: o.wait, hostName: o.hn || (ME && ME.name) || '', hostRole: o.hr, hostNote: o.hnote, msg: o.msg, notify: o.notify }); else setTimeout(go, 300) }; go();
   try { wake = await navigator.wakeLock.request('screen') } catch (e) { }
@@ -482,7 +487,7 @@ function draw() {
   const c = Q('#stcnt'); if (c) { const v = S.state === 'waiting' ? '⏳ البث يبدأ بعد ' + fmt(Math.ceil((S.startAt - now()) / 1000)) : S.state === 'live' ? '🔴 مباشر ' + fmt((now() - S.started) / 1000) : S.state === 'paused' ? '⏸ فاصل' : ''; if (c.textContent !== v) c.textContent = v }
 }
 let view = { z: 1, x: 0, y: 0 }, raf = 0, pin = null; const fg = new Map();
-const raw = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] };
+const raw = e => { const r = cv.getBoundingClientRect(), k = Math.min(r.width / W, r.height / H); return [(e.clientX - r.left - (r.width - W * k) / 2) / k, (e.clientY - r.top - (r.height - H * k) / 2) / k] };
 const pt = e => { const [x, y] = raw(e); return [(x - view.x) / view.z, (y - view.y) / view.z] };
 const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) };
 function setView(z, x, y) { z = Math.max(1, Math.min(4, z)); view = { z, x: Math.min(0, Math.max(W * (1 - z), x)), y: Math.min(0, Math.max(H * (1 - z), y)) }; redraw() }
@@ -514,6 +519,7 @@ function repaint() { bg.clearRect(0, 0, W, H); board.strokes.forEach(s => { if (
 function syncInk() { if (cv) { cv.style.cursor = board.ink ? 'crosshair' : 'default'; cv.style.touchAction = board.ink ? 'none' : 'auto' } }
 function renderTools() {
   if (!stx) return; const on = (sel, f) => stx.querySelectorAll(sel).forEach(f);
+  stx.classList.toggle('bm', running && source() === 'board'); on('#tbpg', e => e.textContent = (pi + 1) + '/' + pages.length);
   if (board.ink) clean = false;
   on('.zpg', z => z.style.display = source() === 'board' ? '' : 'none');
   on('[data-s^=src]', b => b.classList.toggle('on', b.dataset.s === 'src_' + source())); on('.srcsw [data-s=flip]', b => b.style.display = mix.camOn ? '' : 'none');
@@ -525,10 +531,25 @@ function renderTools() {
   on('[data-s=mic]', b => b.textContent = mix.micOn ? '🎤' : '🔇'); on('[data-s=cam]', b => b.textContent = mix.camOn ? '📹' : '📷'); on('[data-s=fs]', b => b.textContent = document.fullscreenElement ? '⛶ تصغير' : '⛶ تكبير'); syncInk();
 }
 async function stopScr() { if (scr) { scr.getTracks().forEach(t => t.stop()); scr = null; scrV.srcObject = null; toast('اتوقفت مشاركة الشاشة') } }
+function goWide() { const d = document.documentElement, lock = () => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); if (!matchMedia('(pointer:coarse)').matches) return; if (document.fullscreenElement) lock(); else if (d.requestFullscreen) d.requestFullscreen().then(lock).catch(() => { }) }
+/* ورق مربعات ومحاور: خطوط عادية فبتوصل للطلاب وتتسجل */
+function mathPaper(kind) {
+  const had = board.strokes.find(x => x.g && x.g.startsWith(kind));
+  for (let i = board.strokes.length - 1; i >= 0; i--) if (board.strokes[i].g) board.strokes.splice(i, 1);
+  if (!had) {
+    const g = kind + Date.now(), u = H / 14, cx = Math.round(W / 2), cy = H / 2, out = [], soft = board.bgm === 'dark' ? '#33475c' : '#cbd5e1';
+    const ln = (a, b, c, d, col, w) => out.push({ c: col, w, e: false, a: 1, sh: 'line', g, p: [[a, b], [c, d]] });
+    for (let x = cx % u; x < W; x += u) ln(x, 0, x, H, soft, 1.5);
+    for (let y = cy % u; y < H; y += u) ln(0, y, W, y, soft, 1.5);
+    if (kind === 'axes') { const k = board.bgm === 'dark' ? '#ffffff' : '#111111'; ln(20, cy, W - 20, cy, k, 4); ln(cx, H - 20, cx, 20, k, 4); ln(W - 20, cy, W - 40, cy - 11, k, 4); ln(W - 20, cy, W - 40, cy + 11, k, 4); ln(cx, 20, cx - 11, 40, k, 4); ln(cx, 20, cx + 11, 40, k, 4); for (let x = cx % u; x < W - 40; x += u) ln(x, cy - 6, x, cy + 6, k, 2); for (let y = cy % u + u; y < H; y += u) ln(cx - 6, y, cx + 6, y, k, 2) }
+    board.strokes.unshift(...out);
+  }
+  repaint(); redraw();
+}
 const source = () => board.bgm !== 'off' ? 'board' : scr ? 'screen' : mix.camOn && cam ? 'cam' : 'audio';
 let switching = false;
 async function setSource(k) {
-  if (!running || !cv || switching) return; switching = true;
+  if (!running || !cv || switching) return; switching = true; stx.classList.remove('more'); if (k === 'board') goWide();
   try {
     if (k === 'board') {
       if (board.bgm === 'off') board.bgm = lastBg;
@@ -550,6 +571,10 @@ async function setSource(k) {
 }
 async function act(a, id) {
   if (a.startsWith('src_')) return setSource(a.slice(4));
+  if (a === 'full') return document.fullscreenElement ? document.exitFullscreen().catch(() => { }) : goWide();
+  if (a === 'more') { stx.classList.toggle('more'); return }
+  if (a === 'size') { board.size = board.size === 4 ? 7 : board.size === 7 ? 13 : 4; board.ink = true; toast('سمك القلم: ' + { 4: 'رفيع', 7: 'متوسط', 13: 'عريض' }[board.size]); return renderTools() }
+  if (a === 'grid' || a === 'axes') { mathPaper(a); return renderTools() }
   if (a === 'wset') { Q('#sf_w').value = id; return }
   if (a === 'sz') { board.size = +id; board.ink = true }
   if (a === 'pal') Q('#ststage').classList.toggle('sqo');
@@ -573,7 +598,7 @@ async function act(a, id) {
   else if (a === 'fs') { const e = Q('#ststage'); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else if (e.requestFullscreen) e.requestFullscreen().catch(() => toast('المتصفح منع ملء الشاشة')); else toast('ملء الشاشة مش مدعوم هنا — الشاشة بالفعل كبيرة') }
   else if (a === 'pen' || a === 'hl' || a === 'era') { board.tool = a; board.ink = true; if (a === 'era') { /* keep color */ } }
   else if (a === 'noink') board.ink = false;
-  else if (a === 'undo') { board.strokes.pop(); repaint() } else if (a === 'clr') { board.strokes = []; repaint() }
+  else if (a === 'undo') { const x = board.strokes.pop(); if (x && x.g) for (let i = board.strokes.length - 1; i >= 0; i--) if (board.strokes[i].g === x.g) board.strokes.splice(i, 1); repaint() } else if (a === 'clr') { board.strokes = []; repaint() }
   else if (a === 'bgt') { board.bgm = board.bgm === 'off' ? 'dark' : board.bgm === 'dark' ? 'light' : 'off'; if (board.bgm === 'light' && board.color === '#ffffff') board.color = '#111827'; if (board.bgm === 'dark' && board.color === '#111827') board.color = '#ffffff'; board.ink = true }
   else if (a === 'allow') { hands.delete(+id); hsend({ t: 'allow', to: +id }); hHandsRender() } else if (a === 'deny') { hands.delete(+id); hHandsRender() } else if (a === 'cmdel') { hsend({ t: 'cmdel', id }) } else if (a === 'revoke') { hsend({ t: 'revoke', to: 'all' }); hStopSpk() } else if (a === 'cmt') { hsend({ t: 'cmset', on: S.cm === false }) }
   else if (a === 'skip') hsend({ t: 'skip' }); else if (a === 'ext') hsend({ t: 'extend', sec: 30 });
@@ -686,13 +711,24 @@ function headerBtn() {
   new MutationObserver(sync).observe(g0, { attributes: true, attributeFilter: ['hidden'] });
 }
 
+/* ---------- تثبيت التطبيق ---------- */
+function appCard() {
+  if (matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement || navigator.standalone || Q('#lvapp') || Q('.stx.on,.lvov.on')) return;
+  const day = new Date().toDateString(); try { if (localStorage.getItem('lvapp') === day) return } catch (e) { }
+  const d = document.createElement('div'); d.id = 'lvapp';
+  d.innerHTML = '<img src="/icon-192.png" alt=""><div><b>ثبّت تطبيق المنصة</b><small>يفتح من شاشة موبايلك بملء الشاشة</small></div><button type="button" class="in">تثبيت</button><button type="button" class="no" aria-label="إغلاق">✕</button>';
+  document.body.appendChild(d);
+  const close = () => { try { localStorage.setItem('lvapp', day) } catch (e) { } d.remove() };
+  d.querySelector('.no').onclick = close; d.querySelector('.in').onclick = () => { close(); const b = Q('#instB'); if (b) b.click() };
+}
+
 /* ---------- boot ---------- */
 let mo = 0, lastSig = '';
 const kick = () => { if (mo) return; mo = setTimeout(() => { mo = 0; injectRecs(); admBox() }, 150) };
 async function boot() {
   ME = await api('/api/live/me'); if (!ME) { setTimeout(boot, 4000); return }
   const j = await api('/api/live/now'); if (j) { off = (j.s.now || Date.now()) - Date.now(); S = j.s; viewers.n = j.n || 0 }
-  headerBtn(); renderAll(); loadRecs(); setTimeout(pushGate, 2500); pollNotices();
+  headerBtn(); renderAll(); loadRecs(); setTimeout(appCard, 6000); if (/[?&]live=1/.test(location.search)) (ME.admin ? openStudio : openOv)(); setTimeout(pushGate, 2500); pollNotices();
   setInterval(poll, 7000); setInterval(loadRecs, 120000); setInterval(pollNotices, 12000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollNotices(); poll() } });
   new MutationObserver(kick).observe(Q('#main') || document.body, { childList: true, subtree: true });
 }
@@ -780,6 +816,7 @@ function inkDraw() {
 }
 setInterval(() => {
   if (!ov) return; const show = ov.classList.contains('on') && !!S.fast && ['live', 'paused'].includes(S.state);
+  if (show !== ov.classList.contains('bd')) { ov.classList.toggle('bd', show); ov.classList.remove('ui'); if (show) { Q('#lvcmp').classList.remove('on'); toast('اضغط على السبورة لإظهار الأزرار') } }
   if (vcv && (vcv.width !== PW || vcv.height !== PH)) { vcv.remove(); vcv = null }
   if (show && !vcv) { closeMse(); vcv = document.createElement('canvas'); vcv.width = PW; vcv.height = PH; vcv.layer = document.createElement('canvas'); vcv.layer.width = PW; vcv.layer.height = PH; vcv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'; const w = Q('#lvvw'); if (getComputedStyle(w).position === 'static') w.style.position = 'relative'; w.appendChild(vcv); inkDraw() }
   if (!show && vcv) { vcv.remove(); vcv = null }
@@ -924,4 +961,25 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .stx .ststage.audio :is(.strail,.stpens,.stov){display:none!important}
 .stx .ststage.audio .cnt{z-index:3}
 #sf_au{width:100%;min-height:52px;margin-bottom:10px;background:#2d8cff}
+</style>`);
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+html body div.stx.on{background:#0f1115!important}
+.stx .ststage.big .stpv canvas{object-fit:contain}
+.tb{display:none}
+.stx.bm .tb{display:flex;position:fixed;top:0;inset-inline:0;height:calc(54px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 6px 0;box-sizing:border-box;z-index:10003;background:#141a3a;direction:rtl;align-items:center;justify-content:safe center;gap:3px;overflow-x:auto;scrollbar-width:none}
+.tb button{flex:1 1 0;min-width:30px;max-width:42px;height:42px;border:0;border-radius:11px;background:#ffffff14;color:#fff;font-size:1.15rem;display:grid;place-items:center;padding:0;cursor:pointer}
+.tb button.on{background:#ffc933;color:#111}.tb em{width:22px;height:22px;border-radius:50%;border:2px solid #fff}
+.tb i{flex:none;width:1px;height:26px;background:#ffffff33;margin:0 2px}.tb span{color:#fff;font-size:.8rem;min-width:30px;text-align:center}
+.stx.bm .ststage.big{top:calc(54px + env(safe-area-inset-top,0px))!important;background:#cfd6e4!important}
+.stx.bm .ststage :is(.strail,.stpens,.sttools,.stov),.stx.bm :is(.zpg,.srcsw){display:none!important}
+.stx.bm .ststage .stpv{background:#cfd6e4!important}
+.stx.bm .zbar{display:none}.stx.bm.more .zbar{display:flex}.stx.bm.more .srcsw{display:flex!important}
+.stx.bm .ststage .cnt{top:auto;bottom:8px;inset-inline-start:8px;inset-inline-end:auto;opacity:.75;pointer-events:none}
+.lvov.bd .lvst{position:absolute;inset:0}
+.lvov.bd:not(.ui) :is(.lvbar,.lvct,.lvcmp,.lvfeed){display:none!important}
+.lvov.bd .lvhint{display:none!important}
+#lvapp{position:fixed;inset-inline:10px;bottom:calc(112px + env(safe-area-inset-bottom,0px));max-width:420px;margin-inline:auto;z-index:8500;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;background:#171c45;color:#fff;border:1px solid #ffffff33;box-shadow:0 16px 40px #0008;direction:rtl}
+#lvapp img{width:46px;height:46px;border-radius:12px}#lvapp div{flex:1;min-width:0}#lvapp b,#lvapp small{display:block}#lvapp small{opacity:.7;font-size:.76rem}
+#lvapp button{border:0;border-radius:99px;cursor:pointer;font-weight:700}#lvapp .in{background:#ffc933;color:#111;padding:9px 16px}#lvapp .no{background:none;color:#fff}
 </style>`);
