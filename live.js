@@ -233,11 +233,12 @@ async function iceCfg() { if (!ICE) { const j = await api('/api/live/ice'); ICE 
 async function startMic() {
   try { spk = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (e) { toast('لازم تسمح بالمايك'); handOn = false; Q('#lvbhand').classList.remove('on'); return }
   spkPc = new RTCPeerConnection({ iceServers: await iceCfg() }); spk.getTracks().forEach(t => spkPc.addTrack(t, spk));
+  spkPc.ontrack = e => { let a = Q('#spkaud'); if (!a) { a = document.createElement('audio'); a.id = 'spkaud'; a.autoplay = true; document.body.appendChild(a) } a.srcObject = e.streams[0]; a.play().catch(() => { }); if (pv) pv.volume = 0 };
   spkPc.onicecandidate = e => { if (e.candidate && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'rtc', d: { ice: e.candidate } })) };
   const of = await spkPc.createOffer(); await spkPc.setLocalDescription(of); ws.send(JSON.stringify({ t: 'rtc', d: { sdp: spkPc.localDescription } }));
   const b = Q('#lvbhand'); b.classList.remove('on'); b.classList.add('live'); b.textContent = '🎙️'; toast('🎙️ المايك شغّال — صوتك واصل للكل. اضغط 🎙️ لإنهائه');
 }
-function stopMic() { try { spk && spk.getTracks().forEach(t => t.stop()) } catch (e) { } try { spkPc && spkPc.close() } catch (e) { } spk = spkPc = null; handOn = false; const b = Q('#lvbhand'); if (b) { b.classList.remove('on', 'live'); b.textContent = '🙋' } }
+function stopMic() { try { spk && spk.getTracks().forEach(t => t.stop()) } catch (e) { } try { spkPc && spkPc.close() } catch (e) { } spk = spkPc = null; const sa = Q('#spkaud'); if (sa) sa.remove(); if (pv) pv.volume = 1; handOn = false; const b = Q('#lvbhand'); if (b) { b.classList.remove('on', 'live'); b.textContent = '🙋' } }
 let isMod = false;
 function modAsk(m) { let box = Q('#lvmod'); if (!box) { box = document.createElement('div'); box.id = 'lvmod'; ov.appendChild(box) } const old = box.querySelector('[data-h="' + +m.id + '"]'); if (old) old.remove(); if (m.on === false) return; const b = document.createElement('button'); b.dataset.h = +m.id; b.textContent = '🙋 اسمح لـ ' + first(m.name); b.onclick = () => { ws && ws.send(JSON.stringify({ t: 'allow', to: m.id })); b.remove() }; box.appendChild(b) }
 function sMsg(m) {
@@ -509,7 +510,7 @@ function initMixer() {
 function zmHost() {
   const z = Q('#stzm'); if (!z) return; const on = running && source() === 'audio';
   z.classList.toggle('on', on); Q('#ststage').classList.toggle('audio', on); if (!on) return;
-  const ppl = viewers.people || [], html = zmTile(S.hostName || (ME && ME.name) || 'المحاضر', true) + ppl.slice(0, 40).map(p => zmTile(p.name, false, hspk && hspk.id === p.id)).join('') + (ppl.length ? '' : '<p>مستنيين الطلاب يدخلوا…</p>');
+  const ppl = viewers.people || [], html = zmTile(S.hostName || (ME && ME.name) || 'المحاضر', true) + ppl.slice(0, 40).map(p => zmTile(p.name, false, spks.has(p.id))).join('') + (ppl.length ? '' : '<p>مستنيين الطلاب يدخلوا…</p>');
   if (z.dataset.h !== html) { z.dataset.h = html; z.innerHTML = html }
   let lvl = 0; if (analyser && mix.micOn) { const d = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(d); lvl = Math.min(1, d.reduce((a, b) => a + b, 0) / d.length / 70) }
   z.style.setProperty('--lvl', lvl.toFixed(2)); const h = z.querySelector('.host'); if (h) { h.classList.toggle('talk', lvl > .15); const sp = h.querySelector('span'), t = (mix.micOn ? '🎙️' : '🔇') + sp.textContent.replace(/^\S+/, ''); if (sp.textContent !== t) sp.textContent = t }
@@ -660,7 +661,7 @@ async function act(a, id) {
   else if (a === 'noink') board.ink = false;
   else if (a === 'undo') { const x = board.strokes.pop(); if (x && x.g) for (let i = board.strokes.length - 1; i >= 0; i--) if (board.strokes[i].g === x.g) board.strokes.splice(i, 1); repaint() } else if (a === 'clr') { board.strokes = []; repaint() }
   else if (a === 'bgt') { board.bgm = board.bgm === 'off' ? 'dark' : board.bgm === 'dark' ? 'light' : 'off'; if (board.bgm === 'light' && board.color === '#ffffff') board.color = '#111827'; if (board.bgm === 'dark' && board.color === '#111827') board.color = '#ffffff'; board.ink = true }
-  else if (a === 'allow') { hands.delete(+id); hsend({ t: 'allow', to: +id }); hHandsRender() } else if (a === 'deny') { hands.delete(+id); hHandsRender() } else if (a === 'cmdel') { hsend({ t: 'cmdel', id }) } else if (a === 'revoke') { hsend({ t: 'revoke', to: 'all' }); hStopSpk() } else if (a === 'cmt') { hsend({ t: 'cmset', on: S.cm === false }) }
+  else if (a === 'allow') { hands.delete(+id); hsend({ t: 'allow', to: +id }); hHandsRender() } else if (a === 'deny') { hands.delete(+id); hHandsRender() } else if (a === 'cmdel') { hsend({ t: 'cmdel', id }) } else if (a === 'revoke') { hsend({ t: 'revoke', to: +id }); hStopSpk(+id) } else if (a === 'cmt') { hsend({ t: 'cmset', on: S.cm === false }) }
   else if (a === 'skip') hsend({ t: 'skip' }); else if (a === 'ext') hsend({ t: 'extend', sec: 30 });
   else if (a === 'pause') hsend({ t: S.state === 'paused' ? 'resume' : 'pause' });
   else if (a === 'ntf') { const m = prompt('اكتب نص الإشعار اللي هيوصل للطلاب:', S.msg || ''); if (m) { hsend({ t: 'notify', msg: m }); toast('اتبعت الإشعار') } }
@@ -701,29 +702,46 @@ function renderStudio() {
 
 
 /* ---------- تعليقات + مايك الطلاب (المحاضر) ---------- */
-const hands = new Map(); let hpc = null, hspk = 0, hCm = [];
+const hands = new Map(); let spks = new Map(), hCm = [];
 function hCmRender() {
   const l = Q('#stcml'); if (l) l.innerHTML = hCm.slice(-40).map(c => `<div data-id="${esc(c.id)}"><b>${esc(first(c.name))}</b><span>${esc(c.text)}</span><i data-s="cmdel" data-id="${esc(c.id)}" title="حذف">✖</i></div>`).join('') || '<small style="opacity:.6">لسه مفيش تعليقات</small>'; if (l) l.scrollTop = l.scrollHeight;
   
 }
 function hHandsRender() {
   const e = Q('#sthands'); if (!e) return; let h = '';
-  if (hspk) h += `<div class="sthand" style="background:#2ecc7133"><span>🎙️ ${esc(first(hspk.name))} بيتكلم</span><button style="background:#ff3860;color:#fff" data-s="revoke">إنهاء</button></div>`;
+  for (const [id, p] of spks) h += `<div class="sthand" style="background:#2ecc7133"><span>🎙️ ${esc(first(p.name))} بيتكلم</span><button style="background:#ff3860;color:#fff" data-s="revoke" data-id="${id}">إنهاء</button></div>`;
   for (const [id, n] of hands) h += `<div class="sthand"><span>🙋 ${esc(first(n))}</span><button style="background:#2ecc71;color:#fff" data-s="allow" data-id="${id}">اسمح</button><button style="background:#ffffff22;color:#fff" data-s="deny" data-id="${id}">✖</button></div>`;
   Q('#stfloat').innerHTML = h; e.innerHTML = h || '<small style="opacity:.6">مفيش طلبات</small>'
 }
-function hStopSpk() { try { hpc && hpc.close() } catch (e) { } hpc = null; hspk = 0; const a = Q('#sthaud'); if (a) a.remove(); hHandsRender() }
+/* أكتر من طالب: كل واحد يستلم صوت المحاضر وباقي المتكلمين من غير صوته هو */
+function hStopSpk(id) {
+  if (id == null) { [...spks.keys()].forEach(k => hStopSpk(k)); return }
+  const p = spks.get(+id); if (!p) return; spks.delete(+id);
+  try { p.pc && p.pc.close() } catch (e) { } try { p.src && p.src.disconnect() } catch (e) { } try { p.out && micG.disconnect(p.out) } catch (e) { } if (p.el) p.el.remove(); hHandsRender()
+}
+async function hOffer(m) {
+  hStopSpk(m.from); const p = { name: m.name, ice: [] }; spks.set(+m.from, p);
+  const ice = (await api('/api/live/ice') || {}).iceServers || [{ urls: 'stun:stun.l.google.com:19302' }]; if (spks.get(+m.from) !== p) return;
+  const pc = p.pc = new RTCPeerConnection({ iceServers: ice });
+  pc.onicecandidate = e => { if (e.candidate) hsend({ t: 'rtc', to: m.from, d: { ice: e.candidate } }) };
+  if (ac && micG) { p.out = ac.createMediaStreamDestination(); micG.connect(p.out); for (const o of spks.values()) if (o !== p && o.src) o.src.connect(p.out) }
+  pc.ontrack = e => {
+    const st = e.streams[0]; if (!p.el) { p.el = document.createElement('audio'); p.el.autoplay = true; document.body.appendChild(p.el) } p.el.srcObject = st; p.el.play().catch(() => { });
+    if (ac && dest && !p.src) { p.src = cleanMic(ac, ac.createMediaStreamSource(st)); p.src.connect(dest); for (const o of spks.values()) if (o !== p && o.out) p.src.connect(o.out) }
+  };
+  await pc.setRemoteDescription(m.d.sdp); if (p.out) p.out.stream.getTracks().forEach(t => pc.addTrack(t, p.out.stream));
+  await pc.setLocalDescription(await pc.createAnswer()); hsend({ t: 'rtc', to: m.from, d: { sdp: pc.localDescription } });
+  for (const c of p.ice) pc.addIceCandidate(c).catch(() => { }); p.ice = [];
+  hands.delete(m.from); hHandsRender(); toast('🎙️ ' + first(m.name) + ' بيتكلم دلوقتي')
+}
 async function hMsg(m) {
   if (m.t === 'cm') { popCm(m.c); hCm.push(m.c); if (hCm.length > 80) hCm.shift(); hCmRender() } else if (m.t === 'cmlist') { hCm = m.list || []; hCmRender() }
   else if (m.t === 'cmdel') { hCm = hCm.filter(c => c.id !== m.id); hCmRender() }
   else if (m.t === 'hand') { if (m.on === false) hands.delete(m.id); else hands.set(m.id, m.name); hHandsRender(); if (m.on !== false) toast('🙋 ' + first(m.name) + ' طلب المايك') }
-  else if (m.t === 'revoked') { if (!m.id || (hspk && hspk.id === m.id)) hStopSpk() }
+  else if (m.t === 'revoked') { if (m.id) hStopSpk(m.id); else hStopSpk() }
   else if (m.t === 'rtc' && m.d) {
-    if (m.d.sdp) { hStopSpk(); hspk = { id: m.from, name: m.name }; const ice = (await api('/api/live/ice') || {}).iceServers || [{ urls: 'stun:stun.l.google.com:19302' }]; hpc = new RTCPeerConnection({ iceServers: ice });
-      hpc.onicecandidate = e => { if (e.candidate) hsend({ t: 'rtc', to: m.from, d: { ice: e.candidate } }) };
-      hpc.ontrack = e => { const st = e.streams[0]; let a = Q('#sthaud'); if (!a) { a = document.createElement('audio'); a.id = 'sthaud'; a.autoplay = true; document.body.appendChild(a) } a.srcObject = st; a.play().catch(() => { }); try { if (ac && dest) ac.createMediaStreamSource(st).connect(dest) } catch (x) { } };
-      await hpc.setRemoteDescription(m.d.sdp); const an = await hpc.createAnswer(); await hpc.setLocalDescription(an); hsend({ t: 'rtc', to: m.from, d: { sdp: hpc.localDescription } }); hands.delete(m.from); hHandsRender(); toast('🎙️ ' + first(m.name) + ' بيتكلم دلوقتي') }
-    else if (m.d.ice && hpc) hpc.addIceCandidate(m.d.ice).catch(() => { })
+    if (m.d.sdp) await hOffer(m);
+    else if (m.d.ice) { const p = spks.get(+m.from); if (p) { if (p.pc && p.pc.remoteDescription) p.pc.addIceCandidate(m.d.ice).catch(() => { }); else p.ice.push(m.d.ice) } }
   }
 }
 
@@ -871,7 +889,7 @@ let vac = null, nextT = 0, vink = { all: [], v: [1, 0, 0], bg: 'light' }, vraf =
 function audioOn() { const C = window.AudioContext || window.webkitAudioContext; try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { } if (!vac) { try { vac = new C({ sampleRate: 16000, latencyHint: 'playback' }) } catch (e) { vac = new C() } } if (vac.state !== 'running') vac.resume() }
 document.addEventListener('click', () => { if (ov && ov.classList.contains('on')) audioOn() }, true);
 function playPcm(buf) {
-  if (!vac || vac.state !== 'running' || (pv && pv.muted) || !ov.classList.contains('on')) return;
+  if (Q('#spkaud') || !vac || vac.state !== 'running' || (pv && pv.muted) || !ov.classList.contains('on')) return;
   const i = new Int16Array(buf), b = vac.createBuffer(1, i.length, 16000), f = b.getChannelData(0); for (let n = 0; n < i.length; n++) f[n] = i[n] / 32768;
   const t = vac.currentTime; if (nextT > t + 1.5) nextT = t + .35; if (nextT < t + .02) nextT = t + .35;
   const rate = nextT - t > .8 ? 1.03 : 1; let sum = 0; for (let n = 0; n < f.length; n += 8) sum += f[n] * f[n];
