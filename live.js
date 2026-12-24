@@ -253,7 +253,7 @@ function sMsg(m) {
 function banner() {
   const m = Q('#main .nh'), on = ME && !ME.admin && (S.state === 'waiting' || S.state === 'live' || S.state === 'paused'); let b = Q('#lvban');
   if (!m || !on) { if (b) b.remove(); return }
-  if (!b) { b = document.createElement('button'); b.id = 'lvban'; b.onclick = openOv; b.innerHTML = '<i>🔴</i><span><b>الأستاذ محمد معاذ بدأ بث مباشر</b><small>اضغط للدخول دلوقتي</small></span><em>ادخل</em>' }
+  if (!b) { b = document.createElement('button'); b.id = 'lvban'; b.onclick = openOv; b.innerHTML = '<i>🔴</i><span><b>المنسق يوسف محمد بدأ بث مباشر</b><small>اضغط للدخول دلوقتي</small></span><em>ادخل</em>' }
   if (m.firstChild !== b) m.prepend(b)
 }
 new MutationObserver(banner).observe(document.body, { childList: true, subtree: true });

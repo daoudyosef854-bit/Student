@@ -14,9 +14,9 @@ const challenge = require('./challenge-server');
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
-const SUP = process.env.SUPERVISOR_NAME || process.env.ADMIN_NAME || 'الأستاذ محمد معاذ';
-const BRAND = process.env.BRAND_NAME || 'منصة الأستاذ محمد معاذ';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
-const PLATFORM = process.env.PLATFORM_NAME || BRAND;   // اسم التطبيق
+const SUP = 'المنسق يوسف محمد';
+const BRAND = 'منصة المنسق يوسف محمد';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
+const PLATFORM = BRAND;   // اسم التطبيق
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
 const AI_MODEL = process.env.QUIZ_MODEL || 'claude-sonnet-4-6';
@@ -82,8 +82,6 @@ function notify(kind, title, text, url, withAdmin, only) {
   // العنوان دايمًا اسم المنصة، وأول سطر في الرسالة نوع الحدث
   let head = String(title || '');
   if (head.startsWith(BRAND)) head = head.slice(BRAND.length).replace(/^[:\s]+/, '');
-  head = head.replace(/^أضافت/, 'تم إضافة').replace(/^حدّثت/, 'تم تحديث').replace(/^صحّحت/, 'تم تصحيح').replace(/^بعتتلك/, 'وصلتك');
-  head = head.replace(/^(تم [^\p{Extended_Pictographic}]+?)\s*(\p{Extended_Pictographic}.*)?$/u, (m, a, e) => a + ' على المنصة' + (e ? ' ' + e : ''));
   title = head;
   if (kind !== 'test') addNotice(kind, title, text, url, only);   // إشعار إجباري داخل المنصة (يظهر لكل طالب ولازم يضغط «تمام»)
   if (!wp) return;
@@ -100,32 +98,32 @@ function triggers(c, i, d, old) {
   const subN = sid => { const x = (DB.c.subjects || {})[sid]; return x && x.name ? String(x.name).slice(0, 50) : ''; };
   const say = (kind, icon, head, name, lines, url) => notify(kind, BRAND + ' ' + head + ' ' + icon, (name ? '«' + String(name).slice(0, 80) + '»' : '') + (lines.length ? (name ? '\n' : '') + lines.join('\n') : ''), url);
   if (c === 'items' && !old) { const sn = subN(d.sid), L = sn ? ['📚 المادة: ' + sn] : [];
-    return d.kind === 'video' ? say('lec', '🎥', 'أضافت محاضرة جديدة', t, L.concat(['ابدأ مذاكرتك وركّز، وأنا معاك خطوة بخطوة 💪']), '/#/s/' + (d.sid || ''))
-      : say('file', '📎', 'أضافت ملف جديد', t, L.concat(['حمّله وذاكره عشان تثبّت المعلومة 📖']), '/#/s/' + (d.sid || '')); }
+    return d.kind === 'video' ? say('lec', '🎥', 'أضاف محاضرة جديدة', t, L.concat(['ابدأ مذاكرتك وركّز، وأنا معاك خطوة بخطوة 💪']), '/#/s/' + (d.sid || ''))
+      : say('file', '📎', 'أضاف ملف جديد', t, L.concat(['حمّله وذاكره عشان تثبّت المعلومة 📖']), '/#/s/' + (d.sid || '')); }
   if (c === 'quizzes' && !old) { const it = DB.c.items[i] || {}, sn = subN(it.sid), n = (d.qs || []).length, L = [];
     if (sn) L.push('📚 المادة: ' + sn); if (n) L.push('❓ عدد الأسئلة: ' + n); if (+d.min > 0) L.push('⏱️ المدة: ' + d.min + ' دقيقة'); L.push('محاولة واحدة فقط، فركّز وربنا يوفقك 🌟');
-    return say('quiz', '📝', 'أضافت كويز جديد', t || it.title, L, '/#/q/' + i); }
-  if (c === 'announcements' && !old) return say('ann', '📢', 'أضافت إعلان جديد', t, String(d.text || '').trim() ? [String(d.text).trim().slice(0, 160)] : [], '/');
-  if (c === 'subjects' && !old) return say('sub', '📚', 'أضافت مادة جديدة', t, ['استعدوا، المحتوى جاي في الطريق 🚀'], '/#/s/' + i);
-  if (c === 'summaries' && !old) return say('sum', '📄', 'أضافت ملخص جديد', t, ['مراجعة سريعة قبل الامتحان 📝'], '/#/sum');
+    return say('quiz', '📝', 'أضاف كويز جديد', t || it.title, L, '/#/q/' + i); }
+  if (c === 'announcements' && !old) return say('ann', '📢', 'أضاف إعلان جديد', t, String(d.text || '').trim() ? [String(d.text).trim().slice(0, 160)] : [], '/');
+  if (c === 'subjects' && !old) return say('sub', '📚', 'أضاف مادة جديدة', t, ['استعدوا، المحتوى جاي في الطريق 🚀'], '/#/s/' + i);
+  if (c === 'summaries' && !old) return say('sum', '📄', 'أضاف ملخص جديد', t, ['مراجعة سريعة قبل الامتحان 📝'], '/#/sum');
   if (c === 'answers' && d.score != null && (!old || old.score !== d.score)) {
     const qz = DB.c.quizzes[d.qid] || {}, all = Object.entries(DB.c.answers || {}).map(([k, a]) => k === i ? d : a).filter(a => a.qid === d.qid && a.uid === d.uid);
     if (all.length && all.every(a => a.score != null)) {
       const sum = all.reduce((n, a) => n + (+a.score || 0), 0), mx = (qz.qs || []).reduce((n, s) => n + (+s.p || 0), 0), fb = all.map(a => a.fb).filter(Boolean)[0];
-      return notify('grade', BRAND + ' صحّحت كويزك 🎓', '«' + String(qz.title || (DB.c.items[d.qid] || {}).title || 'الكويز').slice(0, 80) + '»\nدرجتك: ' + sum + (mx ? ' / ' + mx : '') + (fb ? '\n💬 ' + String(fb).slice(0, 120) : ''), '/#/q/' + d.qid, false, d.uid);
+      return notify('grade', BRAND + ' صحّح كويزك 🎓', '«' + String(qz.title || (DB.c.items[d.qid] || {}).title || 'الكويز').slice(0, 80) + '»\nدرجتك: ' + sum + (mx ? ' / ' + mx : '') + (fb ? '\n💬 ' + String(fb).slice(0, 120) : ''), '/#/q/' + d.qid, false, d.uid);
     }
     return;
   }
   if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', BRAND + ': بث مباشر دلوقتي 🔴', String(d.title || '').slice(0, 100), '/?live=1');
-  if (c === 'schedule') return notify('sch', BRAND + ' حدّثت الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
+  if (c === 'schedule') return notify('sch', BRAND + ' حدّث الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
     { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
-      if (h) notify('ann', BRAND + ' أضافت قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/'); }
-    if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضافت إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
+      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/'); }
+    if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضاف إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
     if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
     else if (was && !now) notify('mnt', BRAND + ': انتهت الصيانة ✅', 'المنصة رجعت تشتغل، ادخل كمّل مذاكرتك', '/');
-    if (d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) notify('ad', BRAND + ' أضافت إعلان 📢', (d.ad.title ? d.ad.title + '\n' : '') + String(d.ad.text).slice(0, 140), '/');
+    if (d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) notify('ad', BRAND + ' أضاف إعلان 📢', (d.ad.title ? d.ad.title + '\n' : '') + String(d.ad.text).slice(0, 140), '/');
   }
 }
 for (const c of COLS) DB.c[c] = DB.c[c] || {};
@@ -204,7 +202,7 @@ function write(uid, { c, i, d }) {
   }
   if (d && c === 'typing') d.ts = Date.now();
   if (d && c === 'msgs') d.ts = Date.now();
-  if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', BRAND + ' بعتتلك رسالة 📩', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
+  if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', BRAND + ' بعتلك رسالة 📩', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
   if (uid === 'admin1' && d) { const oc = old ? JSON.parse(JSON.stringify(old)) : old, dc = JSON.parse(JSON.stringify(d)); setImmediate(() => triggers(c, i, dc, oc)); }
   if (uid !== 'admin1' && d && (c === 'answers' || c === 'subs')) essayAlert(d.name, uid, d.qid);
   if (d) col[i] = d; else delete col[i];
@@ -273,7 +271,7 @@ function lvEnd() {
         const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
         DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
         ver.items = Math.max(Date.now(), ver.items + 1); save();
-        notify('lec', BRAND + ' أضافت تسجيل البث 🎞️', 'تسجيل «' + t.slice(0, 70) + '» متاح في خانة البثوث المباشرة — لو فاتتك الحصة شوفها دلوقتي', '/#/s/lives');
+        notify('lec', BRAND + ' أضاف تسجيل البث 🎞️', 'تسجيل «' + t.slice(0, 70) + '» متاح في خانة البثوث المباشرة — لو فاتتك الحصة شوفها دلوقتي', '/#/s/lives');
         reset();
       });
     });
@@ -460,7 +458,7 @@ const server = http.createServer(async (req, res) => {
     w.on = !!b.on; w.title = title; w.text = text; w.code = code; w.img = img;
     if (fresh) { w.ts = Date.now(); w.opened = {}; }
     save();
-    if (fresh && w.on && b.notify) notify('ann', BRAND + ' أضافت ' + (title || 'حكمة اليوم') + ' 🎁', 'فيه صندوق جديد في الصفحة الرئيسية — اضغط عليه واكتب الكود', '/');
+    if (fresh && w.on && b.notify) notify('ann', BRAND + ' أضاف ' + (title || 'حكمة اليوم') + ' 🎁', 'فيه صندوق جديد في الصفحة الرئيسية — اضغط عليه واكتب الكود', '/');
     return json(res, 200, { ok: true, fresh });
   }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
