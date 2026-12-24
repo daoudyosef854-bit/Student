@@ -1596,7 +1596,7 @@ addEventListener('input',e=>{if(e.target.id!=='hfind')return;const q=e.target.va
 function homeView(){cur='home';setTimeout(welcome,0);setTimeout(plot,0);setTimeout(wisLoad,0);
 const fn=nm2(MY.name)||'بطل';
 $('#main').innerHTML=`<div class="nh"><section class="top1"><canvas id="w3" aria-hidden="true"></canvas><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section><p class="motto">كل محاضرة خطوة، وكل خطوة بتقرّبك من القمة ✨</p>${homeHud(fn)}${resumeCard()}${homeSmart()}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
-${homeFresh()}${honorsHTML()}<div id="wisbox"></div></div>`}
+${homeFresh()}<div id="wisbox"></div>${honorsHTML()}</div>`}
 /* سطح رياضي ثلاثي الأبعاد: z = sin(r - t) */
 function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=matchMedia('(prefers-reduced-motion:reduce)').matches;let t=0;
 const f=()=>{if(!c.isConnected)return;g.clearRect(0,0,W,H);const s=Math.sin(t*.15),co=Math.cos(t*.15);for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*co-j*s,y=i*s+j*co,r=Math.hypot(i,j),z=Math.sin(r*.7-t*2)*34*Math.exp(-r/20),d=(y+19)/38;g.fillStyle=`hsl(${190+z*3} 95% ${55+z/2}%)`;g.globalAlpha=.3+d*.7;g.beginPath();g.arc(W/2+x*19,H/2+y*8.5-z,1.5+d*2.5,0,7);g.fill()}g.globalAlpha=1;t+=.016;if(!still)requestAnimationFrame(f)};f()}
@@ -1902,10 +1902,10 @@ document.head.insertAdjacentHTML('beforeend','<style>#qbox [hidden]{display:none
 const shrD=(u,m)=>new Promise(r=>{if(!isImg(u))return r('');const i=new Image();i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.8))};i.onerror=()=>r('');i.src=u});
 function gOverview(a){const mine=ANS.filter(x=>x.qid===a.qid&&x.uid===a.uid).sort((x,y)=>(x.qi||0)-(y.qi||0));if(mine.length<2)return'';const q=QZ.find(z=>z.id===a.qid)||{qs:[]},sum=mine.reduce((n,x)=>n+(+x.score||0),0),mx=(q.qs||[]).reduce((n,x)=>n+(+x.p||0),0);
  return `<div class="govw"><b>🗂️ كل إجابات الطالب: ${sum}${mx?' / '+mx:''}</b><div>${mine.map(x=>`<button type="button" class="gch ${x.id===a.id?'on':''}" data-gj="${esc(x.id)}">س${(x.qi||0)+1} ${x.score!=null?'✅ '+esc(x.score):'⏳'}${ansImgs(x).length?' 🖼️':''}</button>`).join('')}</div></div>`}
-function honorsHTML(){const H=(SET.honors||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,6);if(!H.length)return'';
+function honorsHTML(){const H=(SET.honors||[]).filter(x=>Date.now()-x.ts<1728e5).sort((a,b)=>b.ts-a.ts).slice(0,6);if(!H.length)return'';
  const av=p=>`<span class="hav">${isImg(p.photo)?`<img src="${p.photo}" alt="">`:`<i style="background:linear-gradient(135deg,hsl(${hue(p.name||'')},65%,50%),hsl(${(hue(p.name||'')+50)%360},70%,40%))">${esc((nm2(p.name)||'?')[0])}</i>`}</span>`,md=['🥇','🥈','🥉'];
  const conf=[...Array(14)].map((_,i)=>`<u style="--x:${(i*7+3)%100}%;--d:${(i%7)*.45}s;--c:${['#ffc933','#ff7ac8','#3ddcff','#7dffa8','#a78bfa'][i%5]}"></u>`).join('');
- return `<section class="hon"><div class="hon-h"><span class="hon-i">🏆</span><div><h2>لوحة الشرف</h2><small>أبطال المنصة، ممكن تكون الجاي إنت 🌟</small></div></div>${H.map(h=>{const t=h.top||[];return `<div class="hq ${h.kind==='c'?'course':''}"><div class="hq-cf" aria-hidden="true">${conf}</div><div class="hqh"><b><i>${h.kind==='c'?'📚':'📝'}</i> ${esc(h.title||'كويز')}</b><small>${esc(h.sub||(h.kind==='c'?'أوائل المقرر':'أوائل الكويز'))}${h.ts?' · '+new Date(h.ts).toLocaleDateString('ar-EG'):''}</small></div><div class="hpod">${t.slice(0,3).map((p,i)=>`<div class="hc r${i+1}${me&&p.uid===me.uid?' me':''}" style="--i:${i}">${i===0?'<span class="crown">👑</span>':''}${av(p)}<b>${esc(nm2(p.name)||'طالب')}</b><strong>${p.pct}%</strong><small>${p.n!=null?esc(p.n)+' كويز':esc(p.score)+' / '+esc(p.max)}</small>${me&&p.uid===me.uid?'<span class="you">أنت! 🎉</span>':''}<div class="ped"><em>${md[i]}</em><span>${i+1}</span></div></div>`).join('')}</div>${t.length>3?`<div class="hrest">${t.slice(3).map((p,i)=>`<span class="hch${me&&p.uid===me.uid?' me':''}"><i>${i+4}</i>${esc(nm2(p.name)||'طالب')}<b>${p.pct}%</b></span>`).join('')}</div>`:''}</div>`}).join('')}</section>`}
+ return `<section class="hon"><div class="hon-h"><span class="hon-i">🏆</span><div><h2>لوحة الشرف</h2><small>أبطال المنصة، ممكن تكون الجاي إنت 🌟</small></div></div>${H.map(h=>{const t=h.top||[];return `<div class="hq ${h.kind==='c'?'course':''}"><div class="hq-cf" aria-hidden="true">${conf}</div><div class="hqh"><b><i>${h.kind==='c'?'📚':'📝'}</i> ${esc(h.title||'كويز')}</b><small>${esc(h.sub||(h.kind==='c'?'أوائل المقرر':'أوائل الكويز'))}${h.ts?' · '+new Date(h.ts).toLocaleDateString('ar-EG'):''}</small></div><div class="hpod">${t.slice(0,3).map((p,i)=>`<div class="hc r${i+1}${me&&p.uid===me.uid?' me':''}" style="--i:${i}">${i===0?'<span class="crown">👑</span>':''}${av(p)}<b>${esc(nm2(p.name)||'طالب')}</b><strong>${p.pct}%</strong><small>${p.n!=null?esc(p.n)+' كويز':esc(p.score)+' / '+esc(p.max)}</small>${me&&p.uid===me.uid?'<span class="you">أنت! 🎉</span>':''}<div class="ped"><em>${md[i]}</em><span>${i+1}</span></div></div>`).join('')}</div>${t.length>3?`<div class="hrest">${t.slice(3).map((p,i)=>`<span class="hch${me&&p.uid===me.uid?' me':''}" style="--i:${i%12}"><i>${i+4}</i><u>👑</u>${av(p)}<strong>${esc(nm2(p.name)||'طالب')}</strong><b>${p.pct}%</b></span>`).join('')}</div>`:''}<p class="hcheer">🌟 ${t.length} متوّجين.. برافو عليكم! والمرة الجاية اسمك ممكن ينوّر هنا</p></div>`}).join('')}</section>`}
 function hRank(q){const uids=new Set([...RS.filter(r=>r.qid===q.id).map(r=>r.uid),...ANS.filter(a=>a.qid===q.id).map(a=>a.uid)]);return [...uids].map(u=>({u,t:qStat(q,u)})).filter(z=>z.t&&!z.t.pend&&z.t.pct!=null&&z.t.max>0).sort((a,b)=>b.t.pct-a.t.pct||((a.t.rs&&a.t.rs.ts)||0)-((b.t.rs&&b.t.rs.ts)||0)).map(z=>({u:z.u,pct:z.t.pct,score:z.t.got,max:z.t.max,txt:z.t.pct+'% ('+z.t.got+'/'+z.t.max+')'}))}
 function hRankC(sid){const qz=QZ.filter(q=>{const it=ITM.find(x=>x.id===q.id);return it&&it.sid===sid}),out=[];USR.forEach(u=>{if(u.id==='admin1'||u.banned)return;const st=qz.map(q=>qStat(q,u.id)).filter(t=>t&&!t.pend&&t.pct!=null&&t.max>0);if(st.length){const pct=Math.round(st.reduce((a,t)=>a+t.pct,0)/st.length);out.push({u:u.id,pct,n:st.length,txt:pct+'% (متوسط '+st.length+' كويز)'})}});return out.sort((a,b)=>b.pct-a.pct||b.n-a.n)}
 let HMD='q',HSB='';
@@ -3093,5 +3093,27 @@ if(old&&old.parentNode===box&&box.firstChild===old){const s=old.querySelector('s
 if(old)old.remove();const a=document.createElement('a');a.id='livesPin';a.href='#/s/lives';a.innerHTML='<i></i><span><b>البثوث المباشرة</b><small></small></span>';a.querySelector('small').textContent=t;box.prepend(a)};
 setInterval(pin,500)})();
 </script>
+<style>
+html body #main .hon .hq{border:2px solid #ffd76a!important;box-shadow:0 0 30px #ffd76a33!important}
+html body #main .hrest{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:16px}
+html body #main .hrest .hch{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:12px 6px;border-radius:20px;background:linear-gradient(165deg,#ffd76a2e,#ffffff0d);border:1px solid #ffd76a66;text-align:center;animation:hup .5s both;animation-delay:calc(var(--i)*60ms)}
+html body #main .hrest .hch>i{position:absolute;top:6px;inset-inline-start:8px;font-style:normal;font-size:.8rem;color:#ffd76a}
+html body #main .hrest u{text-decoration:none;font-size:1.15rem;margin-bottom:-8px;z-index:1}
+html body #main .hrest .hav{width:52px;height:52px;border-radius:50%;overflow:hidden;border:2px solid #ffd76a;display:grid;place-items:center}
+html body #main .hrest .hav img,html body #main .hrest .hav i{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-style:normal}
+html body #main .hrest strong{max-width:100%;font-size:.85rem;line-height:1.5;overflow-wrap:break-word}
+html body #main .hrest b{background:#ffd76a;color:#1d1540!important;border-radius:99px;padding:1px 10px;font-size:.8rem}
+html body #main .hrest .hch.me{border:2px solid #7dffa8;box-shadow:0 0 18px #7dffa866}
+html body #main .hcheer{text-align:center;margin:14px 0 0;color:#ffe9a8!important;line-height:1.7}
+@keyframes hup{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){html body #main .hrest .hch{animation:none}}
+</style>
+<script>setInterval(()=>{if(document.querySelector('#main .hon')&&!(SET.honors||[]).some(x=>Date.now()-x.ts<1728e5))document.querySelector('#main .hon').remove()},60000)</script>
+<style>
+/* الاسمين الأولين كاملين وبشكل أنيق */
+html body #main .hpod .hc>b,html body #main .hrest .hch strong{display:block;width:100%;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;word-break:normal;text-align:center;font-weight:800;line-height:1.7;padding:3px 4px;border-radius:12px;background:linear-gradient(90deg,#ffd76a14,#ffd76a40,#ffd76a14);color:#fff3c4!important}
+html body #main .hpod .hc>b{font-size:clamp(.82rem,3.6vw,1.05rem)}
+html body #main .hrest{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+</style>
 </body>
 </html>

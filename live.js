@@ -278,13 +278,17 @@ function injectRecs() { myRecs();
   if (on && !j) { j = document.createElement('button'); j.className = 'btn lvjoin'; j.textContent = '🔴 فيه بث شغّال دلوقتي، ادخل'; j.onclick = () => (ME && ME.admin ? openStudio() : openOv()); nh.querySelector('.lvnews').after(j) } else if (!on && j) j.remove();
 }
 let news = [];
+const rkey = () => 'lvread_' + ((ME && ME.uid) || '');
+const readSet = () => { try { return JSON.parse(localStorage.getItem(rkey())) || [] } catch (e) { return [] } };
+const markRead = ts => { try { localStorage.setItem(rkey(), JSON.stringify([...readSet(), +ts].slice(-300))) } catch (e) { } };
+const unread = () => { const r = new Set(readSet()); return news.filter(x => !r.has(+x.ts)) };
 const seenAt = () => { try { return +localStorage.getItem('lvseen') || 0 } catch (e) { return 0 } };
 const noEmo = t => String(t || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim();
 const body = t => String(t || '').replace(/\n?👆[^\n]*/g, '').trim();
 const ago = ts => { const m = Math.floor((Date.now() - ts) / 60000); if (m < 1) return 'دلوقتي'; if (m < 60) return 'من ' + m + ' دقيقة'; if (m < 1440) return 'من ' + Math.floor(m / 60) + ' ساعة'; return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) };
 function paintNews() {
   const bar = Q('.lvnews .nbar'); if (!bar) return;
-  const n = news.filter(x => x.ts > seenAt()).length, last = news[0];
+  const list = unread(), n = list.length, last = list[0];
   bar.classList.toggle('new', !!n);
   bar.querySelector('b').textContent = n > 9 ? '9+' : n || '';
   bar.querySelector('small').textContent = last ? noEmo(last.title) + (body(last.text) ? ' · ' + body(last.text).split('\n')[0] : '') : 'كل جديد المنصة هتلاقيه هنا';
@@ -292,10 +296,10 @@ function paintNews() {
 function paintSheet(seen) {
   const l = Q('#lvnsheet .nl'); if (!l) return;
   let day = '';
-  l.innerHTML = news.map((x, i) => {
+  l.innerHTML = unread().map((x, i) => {
     const d = new Date(x.ts).toDateString() === new Date().toDateString() ? 'النهارده' : 'قبل كده', head = d !== day ? `<h4>${day = d}</h4>` : '';
-    return head + `<a class="k-${esc(x.kind)}${x.ts > seen ? ' un' : ''}" style="--i:${Math.min(i, 8)}" href="${/^\/#/.test(x.url) ? esc(x.url.slice(1)) : '#/'}" data-url="${esc(x.url)}"><i>${NI[x.kind] || '🔔'}</i><span><strong>${esc(noEmo(x.title))}</strong><em>${esc(body(x.text))}</em><small>${ago(x.ts)}</small></span></a>`;
-  }).join('') || '<p class="none"><i>📭</i>مفيش إشعارات لسه</p>';
+    return head + `<a class="k-${esc(x.kind)}${x.ts > seen ? ' un' : ''}" style="--i:${Math.min(i, 8)}" href="${/^\/#/.test(x.url) ? esc(x.url.slice(1)) : '#/'}" data-url="${esc(x.url)}" data-ts="${x.ts}"><i>${NI[x.kind] || '🔔'}</i><span><strong>${esc(noEmo(x.title))}</strong><em>${esc(body(x.text))}</em><small>${ago(x.ts)}</small></span></a>`;
+  }).join('') || '<p class="none"><i>📭</i>مفيش إشعارات جديدة</p>';
 }
 function closeNews() { const s = Q('#lvnsheet'); if (s) s.remove() }
 function openNews() {
@@ -306,7 +310,7 @@ function openNews() {
   s.onclick = async e => {
     if (e.target === s || e.target.closest('.x')) return closeNews();
     if (e.target.closest('.on')) { const p = await Notification.requestPermission().catch(() => ''); if (p === 'granted') { await ensureSub(); e.target.remove(); toast('✅ هيوصلك إشعار لما طالب يسلّم مقالي') } else toast('اسمح بالإشعارات من إعدادات المتصفح'); return }
-    const a = e.target.closest('a'); if (a) { closeNews(); if (/^\/\?live=1/.test(a.dataset.url)) { e.preventDefault(); if (['waiting', 'live', 'paused'].includes(S.state)) (ME && ME.admin ? openStudio : openOv)() } }
+    const a = e.target.closest('a'); if (a) { markRead(a.dataset.ts); paintNews(); if (a.dataset.url === '/' || !a.dataset.url) { e.preventDefault(); a.classList.add('gone'); setTimeout(() => paintSheet(seen), 300); return } closeNews(); if (/^\/\?live=1/.test(a.dataset.url)) { e.preventDefault(); if (['waiting', 'live', 'paused'].includes(S.state)) (ME && ME.admin ? openStudio : openOv)() } }
   };
   try { localStorage.setItem('lvseen', String(Date.now())) } catch (e) { }
   paintNews(); loadNews(seen);
@@ -756,7 +760,7 @@ function nnext() {
   Q('#lvns').textContent = nq.length ? 'متبقي ' + nq.length + ' إشعار' : ''; const ok = Q('#lvnok'), go = Q('#lvngo'); let c = 2; ok.disabled = true; ok.textContent = 'تمام، فهمت ✅ (' + c + ')';
   const iv = setInterval(() => { c--; if (c <= 0) { clearInterval(iv); ok.disabled = false; ok.textContent = 'تمام، فهمت ✅' } else ok.textContent = 'تمام، فهمت ✅ (' + c + ')' }, 1000);
   go.textContent = '👆 اضغط للعرض'; go.style.display = n.url && n.url !== '/' ? '' : 'none';
-  const done = () => { clearInterval(iv); try { localStorage.setItem('lvn_' + ME.uid, String(n.ts)) } catch (e) { } nov.classList.remove('on'); nbusy = false; setTimeout(nnext, 250) };
+  const done = () => { clearInterval(iv); markRead(n.ts); paintNews(); try { localStorage.setItem('lvn_' + ME.uid, String(n.ts)) } catch (e) { } nov.classList.remove('on'); nbusy = false; setTimeout(nnext, 250) };
   ok.onclick = done; go.onclick = () => { done(); if (/^\/#/.test(n.url)) location.hash = n.url.slice(2); else if (n.url) location.href = n.url };
 }
 async function pollNotices() {
@@ -1291,6 +1295,7 @@ setInterval(() => {
 }, 500);
 document.head.insertAdjacentHTML('beforeend', `<style>#pfab{position:fixed;right:10px;bottom:276px;z-index:100250;width:56px;height:56px;border-radius:18px;border:0;font-size:1.5rem;background:#312e81;color:#fff}
 html body .stx .stside.zopen>.stfn{display:flex!important;max-height:22vh;flex:none}</style>`);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadNews(); pollNotices(); pushGate() } });
 })();
 document.head.insertAdjacentHTML('beforeend', '<style>.lvct{flex-wrap:wrap;justify-content:center;row-gap:6px;left:0!important;right:0!important;width:auto!important;transform:none!important}</style>');
 
@@ -1398,4 +1403,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #lvov .lvct button:active{transform:scale(.92)}
 #lvov .lvcard{border-radius:26px;border:1px solid #ffd76a66;background:linear-gradient(150deg,#1d1a58,#0d1236);color:#fff}
 #lvov .lvcmp input{border-radius:99px;border:1px solid #ffffff33}
+</style>`);
+
+/* تحديث الإشعارات عند الرجوع للتطبيق + شكل تكنولوجي حديث */
+document.head.insertAdjacentHTML('beforeend', `<style>
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#5be7ff12 1px,transparent 1px),linear-gradient(90deg,#5be7ff12 1px,transparent 1px);background-size:36px 36px}
+.lvnews .nbar{border:1px solid #5be7ff66;box-shadow:0 0 22px #5be7ff26,inset 0 0 30px #7c5cff22;border-radius:22px}
+#lvnsheet .np{background:linear-gradient(165deg,#111a45,#090d24);color:#fff;border:1px solid #5be7ff55;box-shadow:0 0 40px #5be7ff33}
+#lvnsheet .nl a{display:flex;gap:12px;margin:10px 0;padding:14px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff1f;border-inline-start:4px solid #5be7ff;color:#fff;text-decoration:none}
+#lvnsheet .nl a.k-live{border-inline-start-color:#ff4d73}#lvnsheet .nl a.k-quiz{border-inline-start-color:#ffd76a}#lvnsheet .nl a.k-msg{border-inline-start-color:#b08cff}#lvnsheet .nl a.un{background:#5be7ff1f}#lvnsheet .nl a{transition:.3s}#lvnsheet .nl a.gone{opacity:0;transform:translateX(-40px)}
+#lvnsheet .np{border-radius:28px 28px 0 0;border-top:3px solid #ffd76a}#lvnsheet header{padding-bottom:12px;border-bottom:1px solid #ffffff22;font-size:1.2rem}
+#lvnsheet .nl a strong{color:#ffd76a;font-size:1.05rem;margin-bottom:4px}#lvnsheet .nl a em{line-height:1.7}
+#lvnsheet .nl a>i{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;font-style:normal;font-size:1.35rem;background:linear-gradient(135deg,#35237a,#0f6f8f)}
+#lvnsheet .nl a span{min-width:0}#lvnsheet .nl a strong,#lvnsheet .nl a em,#lvnsheet .nl a small{display:block;color:inherit}#lvnsheet .nl a em{font-style:normal;opacity:.85}#lvnsheet .nl a small{opacity:.6}
 </style>`);

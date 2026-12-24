@@ -82,6 +82,7 @@ function notify(kind, title, text, url, withAdmin, only) {
   let head = String(title || '');
   if (head.startsWith(BRAND)) head = head.slice(BRAND.length).replace(/^[:\s]+/, '');
   head = head.replace(/^أضافت/, 'تم إضافة').replace(/^حدّثت/, 'تم تحديث').replace(/^صحّحت/, 'تم تصحيح').replace(/^بعتتلك/, 'وصلتك');
+  head = head.replace(/^(تم [^\p{Extended_Pictographic}]+?)\s*(\p{Extended_Pictographic}.*)?$/u, (m, a, e) => a + ' على المنصة' + (e ? ' ' + e : ''));
   title = head;
   if (kind !== 'test') addNotice(kind, title, text, url, only);   // إشعار إجباري داخل المنصة (يظهر لكل طالب ولازم يضغط «تمام»)
   if (!wp) return;
