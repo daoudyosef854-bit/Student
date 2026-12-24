@@ -14,7 +14,7 @@ const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
 const SUP = process.env.SUPERVISOR_NAME || process.env.ADMIN_NAME || 'يوسف داوود';
-const BRAND = process.env.BRAND_NAME || 'منصة يوسف';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
+const BRAND = process.env.BRAND_NAME || 'منصة المنسق يوسف محمد';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
 const PLATFORM = process.env.PLATFORM_NAME || BRAND;   // اسم التطبيق
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
@@ -78,9 +78,14 @@ function addNotice(kind, title, text, url, only) {
   } catch (e) {}
 }
 function notify(kind, title, text, url, withAdmin, only) {
+  // العنوان دايمًا اسم المنصة، وأول سطر في الرسالة نوع الحدث
+  let head = String(title || '');
+  if (head.startsWith(BRAND)) head = head.slice(BRAND.length).replace(/^[:\s]+/, '');
+  head = head.replace(/^أضافت/, 'تم إضافة').replace(/^حدّثت/, 'تم تحديث').replace(/^صحّحت/, 'تم تصحيح').replace(/^بعتتلك/, 'وصلتك');
+  title = head;
   if (kind !== 'test') addNotice(kind, title, text, url, only);   // إشعار إجباري داخل المنصة (يظهر لكل طالب ولازم يضغط «تمام»)
   if (!wp) return;
-  const p = JSON.stringify({ title, body: String(text || ''), url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
+  const p = JSON.stringify({ title: BRAND, body: [head, String(text || '')].filter(Boolean).join('\n'), url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
   for (const [k, sub] of Object.entries(DB.push)) {
     if (only && sub.u !== only) continue;
     if (sub.u === 'admin1' && !withAdmin && process.env.NOTIFY_ADMIN !== '1') continue;
@@ -573,7 +578,7 @@ const server = http.createServer(async (req, res) => {
     if (!ok) { t.n++; tries.set(ip, t); return json(res, 401, { ok: false }); }
     tries.delete(ip); DB.c.admins.admin1 = { ok: true }; DB.c.users.admin1 = { code: '1001', banned: false, ...DB.c.users.admin1, name: ADMIN_NAME, phone: ADMIN_PHONE }; save(); cookie(res, 'admin1'); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { ok: true, name: ADMIN_NAME });
   }
-  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: BRAND, start_url: '/', scope: '/', id: '/', display: 'standalone', orientation: 'any', shortcuts: [{ name: 'البث المباشر', url: '/?live=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }], dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', description: 'محاضرات وملفات وكويزات وبث مباشر في مكان واحد', categories: ['education'], icons: [...['192', '512'].flatMap(n => [{ src: '/icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'any' }, { src: '/maskable-' + n + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'maskable' }])], screenshots: [{ src: '/shot-phone.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow' }, { src: '/shot-tablet.png', sizes: '1180x820', type: 'image/png', form_factor: 'wide' }] })); }
+  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: 'منصة المنسق', start_url: '/', scope: '/', id: '/', display: 'standalone', orientation: 'any', shortcuts: [{ name: 'البث المباشر', url: '/?live=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }], dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', description: 'محاضرات وملفات وكويزات وبث مباشر في مكان واحد', categories: ['education'], icons: [...['192', '512'].flatMap(n => [{ src: '/icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'any' }, { src: '/maskable-' + n + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'maskable' }])], screenshots: [{ src: '/shot-phone.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow' }, { src: '/shot-tablet.png', sizes: '1180x820', type: 'image/png', form_factor: 'wide' }] })); }
   if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(SW_JS); }
   if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
   if (url === '/api/ping' && req.method === 'POST') {
