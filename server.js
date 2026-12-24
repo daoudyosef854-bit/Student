@@ -14,7 +14,8 @@ const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
 const SUP = process.env.SUPERVISOR_NAME || process.env.ADMIN_NAME || 'يوسف داوود';
-const PLATFORM = process.env.PLATFORM_NAME || 'منشئ المنصة ' + SUP;   // الاسم اللي بيظهر في الإشعارات
+const BRAND = process.env.BRAND_NAME || 'منصة يوسف';   // الاسم اللي بيبدأ بيه عنوان كل إشعار
+const PLATFORM = process.env.PLATFORM_NAME || BRAND;   // اسم التطبيق
 const safeEq = (a, b) => { const x = crypto.createHash('sha256').update(String(a)).digest(), y = crypto.createHash('sha256').update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
 const tries = new Map();   // حماية من تخمين كلمة السر
 const AI_MODEL = process.env.QUIZ_MODEL || 'claude-sonnet-4-6';
@@ -79,7 +80,7 @@ function addNotice(kind, title, text, url, only) {
 function notify(kind, title, text, url, withAdmin, only) {
   if (kind !== 'test') addNotice(kind, title, text, url, only);   // إشعار إجباري داخل المنصة (يظهر لكل طالب ولازم يضغط «تمام»)
   if (!wp) return;
-  const p = JSON.stringify({ title, body: (text ? text + '\n' : '') + PLATFORM, url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
+  const p = JSON.stringify({ title, body: String(text || ''), url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
   for (const [k, sub] of Object.entries(DB.push)) {
     if (only && sub.u !== only) continue;
     if (sub.u === 'admin1' && !withAdmin && process.env.NOTIFY_ADMIN !== '1') continue;
@@ -90,33 +91,35 @@ function notify(kind, title, text, url, withAdmin, only) {
 function triggers(c, i, d, old) {
   if (!d) return;
   const t = String(d.title || d.name || '').slice(0, 80), q = t ? '«' + t + '»' : '';
-  const by = 'مشرف المنصة ' + SUP, subN = sid => { const x = (DB.c.subjects || {})[sid]; return x && x.name ? String(x.name).slice(0, 50) : ''; };
-  const say = (kind, icon, head, name, lines, url) => notify(kind, icon + ' ' + by, head + (name ? '\n«' + String(name).slice(0, 80) + '»' : '') + (lines.length ? '\n' + lines.join('\n') : '') + '\n👆 اضغط وادخل دلوقتي', url);
+  const subN = sid => { const x = (DB.c.subjects || {})[sid]; return x && x.name ? String(x.name).slice(0, 50) : ''; };
+  const say = (kind, icon, head, name, lines, url) => notify(kind, BRAND + ' ' + head + ' ' + icon, (name ? '«' + String(name).slice(0, 80) + '»' : '') + (lines.length ? (name ? '\n' : '') + lines.join('\n') : ''), url);
   if (c === 'items' && !old) { const sn = subN(d.sid), L = sn ? ['📚 المادة: ' + sn] : [];
-    return d.kind === 'video' ? say('lec', '🎥', 'نزّلت لكم محاضرة جديدة', t, L.concat(['ابدأ مذاكرتك وركّز، وأنا معاك خطوة بخطوة 💪']), '/#/s/' + (d.sid || ''))
-      : say('file', '📎', 'ضفت لكم ملف جديد', t, L.concat(['حمّله وذاكره عشان تثبّت المعلومة 📖']), '/#/s/' + (d.sid || '')); }
+    return d.kind === 'video' ? say('lec', '🎥', 'أضافت محاضرة جديدة', t, L.concat(['ابدأ مذاكرتك وركّز، وأنا معاك خطوة بخطوة 💪']), '/#/s/' + (d.sid || ''))
+      : say('file', '📎', 'أضافت ملف جديد', t, L.concat(['حمّله وذاكره عشان تثبّت المعلومة 📖']), '/#/s/' + (d.sid || '')); }
   if (c === 'quizzes' && !old) { const it = DB.c.items[i] || {}, sn = subN(it.sid), n = (d.qs || []).length, L = [];
     if (sn) L.push('📚 المادة: ' + sn); if (n) L.push('❓ عدد الأسئلة: ' + n); if (+d.min > 0) L.push('⏱️ المدة: ' + d.min + ' دقيقة'); L.push('محاولة واحدة فقط، فركّز وربنا يوفقك 🌟');
-    return say('quiz', '📝', 'كويز جديد في انتظارك', t || it.title, L, '/#/q/' + i); }
-  if (c === 'announcements' && !old) return say('ann', '📢', 'إعلان مهم لكل الطلاب', t, String(d.text || '').trim() ? [String(d.text).trim().slice(0, 160)] : [], '/');
-  if (c === 'subjects' && !old) return say('sub', '📚', 'اتضافت لكم مادة جديدة', t, ['استعدوا، المحتوى جاي في الطريق 🚀'], '/#/s/' + i);
-  if (c === 'summaries' && !old) return say('sum', '📄', 'ملخص جديد جاهز للمراجعة', t, ['مراجعة سريعة قبل الامتحان 📝'], '/#/sum');
+    return say('quiz', '📝', 'أضافت كويز جديد', t || it.title, L, '/#/q/' + i); }
+  if (c === 'announcements' && !old) return say('ann', '📢', 'أضافت إعلان جديد', t, String(d.text || '').trim() ? [String(d.text).trim().slice(0, 160)] : [], '/');
+  if (c === 'subjects' && !old) return say('sub', '📚', 'أضافت مادة جديدة', t, ['استعدوا، المحتوى جاي في الطريق 🚀'], '/#/s/' + i);
+  if (c === 'summaries' && !old) return say('sum', '📄', 'أضافت ملخص جديد', t, ['مراجعة سريعة قبل الامتحان 📝'], '/#/sum');
   if (c === 'answers' && d.score != null && (!old || old.score !== d.score)) {
     const qz = DB.c.quizzes[d.qid] || {}, all = Object.entries(DB.c.answers || {}).map(([k, a]) => k === i ? d : a).filter(a => a.qid === d.qid && a.uid === d.uid);
     if (all.length && all.every(a => a.score != null)) {
       const sum = all.reduce((n, a) => n + (+a.score || 0), 0), mx = (qz.qs || []).reduce((n, s) => n + (+s.p || 0), 0), fb = all.map(a => a.fb).filter(Boolean)[0];
-      return notify('grade', '🎓 ' + by, 'صحّح كويزك «' + String(qz.title || (DB.c.items[d.qid] || {}).title || 'الكويز').slice(0, 80) + '»\nدرجتك: ' + sum + (mx ? ' / ' + mx : '') + (fb ? '\n💬 ' + String(fb).slice(0, 120) : '') + '\n👆 اضغط للعرض', '/#/q/' + d.qid, false, d.uid);
+      return notify('grade', BRAND + ' صحّحت كويزك 🎓', '«' + String(qz.title || (DB.c.items[d.qid] || {}).title || 'الكويز').slice(0, 80) + '»\nدرجتك: ' + sum + (mx ? ' / ' + mx : '') + (fb ? '\n💬 ' + String(fb).slice(0, 120) : ''), '/#/q/' + d.qid, false, d.uid);
     }
     return;
   }
-  if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', '🔴 بث مباشر الآن', String(d.title || '').slice(0, 100), '/');
-  if (c === 'schedule') return notify('sch', '📅 تحديث الجدول', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
+  if (c === 'live' && d.on && (!old || !old.on || old.url !== d.url)) return notify('live', BRAND + ': بث مباشر دلوقتي 🔴', String(d.title || '').slice(0, 100), '/?live=1');
+  if (c === 'schedule') return notify('sch', BRAND + ' حدّثت الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
-    if (d.notice && (!old || old.notice !== d.notice)) notify('ann', '📢 إعلان من المشرف', String(d.notice).slice(0, 160), '/');
+    { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
+      if (h) notify('ann', BRAND + ' أضافت قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/'); }
+    if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضافت إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
-    if (!was && now) notify('mnt', '🛠️ المنصة في صيانة', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
-    else if (was && !now) notify('mnt', '✅ انتهت الصيانة', 'المنصة رجعت تشتغل، ادخل كمّل مذاكرتك', '/');
-    if (d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) notify('ad', '📢 ' + (d.ad.title || 'إعلان جديد'), String(d.ad.text).slice(0, 140), '/');
+    if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
+    else if (was && !now) notify('mnt', BRAND + ': انتهت الصيانة ✅', 'المنصة رجعت تشتغل، ادخل كمّل مذاكرتك', '/');
+    if (d.ad && d.ad.on && d.ad.text && (!old || !old.ad || old.ad.id !== d.ad.id)) notify('ad', BRAND + ' أضافت إعلان 📢', (d.ad.title ? d.ad.title + '\n' : '') + String(d.ad.text).slice(0, 140), '/');
   }
 }
 for (const c of COLS) DB.c[c] = DB.c[c] || {};
@@ -141,7 +144,7 @@ function remCheck() {
       const what = [pend.length && 'محاضرات: ' + pend.length, quiz && 'كويزات: ' + quiz].filter(Boolean).join('، ');
       const text = nm + '، عندك تأخير (' + what + '). خلّصهم النهارده 💪';
       DB.c.msgs['r' + now.toString(36) + uid.slice(-4)] = { uid, text, ts: now, kind: 'rem' };
-      notify('rem', '⚠️ تنبيه تقصير', text, '/', false, uid);
+      notify('rem', BRAND + ': تنبيه تقصير ⚠️', text, '/', false, uid);
     }
     if (ch) { ver.msgs = Date.now(); save(); }
   } catch (e) { console.error('remCheck', e.message); }
@@ -153,6 +156,15 @@ const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cook
 const cookie = (res, u) => res.setHeader('Set-Cookie', 's=' + (u ? u + '.' + sign(u) : '') + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (u ? 2592000 : 0));
 const big = req => new Promise(r => { const a = []; let n = 0; req.on('data', d => { n += d.length; if (n > 8e6) req.destroy(); else a.push(d); }); req.on('end', () => { try { r(JSON.parse(Buffer.concat(a))); } catch (e) { r({}); } }); });
 const hash = (p, salt) => crypto.scryptSync(String(p), salt, 32).toString('hex');
+/* الطالب سلّم مقالي ← إشعار واحد للمصحّح (بنجمّع أسئلة نفس الكويز) */
+const essayT = new Map();
+function essayAlert(name, uid, qid) {
+  const k = qid + '_' + uid; clearTimeout(essayT.get(k));
+  essayT.set(k, setTimeout(() => { essayT.delete(k);
+    const t = (DB.c.quizzes[qid] || {}).title || (DB.c.items[qid] || {}).title || 'الكويز';
+    notify('quiz', BRAND + ': إجابات مقالية للتصحيح ✍️', String(name || 'طالب') + ' سلّم إجاباته في «' + String(t).slice(0, 80) + '»', '/#/grade', true, 'admin1');
+  }, 8000));
+}
 function write(uid, { c, i, d }) {
   if (!COLS.includes(c) || !/^[A-Za-z0-9][\w-]{0,80}$/.test(i)) return false;
   const col = DB.c[c], old = col[i];
@@ -186,17 +198,22 @@ function write(uid, { c, i, d }) {
   }
   if (d && c === 'typing') d.ts = Date.now();
   if (d && c === 'msgs') d.ts = Date.now();
-  if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', '📩 رسالة من ' + SUP + ' (مشرف المنصة)', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
+  if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', BRAND + ' بعتتلك رسالة 📩', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
   if (uid === 'admin1' && d) { const oc = old ? JSON.parse(JSON.stringify(old)) : old, dc = JSON.parse(JSON.stringify(d)); setImmediate(() => triggers(c, i, dc, oc)); }
+  if (uid !== 'admin1' && d && (c === 'answers' || c === 'subs')) essayAlert(d.name, uid, d.qid);
   if (d) col[i] = d; else delete col[i];
   ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
 }
 
 const SW_JS = `
 const NAME = ${JSON.stringify(PLATFORM)};
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', e => e.waitUntil(caches.open('offline-v1').then(c => c.addAll(['/offline.html', '/icon-192.png'])).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => {});
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).catch(() => caches.match('/offline.html')));
+  else if (u.pathname === '/icon-192.png') e.respondWith(fetch(e.request).catch(() => caches.match('/icon-192.png')));
+});
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (_) {}
   e.waitUntil(self.registration.showNotification(d.title || NAME, {
@@ -250,7 +267,7 @@ function lvEnd() {
         const sids = Object.keys(DB.c.subjects), useSid = DB.c.subjects[sid] ? sid : (sids[0] || '');
         DB.c.items['L' + id] = { sid: useSid, kind: 'video', title: t + ' — تسجيل البث المباشر', desc: 'تسجيل تلقائي للبث المباشر بتاريخ ' + new Date().toLocaleDateString('ar-EG') + ' — للي ما حضرش الشرح.', url: '/files/' + fn, ts: Date.now(), live: true };
         ver.items = Math.max(Date.now(), ver.items + 1); save();
-        notify('lec', '🎞️ تسجيل البث اتحفظ', 'تسجيل «' + t.slice(0, 70) + '» متاح في ملفك الشخصي — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
+        notify('lec', BRAND + ' أضافت تسجيل البث 🎞️', 'تسجيل «' + t.slice(0, 70) + '» متاح في ملفك الشخصي — لو فاتتك الحصة شوفها دلوقتي', '/#/s/' + useSid);
         reset();
       });
     });
@@ -319,13 +336,13 @@ function lvInit(server) {
         LV.state = wait > 0 ? 'waiting' : 'live'; LV.startAt = Date.now() + wait * 1000; if (!wait) LV.started = Date.now();
         lvSeg = null; lvFile = 'live-' + LV.id + '.webm'; fs.mkdirSync(UP, { recursive: true }); lvRec = fs.createWriteStream(path.join(UP, lvFile));
         if (wait > 0) lvWaitT = setTimeout(lvGo, wait * 1000);
-        if (m.notify !== false) notify('live', '🔴 بث مباشر: ' + LV.title.slice(0, 60), LV.msg || 'ادخل دلوقتي وشارك في الحصة', '/');
+        if (m.notify !== false) notify('live', BRAND + ': بث مباشر دلوقتي 🔴', '«' + LV.title.slice(0, 60) + '»\n' + (LV.msg || 'ادخل دلوقتي وشارك في الحصة'), '/?live=1');
         lvState();
       } else if (m.t === 'skip') lvGo();
       else if (m.t === 'extend' && LV.state === 'waiting') { LV.startAt += Math.max(5, Math.min(300, +m.sec || 30)) * 1000; clearTimeout(lvWaitT); lvWaitT = setTimeout(lvGo, Math.max(0, LV.startAt - Date.now())); lvState(); }
       else if (m.t === 'pause' && LV.state === 'live') { LV.brkUntil = m.min ? Date.now() + Math.min(30, +m.min || 0) * 60000 : 0; LV.state = 'paused'; lvState(); }
       else if (m.t === 'resume' && LV.state === 'paused') { LV.state = 'live'; lvState(); }
-      else if (m.t === 'notify') notify('live', '🔴 بث مباشر الآن', String(m.msg || LV.title || '').slice(0, 200), '/');
+      else if (m.t === 'notify') notify('live', BRAND + ': بث مباشر دلوقتي 🔴', String(m.msg || LV.title || '').slice(0, 200), '/?live=1');
       else if (m.t === 'end') lvEnd();
     });
     ws.on('close', () => {
@@ -348,7 +365,10 @@ function lagList(minPend) {
   return out;
 }
 
-const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/badge.png': 'badge.png' };
+const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/badge.png': 'badge.png', '/maskable-192.png': 'maskable-192.png', '/maskable-512.png': 'maskable-512.png', '/shot-phone.png': 'shot-phone.png', '/shot-tablet.png': 'shot-tablet.png' };
+const OFFLINE = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مفيش إنترنت</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#0a1230;color:#fff;font:16px/1.8 Tahoma,sans-serif"><div style="padding:24px"><img src="/icon-192.png" alt="" width="96" height="96"><h2>مفيش إنترنت دلوقتي</h2><p>اتأكد من الشبكة وجرّب تاني.</p><button onclick="location.reload()" style="border:0;border-radius:14px;padding:12px 28px;font:700 1rem Tahoma;background:#ffc933;color:#1a1300">إعادة المحاولة</button></div>';
+// الصور: من أول مستوى لو مرفوعة هناك (الرفع من الموبايل)، وإلا من public/
+const pub = (f, sub) => { const top = path.join(__dirname, f); return fs.existsSync(top) ? top : path.join(__dirname, 'public', sub || '', f); };
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (url === '/api/db' && req.method === 'GET') {
@@ -434,7 +454,7 @@ const server = http.createServer(async (req, res) => {
     w.on = !!b.on; w.title = title; w.text = text; w.code = code; w.img = img;
     if (fresh) { w.ts = Date.now(); w.opened = {}; }
     save();
-    if (fresh && w.on && b.notify) notify('ann', '🎁 ' + (title || 'حكمة اليوم'), 'فيه صندوق جديد في الصفحة الرئيسية — اضغط عليه واكتب الكود', '/');
+    if (fresh && w.on && b.notify) notify('ann', BRAND + ' أضافت ' + (title || 'حكمة اليوم') + ' 🎁', 'فيه صندوق جديد في الصفحة الرئيسية — اضغط عليه واكتب الكود', '/');
     return json(res, 200, { ok: true, fresh });
   }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
@@ -445,11 +465,14 @@ const server = http.createServer(async (req, res) => {
     if (!text) return json(res, 400, { error: 'اكتب نص الإشعار' });
     const only = b.uid ? String(b.uid) : '';
     const n = Object.values(DB.push).filter(x => x.u !== 'admin1' && (!only || x.u === only)).length;
-    notify('msg', '📣 ' + title, SUP + ' (مشرف المنصة): ' + text, '/', false, only);
+    notify('msg', BRAND + ': ' + title + ' 📣', SUP + ' (مشرف المنصة): ' + text, '/', false, only);
     return json(res, 200, { ok: !!wp, devices: n });
   }
   if (url === '/api/push/test' && req.method === 'POST') { if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' }); notify('test', '🔔 إشعار تجريبي', 'كده شكل الرسالة اللي هتوصل للطلاب', '/', true); return json(res, 200, { ok: !!wp }); }
-  if (ICONS[url]) { return fs.readFile(path.join(__dirname, 'public', ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
+  if (url === '/pwa.js') { return fs.readFile(path.join(__dirname, 'pwa.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
+  if (url === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(OFFLINE); }
+  if (/^\/splash\/\d+x\d+\.png$/.test(url)) { return fs.readFile(pub(path.basename(url), 'splash'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
+  if (ICONS[url]) { return fs.readFile(pub(ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
   if (url === '/api/logout') { cookie(res); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, {}); }
   if (url === '/api/auth' && req.method === 'POST') {
     const b = await body(req), ph = String(b.phone || '').replace(/\D/g, ''), pw = String(b.password || '');
@@ -529,7 +552,7 @@ const server = http.createServer(async (req, res) => {
     if (!isAdmin(req)) return json(res, 401, { ok: false });
     const b = await body(req), kind = ['ann', 'warn', 'imp'].includes(b.kind) ? b.kind : 'ann', text = String(b.text || '').trim().slice(0, 400);
     if (!text) return json(res, 400, { ok: false, error: 'اكتب نص الرسالة' });
-    const ico = { ann: '📢', warn: '⚠️', imp: '⭐' }[kind], title = ico + ' ' + (String(b.title || '').trim().slice(0, 80) || { ann: 'إعلان من المشرف', warn: 'تنبيه من المشرف', imp: 'رسالة هامة' }[kind]);
+    const ico = { ann: '📢', warn: '⚠️', imp: '⭐' }[kind], title = BRAND + ': ' + (String(b.title || '').trim().slice(0, 80) || { ann: 'إعلان جديد', warn: 'تنبيه', imp: 'رسالة هامة' }[kind]) + ' ' + ico;
     let n = 0;
     if (b.to === 'all') { notify(kind, title, SUP + ' (مشرف المنصة): ' + text, '/'); n = Object.keys(DB.c.users).filter(k => k !== 'admin1' && !DB.c.users[k].banned).length; }
     else if (b.to === 'lagging') {
@@ -550,7 +573,7 @@ const server = http.createServer(async (req, res) => {
     if (!ok) { t.n++; tries.set(ip, t); return json(res, 401, { ok: false }); }
     tries.delete(ip); DB.c.admins.admin1 = { ok: true }; DB.c.users.admin1 = { code: '1001', banned: false, ...DB.c.users.admin1, name: ADMIN_NAME, phone: ADMIN_PHONE }; save(); cookie(res, 'admin1'); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, { ok: true, name: ADMIN_NAME });
   }
-  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: 'المنسق يوسف', start_url: '/', scope: '/', id: '/', display: 'standalone', orientation: 'any', shortcuts: [{ name: 'البث المباشر', url: '/?live=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }], dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] })); }
+  if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: BRAND, start_url: '/', scope: '/', id: '/', display: 'standalone', orientation: 'any', shortcuts: [{ name: 'البث المباشر', url: '/?live=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }], dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', description: 'محاضرات وملفات وكويزات وبث مباشر في مكان واحد', categories: ['education'], icons: [...['192', '512'].flatMap(n => [{ src: '/icon-' + n + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'any' }, { src: '/maskable-' + n + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'maskable' }])], screenshots: [{ src: '/shot-phone.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow' }, { src: '/shot-tablet.png', sizes: '1180x820', type: 'image/png', form_factor: 'wide' }] })); }
   if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(SW_JS); }
   if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
   if (url === '/api/ping' && req.method === 'POST') {

@@ -272,15 +272,48 @@ function myRecs() {
 let recT = 0; new MutationObserver(() => { if (!recT) recT = setTimeout(() => { recT = 0; myRecs() }, 500) }).observe(document.body, { childList: true, subtree: true });
 function injectRecs() { myRecs();
   const nh = Q('#main .nh'); if (!nh) return;
-  if (!nh.querySelector('.lvnews')) { const n = document.createElement('section'); n.className = 'lvrec lvnews'; n.innerHTML = '<button type="button" class="nwh">🔔 الإشعارات <b></b></button><div class="nwl"></div>'; nh.prepend(n); n.firstChild.onclick = () => { n.classList.toggle('open'); try { localStorage.setItem('lvseen', String(Date.now())) } catch (e) { } n.querySelector('b').textContent = '' }; loadNews() }
+  if (!nh.querySelector('.lvnews')) { const n = document.createElement('section'); n.className = 'lvnews'; n.innerHTML = '<button type="button" class="nbar" aria-haspopup="dialog"><span class="nbell">🔔<b></b></span><span class="ntx"><strong>الإشعارات</strong><small>كل جديد المنصة هتلاقيه هنا</small></span><span class="ngo">‹</span></button>'; nh.prepend(n); n.firstChild.onclick = openNews; paintNews(); loadNews() }
   const on = ['waiting', 'live', 'paused'].includes(S.state); let j = nh.querySelector('.lvjoin');
   if (on && !j) { j = document.createElement('button'); j.className = 'btn lvjoin'; j.textContent = '🔴 فيه بث شغّال دلوقتي، ادخل'; j.onclick = () => (ME && ME.admin ? openStudio() : openOv()); nh.querySelector('.lvnews').after(j) } else if (!on && j) j.remove();
 }
-async function loadNews() {
-  const l = Q('.lvnews .nwl'); if (!l) return; const j = await api('/api/notices/feed'); if (!j) return;
-  let seen = 0; try { seen = +localStorage.getItem('lvseen') || 0 } catch (e) { }
-  const n = j.list.filter(x => x.ts > seen).length; Q('.lvnews b').textContent = n || '';
-  l.innerHTML = j.list.map(x => `<a href="${/^\/#/.test(x.url) ? esc(x.url.slice(1)) : '#/'}"><strong>${esc(x.title)}</strong><span>${esc(x.text)}</span><small>${new Date(x.ts).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</small></a>`).join('') || '<p>مفيش إشعارات لسه</p>';
+let news = [];
+const seenAt = () => { try { return +localStorage.getItem('lvseen') || 0 } catch (e) { return 0 } };
+const noEmo = t => String(t || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim();
+const body = t => String(t || '').replace(/\n?👆[^\n]*/g, '').trim();
+const ago = ts => { const m = Math.floor((Date.now() - ts) / 60000); if (m < 1) return 'دلوقتي'; if (m < 60) return 'من ' + m + ' دقيقة'; if (m < 1440) return 'من ' + Math.floor(m / 60) + ' ساعة'; return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) };
+function paintNews() {
+  const bar = Q('.lvnews .nbar'); if (!bar) return;
+  const n = news.filter(x => x.ts > seenAt()).length, last = news[0];
+  bar.classList.toggle('new', !!n);
+  bar.querySelector('b').textContent = n > 9 ? '9+' : n || '';
+  bar.querySelector('small').textContent = last ? noEmo(last.title) + (body(last.text) ? ' · ' + body(last.text).split('\n')[0] : '') : 'كل جديد المنصة هتلاقيه هنا';
+}
+function paintSheet(seen) {
+  const l = Q('#lvnsheet .nl'); if (!l) return;
+  let day = '';
+  l.innerHTML = news.map((x, i) => {
+    const d = new Date(x.ts).toDateString() === new Date().toDateString() ? 'النهارده' : 'قبل كده', head = d !== day ? `<h4>${day = d}</h4>` : '';
+    return head + `<a class="k-${esc(x.kind)}${x.ts > seen ? ' un' : ''}" style="--i:${Math.min(i, 8)}" href="${/^\/#/.test(x.url) ? esc(x.url.slice(1)) : '#/'}" data-url="${esc(x.url)}"><i>${NI[x.kind] || '🔔'}</i><span><strong>${esc(noEmo(x.title))}</strong><em>${esc(body(x.text))}</em><small>${ago(x.ts)}</small></span></a>`;
+  }).join('') || '<p class="none"><i>📭</i>مفيش إشعارات لسه</p>';
+}
+function closeNews() { const s = Q('#lvnsheet'); if (s) s.remove() }
+function openNews() {
+  closeNews(); const seen = seenAt(), s = document.createElement('div'); s.id = 'lvnsheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true');
+  const ask = ME && ME.admin && 'Notification' in window && Notification.permission !== 'granted';
+  s.innerHTML = `<div class="np"><header><b>🔔 الإشعارات</b><button type="button" class="x" aria-label="إغلاق">✕</button></header>${ask ? '<button type="button" class="on">✍️ فعّل إشعارات التصحيح على الجهاز ده</button>' : ''}<div class="nl"></div></div>`;
+  document.body.appendChild(s); paintSheet(seen);
+  s.onclick = async e => {
+    if (e.target === s || e.target.closest('.x')) return closeNews();
+    if (e.target.closest('.on')) { const p = await Notification.requestPermission().catch(() => ''); if (p === 'granted') { await ensureSub(); e.target.remove(); toast('✅ هيوصلك إشعار لما طالب يسلّم مقالي') } else toast('اسمح بالإشعارات من إعدادات المتصفح'); return }
+    const a = e.target.closest('a'); if (a) { closeNews(); if (/^\/\?live=1/.test(a.dataset.url)) { e.preventDefault(); if (['waiting', 'live', 'paused'].includes(S.state)) (ME && ME.admin ? openStudio : openOv)() } }
+  };
+  try { localStorage.setItem('lvseen', String(Date.now())) } catch (e) { }
+  paintNews(); loadNews(seen);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') closeNews() });
+async function loadNews(seen) {
+  if (!Q('.lvnews')) return; const j = await api('/api/notices/feed'); if (!j) return;
+  news = j.list || []; paintNews(); if (typeof seen === 'number') paintSheet(seen);
 }
 setInterval(() => { if (!document.hidden) loadNews() }, 30000);
 /* صفحة كل البثوث */
@@ -756,7 +789,7 @@ const kick = () => { if (mo) return; mo = setTimeout(() => { mo = 0; injectRecs(
 async function boot() {
   ME = await api('/api/live/me'); if (!ME) { setTimeout(boot, 4000); return }
   const j = await api('/api/live/now'); if (j) { off = (j.s.now || Date.now()) - Date.now(); S = j.s; viewers.n = j.n || 0 }
-  headerBtn(); renderAll(); loadRecs(); setTimeout(appCard, 6000); if (/[?&]live=1/.test(location.search)) (ME.admin ? openStudio : openOv)(); setTimeout(pushGate, 2500); pollNotices();
+  headerBtn(); renderAll(); loadRecs(); setTimeout(appCard, 6000); if (/[?&]live=1/.test(location.search)) (ME.admin ? openStudio : openOv)(); setTimeout(pushGate, 2500); if (ME.admin && 'Notification' in window && Notification.permission === 'granted') ensureSub(); pollNotices();
   setInterval(poll, 7000); setInterval(loadRecs, 120000); setInterval(pollNotices, 12000); document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollNotices(); poll() } });
   new MutationObserver(kick).observe(Q('#main') || document.body, { childList: true, subtree: true });
 }
@@ -1199,8 +1232,33 @@ function goPage(i) { if (i >= 0 && i < pages.length && i !== pi) showPage(i) }
 document.addEventListener('click', e => { const b = e.target.closest('[data-s2]'); if (!b) return; const k = b.dataset.s2; if (k === 'go') { const n = +prompt('روح لصفحة رقم (1 - ' + pages.length + '):'); if (n) goPage(Math.round(n) - 1) } else goPage(pi + (k === 'next' ? 1 : -1)) });
 document.addEventListener('keydown', e => { if (!running || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft' || e.key === 'PageDown') goPage(pi + 1); else if (e.key === 'ArrowRight' || e.key === 'PageUp') goPage(pi - 1) });
 document.head.insertAdjacentHTML('beforeend', `<style>
-.lvnews .nwh{width:100%;border:0;background:none;color:inherit;font:700 1.1rem 'Readex Pro',sans-serif;text-align:start;cursor:pointer}.lvnews .nwh b:not(:empty){background:#e5484d;color:#fff;border-radius:99px;padding:1px 10px;font-size:.85rem}
-.lvnews .nwl{display:none!important}.lvnews.open .nwl{display:flex!important;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-top:10px}.lvnews a{display:grid;gap:2px;padding:10px;border-radius:12px;border:1px solid var(--line,#d3e0e3);color:inherit;text-decoration:none;white-space:pre-line}.lvnews small{opacity:.6}
+/* ---- شريط وقائمة الإشعارات ---- */
+.lvnews{margin:14px 0}
+.lvnews .nbar{width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-radius:24px;cursor:pointer;text-align:start;color:#fff;background:linear-gradient(120deg,#1d2466,#4a35b8 60%,#0e7490);box-shadow:0 14px 30px #2b2a8a55,inset 0 0 0 1px #ffffff26;font-family:inherit;transition:transform .15s}
+.lvnews .nbar:active{transform:scale(.98)}
+.nbell{position:relative;flex:none;width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:1.6rem;background:linear-gradient(135deg,#ffd76a,#ff8a5c);box-shadow:0 8px 18px #ff8a5c66}
+.nbell b:not(:empty){position:absolute;top:-6px;inset-inline-end:-6px;min-width:22px;height:22px;box-sizing:border-box;padding:0 6px;border-radius:99px;display:grid;place-items:center;background:#ff2e63;color:#fff;font-size:.75rem;border:2px solid #fff}
+.nbar.new .nbell{animation:nring 2.4s ease-in-out infinite;transform-origin:50% 15%}@keyframes nring{0%,70%,100%{rotate:0deg}76%{rotate:13deg}82%{rotate:-11deg}88%{rotate:7deg}94%{rotate:-3deg}}
+.ntx{flex:1;min-width:0;display:grid;line-height:1.6}.ntx strong{font:700 1.08rem 'Readex Pro',Tahoma,sans-serif}.ntx small{opacity:.8;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ngo{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffffff22;font-size:1.4rem;line-height:1}
+#lvnsheet{position:fixed;inset:0;z-index:10500;display:flex;align-items:flex-end;justify-content:center;background:#060a22b8;direction:rtl}
+#lvnsheet .np{width:100%;max-width:560px;height:82vh;height:82dvh;display:flex;flex-direction:column;border-radius:30px 30px 0 0;background:#10163a;color:#fff;box-shadow:0 -20px 60px #0009;animation:nup .32s cubic-bezier(.2,.9,.3,1.1);overflow:hidden}
+@media(min-width:700px){#lvnsheet{align-items:center}#lvnsheet .np{border-radius:30px;height:min(78vh,720px)}}
+@keyframes nup{from{opacity:0;translate:0 60px}}
+#lvnsheet header{display:flex;align-items:center;gap:10px;padding:18px 20px;background:linear-gradient(120deg,#1d2466,#4a35b8 60%,#0e7490)}#lvnsheet header b{flex:1;font:700 1.2rem 'Readex Pro',Tahoma,sans-serif}
+#lvnsheet .x{width:38px;height:38px;border:0;border-radius:50%;background:#ffffff26;color:#fff;cursor:pointer;font-size:1rem}
+#lvnsheet .on{margin:12px 14px 0;padding:12px;border:0;border-radius:16px;background:#ffc933;color:#1a1300;font-weight:700;cursor:pointer}
+#lvnsheet .nl{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+#lvnsheet h4{margin:14px 6px 8px;font-size:.82rem;opacity:.6}
+#lvnsheet a{--c:#7c6cff;display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;padding:14px;border-radius:20px;background:#ffffff0d;border:1px solid #ffffff14;color:#fff;text-decoration:none;animation:nin .35s ease both;animation-delay:calc(var(--i) * 40ms)}
+@keyframes nin{from{opacity:0;translate:0 12px}}
+#lvnsheet a.un{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+#lvnsheet a>i{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-style:normal;font-size:1.35rem;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c) 55%,#10163a))}
+#lvnsheet a>span{flex:1;min-width:0;display:grid;gap:2px;line-height:1.65}#lvnsheet strong{font-size:.98rem}#lvnsheet em{font-style:normal;font-size:.88rem;opacity:.82;white-space:pre-line;overflow-wrap:anywhere}#lvnsheet small{font-size:.74rem;color:#8fe9ff}
+#lvnsheet .k-lec{--c:#3b82f6}#lvnsheet .k-file{--c:#14b8a6}#lvnsheet .k-quiz{--c:#a855f7}#lvnsheet .k-grade{--c:#22c55e}#lvnsheet .k-live,#lvnsheet .k-warn,#lvnsheet .k-rem{--c:#f43f5e}#lvnsheet .k-ann,#lvnsheet .k-ad,#lvnsheet .k-imp{--c:#f59e0b}
+#lvnsheet .none{text-align:center;opacity:.7;margin-top:60px}#lvnsheet .none i{display:block;font-size:3rem;font-style:normal}
+@media(prefers-reduced-motion:reduce){.nbar.new .nbell,#lvnsheet .np,#lvnsheet a{animation:none}}
+
 .myrec{display:block;width:100%;margin:14px 0}
 #lvall{position:fixed;inset:0;z-index:9500;overflow:auto;background:#0b1020;color:#fff;padding:12px;direction:rtl}#lvall header,#lvall p{display:flex;gap:10px;align-items:center;max-width:640px;margin:0 auto 10px}#lvall p{background:#1a2038;border-radius:14px;padding:12px}#lvall a{flex:1;color:#fff;text-decoration:none}#lvall small{display:block;opacity:.6}#lvall button{border:0;border-radius:10px;padding:8px 12px}
 #lvimg{position:fixed;inset:auto 12px 100px;margin:auto;max-width:360px;z-index:100400;background:#151a2e;color:#fff;border-radius:18px;padding:12px;text-align:center}#lvimg img{width:100%;max-height:40vh;object-fit:contain;margin:8px 0}#lvimg button{border:0;border-radius:99px;padding:10px 18px;margin:0 4px}
