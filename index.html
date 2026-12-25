@@ -1129,7 +1129,7 @@ function lxBody(x){const id=esc(x.id),lk=LK.filter(y=>y.iid===x.id).length,liked
  ${(dn||adm)?'':'<p class="lkh">🔒 الإعجاب والتعليق بيتفتحوا بعد ما تخلّص المحاضرة</p>'}
  <div class="cmb" ${OPENCM.has(x.id)?'':'hidden'}>${cm.map((c,k)=>`<div class="cmt" style="--k:${Math.min(k,8)}"><i class="avt" style="background:hsl(${hue(c.name)},55%,45%)">${esc((nm2(c.name)||'?')[0])}</i><div><b>${esc(nm2(c.name))}</b> <small>${tm(c.ts)}</small><p>${esc(c.text)}</p></div>${c.uid===me.uid||adm?`<button class="lk2" data-a="cmdel" data-id="${esc(c.id)}">حذف</button>`:''}</div>`).join('')||'<p class="empty">كن أول من يعلّق.</p>'}<div class="row"><input data-keep="1" id="ci_${id}" placeholder="اكتب تعليقك..." maxlength="300"><button class="btn sm" data-a="cmsend" data-id="${id}">إرسال</button></div></div>
  ${lxContent(x,qz)}${adm?admViews(x.id):''}`}
-const admViews=iid=>{const v=VW.filter(y=>y.iid===iid).sort((a,b)=>(b.pct||0)-(a.pct||0));return `<details class="avw"><summary>👁️ المشاهدات <b>${v.length}</b></summary>${v.map(y=>{const u=USR.find(z=>z.id===y.uid)||{},p=Math.round(Math.min(100,y.pct||0));return `<div><span>${esc(u.name||y.name||'طالب')}<small>${esc(u.phone||'')}</small></span><em>${p}%</em><u><i style="width:${p}%"></i></u></div>`}).join('')||'<p class="empty">لسه محدش شاهد.</p>'}</details>`};
+const admViews=iid=>{const v=VW.filter(y=>y.iid===iid).sort((a,b)=>(b.pct||0)-(a.pct||0));return `<details class="avw"><summary>👁️ الرؤية <b>${v.length}</b></summary>${v.map(y=>{const u=USR.find(z=>z.id===y.uid)||{},p=Math.round(Math.min(100,y.pct||0));return `<div><span>${esc(u.name||y.name||'طالب')}<small>${esc(u.code||'')}</small></span><em>${p}% · ${new Date(Math.floor(y.sec||0)*1000).toISOString().slice(11,19)}</em><u><i style="width:${p}%"></i></u></div>`}).join('')||'<p class="empty">لسه محدش شاهد.</p>'}</details>`};
 const PART={};
 const lxKids=x=>ITM.filter(y=>y.kind==='video'&&y.par===x.id).sort((p,q)=>(p.ts||0)-(q.ts||0));
 const lxTop=it=>{const ids=new Set(it.filter(x=>x.kind==='video').map(x=>x.id));return it.filter(x=>x.kind==='video'&&!x.lid&&!(x.par&&ids.has(x.par)))};
@@ -1294,11 +1294,7 @@ addEventListener('message',e=>{if(!/(^|\.)youtube(-nocookie)?\.com$/.test(String
  if(i.playerState!==undefined){el._ys=i.playerState;el.classList.toggle('over',i.playerState===0);el.classList.toggle('ld',i.playerState===3);if(i.playerState===1){mpUi(el,true);mpMsg(el,'')}else if(i.playerState===2||i.playerState===0){mpUi(el,false);mpPos(el,el._t||0,el._d||0,1);trackView(el.dataset.id,1)}}
  if(i.currentTime!==undefined)mpTime(el,i.currentTime,el._d)});
 function mpFsx(el,on){el.classList.toggle('fsx',on);el.classList.toggle('rot',on&&innerHeight>innerWidth);document.documentElement.classList.toggle('mpns',on)}
-function mpFs(el){const fe=document.fullscreenElement||document.webkitFullscreenElement;
- if(fe){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
- if(el.classList.contains('fsx')){mpFsx(el,false);return}
- const rq=el.requestFullscreen||el.webkitRequestFullscreen;
- if(rq){Promise.resolve(rq.call(el)).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>mpFsx(el,true))}else mpFsx(el,true)}
+function mpFs(el){mpFsx(el,!el.classList.contains('fsx'))}
 function mpFrac(el,e){const r=el.querySelector('.mptr').getBoundingClientRect();const f=el.classList.contains('rot')?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;return Math.min(1,Math.max(0,f))}
 addEventListener('fullscreenchange',()=>{const fe=document.fullscreenElement;document.querySelectorAll('.mp').forEach(m=>{m.classList.toggle('isfs',m===fe);const b=m.querySelector('.mpfs');if(b)b.textContent=m===fe||m.classList.contains('fsx')?'✕':'⛶'});if(!fe){try{screen.orientation.unlock()}catch(x){}}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a^="mp"]');if(!b)return;const el=b.closest('.mp')||(b.closest('.mpw')&&b.closest('.mpw').querySelector('.mp'));if(!el)return;const a=b.dataset.a;
@@ -1359,7 +1355,7 @@ return `<section class="hx">${['π','∑','√','θ','∫','÷'].map((s,i)=>`<i 
 function reportHTML(qid){const g={};RS.filter(r=>!qid||r.qid===qid).forEach(r=>(g[r.qid]=g[r.qid]||[]).push(r));const ks=Object.keys(g);if(!ks.length)return '';
  const D=new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
  return `<div id="rep" dir="rtl" style="position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#111;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;padding:36px;box-sizing:border-box"><div style="border-bottom:4px solid #ffc933;padding-bottom:10px;margin-bottom:14px"><div style="font-size:26px;font-weight:700;color:#0b3c49">${esc(SET.title||DT)}</div><div style="font-size:18px">تقرير درجات الكويزات</div><div style="color:#667">${D}</div></div>`+ks.map(k=>{const q=QZ.find(x=>x.id===k)||{},it=ITM.find(x=>x.id===k)||{},rows=g[k].slice().sort((a,b)=>b.score/b.total-a.score/a.total),avg=Math.round(rows.reduce((s,r)=>s+r.score/r.total*100,0)/rows.length);
- return `<h3 style="margin:14px 0 4px;color:#0b3c49">📝 ${esc(it.title||'')} — ${esc(q.title||'كويز')}</h3><div style="margin-bottom:4px;color:#445">عدد الطلاب: ${rows.length} · متوسط النسبة: ${avg}%</div><table class="rpt"><tr><th>م</th><th>الاسم</th><th>التليفون</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr>${rows.map((r,i)=>{const u=USR.find(x=>x.id===r.uid)||{};return `<tr><td>${i+1}</td><td>${esc(r.name||u.name||'')}</td><td dir="ltr">${esc(u.phone||'')}</td><td>${r.score} / ${r.total}</td><td>${Math.round(r.score/r.total*100)}%</td><td>${new Date(r.ts||Date.now()).toLocaleDateString('ar-EG')}</td></tr>`}).join('')}</table>`}).join('')+`</div>`}
+ return `<h3 style="margin:14px 0 4px;color:#0b3c49">📝 ${esc(it.title||'')} — ${esc(q.title||'كويز')}</h3><div style="margin-bottom:4px;color:#445">عدد الطلاب: ${rows.length} · متوسط النسبة: ${avg}%</div><table class="rpt"><tr><th>م</th><th>الاسم</th><th>الكود</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr>${rows.map((r,i)=>{const u=USR.find(x=>x.id===r.uid)||{};return `<tr><td>${i+1}</td><td>${esc(r.name||u.name||'')}</td><td dir="ltr">${esc(u.code||'—')}</td><td>${r.score} / ${r.total}</td><td>${Math.round(r.score/r.total*100)}%</td><td>${new Date(r.ts||Date.now()).toLocaleDateString('ar-EG')}</td></tr>`}).join('')}</table>`}).join('')+`</div>`}
 async function pdfx(){const sel=$('#rq'),qid=sel?sel.value:'',h=reportHTML(qid);if(!h)return toast('مفيش نتائج كويزات لسه');
  const wrap=document.createElement('div');wrap.innerHTML=h;document.body.appendChild(wrap);const el=wrap.firstChild,b=$('#pdfb');if(b)b.disabled=true;toast('بجهّز ملف PDF...');
  try{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -1591,9 +1587,10 @@ function resumeCard(){if(!me)return'';
  const l=LSG('last_'),all=VW.filter(v=>v.uid===me.uid&&v.sec>5&&v.pct<97).map(v=>({id:v.iid,t:v.sec,ts:v.ts||0,p:v.pct}));
  if(l&&l.id&&LSG('pos_')[l.id]>5)all.push({id:l.id,t:LSG('pos_')[l.id],ts:l.ts||0,p:LSG('wp_')[l.id]||0});
  const r=all.sort((a,b)=>b.ts-a.ts).find(r=>ITM.some(i=>i.id===r.id));if(!r)return'';
- const x=ITM.find(i=>i.id===r.id),t=Math.floor(r.t),m=Math.floor(t/60),c=t%60,p=Math.min(100,r.p||0);
+ const x=ITM.find(i=>i.id===r.id),t=Math.floor(r.t),H=Math.floor(t/3600),m=Math.floor(t/60)%60,c=t%60,z=v=>String(v).padStart(2,'0'),p=Math.min(100,r.p||0);
  const th=x.yt?`<span class="th" style="background-image:url(https://i.ytimg.com/vi/${esc(x.yt)}/hqdefault.jpg)">`:`<span class="th"><video muted playsinline preload="metadata" src="${esc(x.url||'')}#t=${t}"></video>`;
- return `<button type="button" class="resume rz" data-resume="${esc(x.id)}">${th}<i>▶</i><span class="tm">${m}:${String(c).padStart(2,'0')}</span><span class="br"><u style="width:${p}%"></u></span></span><span class="tx"><small>👋 أهلًا بعودتك! كمّل من حيث وقفت</small><b>${esc(x.title)}</b><em>وقفت عند الدقيقة ${m} والثانية ${c} ← اضغط للمتابعة</em></span></button>`}
+ return `<button type="button" class="resume rz" data-resume="${esc(x.id)}">${th}<i>▶</i><span class="tm">${z(H)}:${z(m)}:${z(c)}</span><span class="br"><u style="width:${p}%"></u></span></span><span class="tx"><small>👋 أهلًا بعودتك! كمّل من حيث وقفت</small><b>${esc(x.title)}</b><em>وصلت لحد: الساعة ${H} · الدقيقة ${m} · الثانية ${c}</em><em>خلصت ${Math.round(p)}% من المحاضرة</em><strong>▶ كمّل المشاهدة</strong></span></button>`}
+setInterval(()=>{const h=$('#main .nh');if(h&&!h.querySelector('.rz')){const x=resumeCard();if(x)h.insertAdjacentHTML('afterbegin',x)}},1000);
 addEventListener('visibilitychange',()=>{if(document.hidden&&me)document.querySelectorAll('.mp.eng').forEach(e=>{if(e._t){mpPos(e,e._t,e._d,true);trackView(e.dataset.id,1)}})});
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-resume]');if(!b)return;const x=ITM.find(i=>i.id===b.dataset.resume);if(!x)return;
  const lec=x.par||x.lid||x.id;if(x.par){const p=ITM.find(i=>i.id===x.par);if(p)PART[lec]=1+lxKids(p).findIndex(k=>k.id===x.id)}
@@ -1770,7 +1767,7 @@ function welcomeX(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.ge
  const w=document.createElement('div');w.id='wlc';w.className='wp';w.setAttribute('role','dialog');
  w.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wp-card"><div class="wp-av"><b>${esc([...fn][0]||'؟')}</b></div><small>${gr}</small><h1>أهلاً بك يا <span class="nm">${esc(fn)}</span></h1><p>${esc(SET.title||DT)} — رحلتك في الرياضيات تبدأ من هنا</p><div class="wp-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wp-bar"><i></i></div><div class="wp-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;
  document.body.appendChild(w);wlScene(w.querySelector('canvas'),w);
- const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,5500)}
+ const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,30000)}
 function wlScene(cv,root){const g=cv.getContext('2d'),dpr=Math.min(1.5,devicePixelRatio||1);let W=0,H=0;const G=['π','∑','√','∫','θ','∞','x²','÷','Δ','%','sin','f(x)','±','≈'],P=G.map((s,i)=>({s,x:Math.random(),y:Math.random(),v:.04+Math.random()*.07,sz:16+Math.random()*20,ph:Math.random()*6,h:[45,190,320,130,260][i%5]}));
  const size=()=>{W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)};size();let last=0;
  const loop=t=>{if(!root.isConnected)return;requestAnimationFrame(loop);if(t-last<33)return;last=t;const s=t/1000;g.clearRect(0,0,W,H);
@@ -3261,5 +3258,99 @@ html body #app main .lxh3,html body #app main .lxhint{background:#1b2060e6;color
 .mpun{position:absolute;z-index:7;left:50%;top:44px;translate:-50% 0;border:0;border-radius:30px;padding:9px 16px;background:#ffd76a;color:#141a48;font:800 .85rem inherit;white-space:nowrap}
 html body .mpx{padding-inline:8px!important;box-sizing:border-box;max-width:100%}
 </style>
+<style id="v41">
+html body .mp .mpbar select{min-width:108px!important}
+#qtm{position:sticky;top:env(safe-area-inset-top,0px);z-index:60}
+#qtm .qtr{animation:qbeat 1.2s ease-in-out infinite}#qtm[data-s=r] .qtr{animation-duration:.6s}
+@keyframes qbeat{50%{transform:scale(1.08)}}
+.box.res[data-g]{border:2px solid var(--g)!important;border-radius:26px;text-align:center;padding:22px 16px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--g) 35%,#141a48),#141a48 75%)!important;color:#fff;animation:rin .45s ease-out}
+.box.res[data-g] *{color:#fff}
+.rring{width:132px;height:132px;margin:0 auto 10px;border-radius:50%;display:grid;place-content:center;background:radial-gradient(#141a48 60%,transparent 62%),conic-gradient(var(--g) var(--p),#ffffff26 0);font:900 1.9rem inherit}
+.rmsg{font-weight:900;font-size:1.15rem;margin:6px 0}
+@keyframes rin{from{opacity:0;transform:translateY(14px) scale(.96)}}
+</style>
+<script>
+new MutationObserver(()=>document.querySelectorAll('.box.res:not([data-g])').forEach(b=>{const m=b.textContent.match(/(\d+)\s*\/\s*(\d+)/);if(!m||!+m[2])return;const p=Math.round(m[1]/m[2]*100);
+const t=p>=90?['#ffd76a','🏆 ممتاز! أداء رائع']:p>=75?['#2fd08a','🌟 جيد جدًا، كمّل كده']:p>=50?['#5bb8ff','👍 كويس، وتقدر أحسن']:['#ff8a7a','💪 راجع المحاضرة وهتتحسن'];
+b.dataset.g=1;b.style.setProperty('--g',t[0]);b.insertAdjacentHTML('afterbegin',`<div class="rring" style="--p:${p}%">${p}%</div><div class="rmsg">${t[1]}</div>`)})).observe(document.body,{childList:true,subtree:true});
+</script>
+<style id="v50">
+#spB{position:fixed;left:10px;bottom:110px;z-index:900;border:0;border-radius:30px;padding:11px 16px;background:linear-gradient(135deg,#6b5cff,#16a9c9);color:#fff;font:800 .9rem inherit;box-shadow:0 8px 20px #0005}
+#spO{position:fixed;inset:0;z-index:100400;overflow:auto;direction:rtl;background:#090d2af5;color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px}#spO>div{max-width:560px;margin:auto}
+#spO textarea,#spO input{width:100%;box-sizing:border-box;border-radius:16px;border:1px solid #5b6ee8;background:#141a48;color:#fff;padding:12px;margin:6px 0;font:inherit}
+#spO button{border:0;border-radius:30px;padding:11px 20px;background:#ffd76a;color:#141a48;font:800 .95rem inherit;margin:4px 0}
+#spO article{background:#141a48;border:1px solid #5b6ee855;border-radius:20px;padding:14px;margin:12px 0}#spO article p{margin:6px 0;white-space:pre-wrap}#spO img{max-width:100%;border-radius:14px}#spO .rp{background:#24307a;border-radius:14px;padding:8px 12px}
+.sjg,.sgrid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))!important;gap:12px!important}
+.sjg>a,.sgrid>a{border-radius:22px!important;border:1px solid #ffd76a66!important;box-shadow:0 8px 20px #0004;min-width:0;overflow:hidden}
+#sjb .sjs{max-height:85vh;overflow:auto;overscroll-behavior:contain}
+</style>
+<script>
+(()=>{const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));let img='';
+const get=()=>fetch('/api/support',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),post=o=>fetch('/api/support',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)});
+async function show(){const d=await get();if(!d)return;let o=document.getElementById('spO');if(!o){o=document.createElement('div');o.id='spO';document.body.appendChild(o)}img='';
+o.innerHTML=`<div><button data-s="x">✕ إغلاق</button><h2>🛟 الدعم</h2>${d.adm?'':'<textarea id="spT" rows="4" maxlength="1000" placeholder="اوصف مشكلتك..."></textarea><input type="file" id="spF" accept="image/*"><button data-s="send">إرسال</button>'}${d.list.map(t=>`<article><b>${E(t.cat)}</b>${d.adm?` · ${E(t.name)} (${E(t.code)})`:''}<p>${E(t.text)}</p>${/^data:image\//.test(t.img)?`<img src="${E(t.img)}" loading="lazy" alt="صورة المشكلة">`:''}${t.replies.map(r=>`<p class="rp"><b>${E(r.by)}:</b> ${E(r.t)}</p>`).join('')}${d.adm?`<input id="r${t.id}" placeholder="اكتب ردك"><button data-s="rep" data-id="${t.id}">رد</button> <button data-s="wait" data-id="${t.id}">⏳ رسالة انتظار</button>`:''}</article>`).join('')}</div>`;
+o.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const i=new Image;i.onload=()=>{const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.7);URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)};
+o.onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;if(k==='x')return o.remove();b.disabled=true;
+const r=await post(k==='send'?{text:document.getElementById('spT').value,img}:{id:b.dataset.id,wait:k==='wait',reply:document.getElementById('r'+b.dataset.id).value}).catch(()=>null);if(r&&r.ok)show();else{b.disabled=false;b.textContent='ما اتبعتش، جرّب تاني'}}}
+const b=document.createElement('button');b.id='spB';b.type='button';b.textContent='🛟 الدعم';b.onclick=show;
+setInterval(()=>{const on=!!document.getElementById('main');if(on&&!b.isConnected)document.body.appendChild(b);else if(!on)b.remove()},1500)})();
+</script>
+<style id="v60">
+#topL{margin:18px 0;padding:18px 14px;border-radius:28px;border:2px solid #ffd76a;background:radial-gradient(circle at 50% 0,#4a35b0,#11163d 70%);color:#fff;text-align:center}
+#topL h2{margin:0;color:#ffd76a}#topL p{margin:4px 0 12px;font-size:.85rem;color:#dfe3ff}
+#topL li{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:18px;background:#ffffff14;text-align:start}
+#topL li:first-child{background:linear-gradient(90deg,#c98a0066,#ffd76a33)}#topL i{font-style:normal;font-size:1.4rem;width:2rem}#topL b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#topL ol{list-style:none;padding:0;margin:0}
+html body #main .nh>section,#mgc,#chCard{border-radius:26px!important}
+@media (pointer:coarse){*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+html.bg-off *{animation-play-state:paused!important}
+</style>
+<script>
+(()=>{document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('bg-off',document.hidden));
+let list=null,at=0,busy=false;const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+setInterval(async()=>{const h=document.querySelector('#main .nh');if(!h||document.hidden||busy)return;
+if(Date.now()-at>60000){busy=true;try{const r=await fetch('/api/top');if(r.ok)list=(await r.json()).list}catch(e){}at=Date.now();busy=false}
+if(!list||!list.length)return;let d=document.getElementById('topL');const key=JSON.stringify(list);
+if(!d){d=document.createElement('section');d.id='topL'}
+if(d.dataset.k!==key){d.dataset.k=key;d.innerHTML=`<h2>👑 تتويج الأبطال</h2><p>حل الكويزات، ومكانك الجاي هنا 🚀</p><ol>${list.map((u,i)=>`<li><i>${['🥇','🥈','🥉'][i]||i+1}</i><b>${E(u.name)}</b><span>${u.score}/${u.total}</span></li>`).join('')}</ol>`}
+if(h.lastElementChild!==d&&!h.contains(d))h.appendChild(d)},1500)})();
+</script>
+<style id="v70">
+/* مدة شريط الترحيب ٣٠ ثانية */
+#wlc .wp-bar i{animation-duration:30s!important}
+#wlc{z-index:100450!important}
+/* التتويج */
+#topL ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-height:62vh;overflow:auto;overscroll-behavior:contain}
+#topL li{margin:0!important;border:1px solid #ffffff1f}#topL li i{display:grid;place-items:center;width:34px!important;height:34px;border-radius:50%;background:#ffffff1a;font-size:1.1rem!important;font-weight:900}
+#topL li:nth-child(-n+3){border-color:#ffd76a;background:linear-gradient(90deg,#c98a0055,#ffd76a26)}
+#topL li span{background:#ffd76a;color:#141a48;border-radius:20px;padding:2px 10px;font-weight:900}
+/* الرئيسية: شكل أحدث مع نفس الحركة */
+html body #main .nh{display:flex;flex-direction:column;gap:16px}
+html body #main .nh .fresh{border-radius:28px!important;padding:16px!important;background:linear-gradient(160deg,#171d52,#2b2378)!important;border:1px solid #ffd76a66!important;box-shadow:0 16px 36px #1b2a7840;color:#fff}
+html body #main .nh .fresh :is(h2,p,b,small,em){color:#fff!important;-webkit-text-fill-color:#fff}
+html body #main .nh .fresh a{background:#ffffff14!important;border:1px solid #ffffff26!important;border-radius:18px!important}
+html body #main .nh .fresh em.nw,html body #main .nh .fresh em.ok{background:#c2410c;border-radius:20px;padding:2px 10px}
+/* الدخول */
+#ab{border-radius:40px!important;box-shadow:0 10px 26px #5b5cff66}
+#ap,#aw{border-radius:18px!important;border:2px solid #7d8cff66!important;transition:border-color .2s,box-shadow .2s}
+#ap:focus,#aw:focus{border-color:#ffd76a!important;box-shadow:0 0 0 4px #ffd76a33}
+/* نافذة الإشعار */
+.lvn .lvnc{border:1px solid #ffd76a80;border-top:6px solid #ffd76a;border-radius:30px;background:radial-gradient(circle at 50% 0,#4a35b0,#11163d 75%);max-width:min(440px,92vw)}
+.lvn .lvnc h3{font-size:1.25rem;color:#ffe9a8}.lvn .lvnc p{white-space:pre-wrap;line-height:1.8;background:#ffffff12;border-radius:16px;padding:12px}
+</style>
+<style id="v80">
+html body #main .rz{display:flex!important;flex-direction:column;width:100%;gap:0;padding:0!important;overflow:hidden;text-align:center;border:2px solid #ffd76a!important;border-radius:28px!important;background:linear-gradient(160deg,#171d52,#3b2a8f)!important;color:#fff!important;box-shadow:0 18px 40px #1b2a7855}
+html body #main .rz .th{width:100%!important;height:auto!important;aspect-ratio:16/9;position:relative;background-size:cover;background-position:center}
+html body #main .rz .tx{padding:14px;display:flex;flex-direction:column;gap:6px}html body #main .rz .tx *{color:#fff!important;-webkit-text-fill-color:#fff;white-space:normal}
+html body #main .rz .tx small{color:#ffd76a!important;-webkit-text-fill-color:#ffd76a}html body #main .rz .tx b{font-size:1.2rem}
+html body #main .rz .tx strong{align-self:center;margin-top:6px;padding:10px 26px;border-radius:40px;background:linear-gradient(135deg,#ffd76a,#ff9f43);color:#141a48!important;-webkit-text-fill-color:#141a48}
+@media (min-width:700px){html body #main .rz{flex-direction:row}html body #main .rz .th{width:45%!important}html body #main .rz .tx{flex:1;justify-content:center}}
+html body #main .nh .hud :is(b,h2,h3,h4,strong){color:#1b2060!important;-webkit-text-fill-color:#1b2060!important}
+.vcnt{display:flex;justify-content:center;margin:10px 0}.vcnt span{display:inline-flex;gap:8px;align-items:center;padding:8px 22px;border-radius:40px;border:1px solid #ffd76a99;background:linear-gradient(135deg,#141a48,#4a35b0);color:#fff;font-weight:800;box-shadow:0 8px 20px #0004}.vcnt b{color:#ffd76a;font-size:1.15rem}
+</style>
+<script>
+(()=>{let n=null,at=0,busy=false;setInterval(async()=>{const L=[...document.querySelectorAll('.mp[data-id]')];if(!L.length||document.hidden||busy||document.body.classList.contains('adm'))return;
+if(Date.now()-at>10000){busy=true;try{const r=await fetch('/api/viewcounts',{cache:'no-store'});if(r.ok)n=(await r.json()).n}catch(e){}at=Date.now();busy=false}
+if(!n)return;for(const m of L){const w=m.closest('.mpw')||m;let d=w.nextElementSibling;if(!d||!d.classList.contains('vcnt')){d=document.createElement('div');d.className='vcnt';d.innerHTML='<span>👁️ <b></b> مشاهدة</span>';w.after(d)}const t=String(n[m.dataset.id]||0),b=d.querySelector('b');if(b.textContent!==t)b.textContent=t}},1200)})();
+</script>
 </body>
 </html>

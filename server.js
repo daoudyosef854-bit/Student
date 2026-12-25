@@ -200,6 +200,10 @@ function write(uid, { c, i, d }) {
       d = { iid: String(d.iid || ''), uid, name: u.name, pct: Math.min(100, +d.pct || 0), sec: Math.max(0, +d.sec || 0), dur: Math.max(0, +d.dur || 0), ts: Date.now() };
     } else return false;
   }
+  if (c === 'answers' && uid === 'admin1' && d && d.score != null && d.score !== '' && (!old || old.score !== d.score)) {
+    const q = DB.c.quizzes[String(d.qid)], m = q && q.qs[d.qi] && q.qs[d.qi].p;
+    setImmediate(() => notify('msg', BRAND, 'صحّح إجابتك في «' + ((q && q.title) || 'الكويز') + '»: درجتك ' + d.score + (m ? ' من ' + m : ''), '/', false, String(d.uid)));
+  }
   if (d && c === 'typing') d.ts = Date.now();
   if (d && c === 'msgs') d.ts = Date.now();
   if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', BRAND + ' بعتلك رسالة 📩', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
@@ -221,7 +225,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (_) {}
   e.waitUntil(self.registration.showNotification(d.title || NAME, {
-    body: d.body || '', icon: '/icon-192.png', badge: '/badge.png', image: '/banner.png', dir: 'rtl', lang: 'ar',
+    body: d.body || '', icon: '/icon-192.png', badge: '/badge.png', dir: 'rtl', lang: 'ar',
     tag: d.tag || 'msg', renotify: true, vibrate: [120, 60, 120], timestamp: d.ts || Date.now(),
     data: { url: d.url || '/' }, actions: [{ action: 'open', title: 'افتح المنصة' }]
   }));
@@ -529,6 +533,33 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url === '/challenge.js') { return fs.readFile(path.join(__dirname, 'challenge.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
+  if (url === '/api/viewcounts') {   // عدد بس، من غير أي أسماء
+    if (!who(req)) return json(res, 401, {});
+    const n = {};
+    for (const v of Object.values(DB.c.views)) if (v.uid !== 'admin1') n[v.iid] = (n[v.iid] || 0) + 1;
+    return json(res, 200, { n });
+  }
+  if (url === '/api/top') {
+    if (!who(req)) return json(res, 401, {});
+    const m = {};
+    for (const r of Object.values(DB.c.results)) { const u = DB.c.users[r.uid]; if (!u || u.banned || r.uid === 'admin1' || !r.total) continue; const t = m[r.uid] = m[r.uid] || { name: u.name, score: 0, total: 0, n: 0 }; t.score += +r.score || 0; t.total += +r.total; t.n++; }
+    return json(res, 200, { list: Object.values(m).sort((a, b) => b.score - a.score || b.score / b.total - a.score / a.total).slice(0, 30) });
+  }
+  if (url === '/api/support') {
+    const uid = who(req); if (!uid) return json(res, 401, {});
+    const adm = uid === 'admin1'; DB.support = DB.support || [];
+    if (req.method === 'GET') return json(res, 200, { adm, list: DB.support.filter(t => adm || t.uid === uid).slice(-60).reverse() });
+    const b = await big(req) || {};
+    if (adm) { const t = DB.support.find(v => v.id === b.id), m = b.wait ? 'لسه متابعين رسالتك 🙏 يوسف محمد هيرد عليك في أقرب وقت، شكرًا على صبرك.' : String(b.reply || '').trim().slice(0, 800); if (!t || !m) return json(res, 400, {}); t.replies.push({ t: m, by: b.wait ? 'رسالة انتظار' : 'يوسف محمد', ts: Date.now() }); save(); notify('msg', BRAND, 'رد على رسالة الدعم بتاعتك', '/', false, t.uid); return json(res, 200, { ok: true }); }
+    const text = String(b.text || '').trim().slice(0, 1000), img = /^data:image\//.test(b.img) && b.img.length < 900000 ? b.img : '';
+    if (!text && !img) return json(res, 400, {});
+    if (DB.support.filter(t => t.uid === uid && Date.now() - t.ts < 3600000).length >= 5) return json(res, 429, {});
+    const cat = [['الكويز', /كويز|اختبار|امتحان|سؤال|درج/], ['البث المباشر', /بث|لايف|مباشر/], ['المحاضرة', /محاضر|فيديو|يوتيوب|الصوت/], ['الملفات', /ملف|pdf|ملخص/i], ['الحساب والدخول', /دخول|حساب|باسورد|كلمة السر/], ['التطبيق والإشعارات', /تطبيق|إشعار|اشعار|تنزيل|تثبيت/]].find(c => c[1].test(text));
+    const u = DB.c.users[uid] || {}, c = cat ? cat[0] : 'مشكلة عامة';
+    DB.support.push({ id: crypto.randomBytes(5).toString('hex'), uid, name: u.name || '', code: u.code || '', cat: c, text, img, ts: Date.now(), replies: [{ t: 'شكرًا ليك 🌷 وصلتنا رسالتك، وصنّفناها: ' + c + '. استنى شوية لحد ما يوسف محمد يشوفها ويرد عليك.', by: 'رد تلقائي', ts: Date.now() }] });
+    if (DB.support.length > 300) DB.support.shift(); save(); notify('msg', BRAND, 'رسالة دعم جديدة (' + c + ') من ' + (u.name || 'طالب'), '/', false, 'admin1');
+    return json(res, 200, { ok: true });
+  }
   if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
@@ -547,11 +578,11 @@ const server = http.createServer(async (req, res) => {
     if (b.del) delete DB.c.items[b.id]; else if (String(b.title || '').trim()) it.title = String(b.title).trim().slice(0, 150);
     ver.items = Math.max(Date.now(), ver.items + 1); save(); return json(res, 200, { ok: true });
   }
-  if (url === '/api/notices/feed') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, { list: (DB.notices || []).filter(n => n.to === 'all' || n.to === uid).slice(-60).reverse() }); }
+  if (url === '/api/notices/feed') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, { list: (DB.notices || []).filter(n => (n.to === 'all' || n.to === uid) && Date.now() - n.ts < 6 * 3600e3).slice(-60).reverse() }); }
   if (url === '/api/notices' && req.method === 'GET') {
     const uid = who(req); if (!uid) return json(res, 401, {});
     const since = +new URLSearchParams(req.url.split('?')[1] || '').get('since') || 0;
-    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.ts > since && (n.to === 'all' || n.to === uid)).slice(0, 30) });
+    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.ts > since && Date.now() - n.ts < 6 * 3600e3 && (n.to === 'all' || n.to === uid)).slice(0, 30) });
   }
   if (url === '/api/notices/users') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.users).filter(([k, u]) => k !== 'admin1' && u && !u.banned).map(([id, u]) => ({ id, name: u.name || id })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')) }); }
   if (url === '/api/notices/send' && req.method === 'POST') {

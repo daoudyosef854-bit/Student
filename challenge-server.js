@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const bank = require('./questions');
 const rooms = new Map();
-const PRIZE = [100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+const newCode = () => String(crypto.randomInt(100000, 999999));
 module.exports = ({ uid, b, DB, adminName, save }) => {
   const adm = uid === 'admin1';
   if (b.a === 'toggle' && adm) { DB.gameOpen = DB.gameOpen === false; save(); if (!DB.gameOpen) rooms.clear(); }
@@ -17,35 +17,44 @@ module.exports = ({ uid, b, DB, adminName, save }) => {
   let r = [...rooms.values()].find(x => x.p[uid]);
   const leave = () => { if (r) { delete r.p[uid]; r = null; } };
   const small = t => Object.values(r.p).filter(p => p.t === t).length;
-  const join = x => { x.p[uid] = { pid: ++x.n, n: name, t: 0, ts: now, in: [], mic: false }; r = x; r.p[uid].t = small(0) - 1 > small(1) ? 1 : 0; if (x.on) x.on[r.p[uid].t] = true; };
+  const join = (x, t) => { x.p[uid] = { pid: ++x.n, n: name, t, ts: now, in: [], mic: false }; r = x; };
   if (b.a === 'create') {
-    leave(); let code; do code = String(crypto.randomInt(100000, 999999)); while (rooms.has(code));
-    const x = { code, p: {}, n: 0, chat: [], phase: 'lobby', i: 0, score: [0, 0], used: new Set() }; rooms.set(code, x); join(x);
+    leave(); let code, c2; const used = () => [...rooms.values()].flatMap(x => x.codes);
+    do code = newCode(); while (used().includes(code)); do c2 = newCode(); while (c2 === code || used().includes(c2));
+    const x = { code, codes: [code, c2], rounds: [5, 10, 15, 20].includes(+b.rounds) ? +b.rounds : 10, p: {}, n: 0, chat: [], phase: 'lobby', i: 0, score: [0, 0] }; rooms.set(code, x); join(x, 0);
   } else if (b.a === 'join') {
-    const x = rooms.get(String(b.code));
+    const k = String(b.code), x = [...rooms.values()].find(v => v.codes.includes(k));
     if (!x) return { error: 'الكود غير صحيح' };
-    if (x !== r) { if (Object.keys(x.p).length >= 12) return { error: 'الغرفة كاملة' }; leave(); join(x); }
+    const t = x.codes.indexOf(k);
+    if (Object.entries(x.p).filter(([id, p]) => id !== uid && p.t === t).length >= 3) return { error: 'الفريق مكتمل (٣ أعضاء)' };
+    leave(); join(x, t);
   } else if (b.a === 'leave') leave();
-  if (!r) return { rooms: [...rooms.values()].filter(x => x.phase === 'lobby').slice(0, 8).map(x => ({ code: x.code, n: Object.keys(x.p).length, host: Object.values(x.p)[0].n })) };
+  if (!r) return { rooms: [] };
   const me = r.p[uid]; me.ts = now;
   const host = () => Object.keys(r.p)[0] === uid;
-  const ask = () => { r.q = bank(r.i, r.used); r.phase = 'q'; r.end = now + 35000; r.votes = {}; r.cut = [null, null]; };
-  if (b.a === 'team' && r.phase === 'lobby') me.t = b.t ? 1 : 0;
+  const open2 = (t, steal) => { r.turn = t; r.steal = steal; r.phase = 'q'; r.end = now + (steal ? 30000 : 60000); r.votes = {}; r.pick = -1; };
+  const ask = () => { r.q = bank(); open2(r.i % 2, false); };
   if (b.a === 'mic') me.mic = !!b.on;
   if (b.a === 'chat' && String(b.text || '').trim()) { r.chat.push({ n: name, t: me.t, x: String(b.text).trim().slice(0, 200) }); r.chat = r.chat.slice(-40); }
   if (b.a === 'sig') { const to = Object.values(r.p).find(p => p.pid === b.to); if (to && to.in.length < 30) to.in.push({ from: me.pid, d: b.d }); }
-  if (b.a === 'start' && host() && ['lobby', 'over'].includes(r.phase)) { r.on = [small(0) > 0, small(1) > 0]; r.i = 0; r.score = [0, 0]; r.lives = [3, 3]; r.half = [false, false]; ask(); }
-  if (b.a === 'vote' && r.phase === 'q' && b.i === r.i && [0, 1, 2, 3].includes(b.c)) r.votes[uid] = b.c;
-  if (b.a === 'half' && r.phase === 'q' && !r.half[me.t]) { r.half[me.t] = true; r.cut[me.t] = [0, 1, 2, 3].filter(i => i !== r.q.c).sort(() => Math.random() - .5).slice(0, 2); }
-  if (r.phase === 'q' && (now >= r.end || Object.keys(r.p).every(id => id in r.votes))) {
-    r.pick = [0, 1].map(t => { const c = [0, 0, 0, 0]; for (const [id, v] of Object.entries(r.votes)) if (r.p[id] && r.p[id].t === t) c[v]++; const m = Math.max(...c); return m && c.filter(x => x === m).length === 1 ? c.indexOf(m) : -1; });
-    r.pick.forEach((p, t) => { if (!r.on[t]) return; if (p === r.q.c) r.score[t] = PRIZE[r.i]; else { r.lives[t]--; r.score[t] = r.score[t] >= 32000 ? 32000 : r.score[t] >= 1000 ? 1000 : 0; } });
-    r.phase = 'reveal'; r.end = now + 6000;
-  } else if (r.phase === 'reveal' && now >= r.end) { if (r.i >= PRIZE.length - 1 || r.lives.some(l => l <= 0)) r.phase = 'over'; else { r.i++; ask(); } }
+  if (b.a === 'start' && host() && ['lobby', 'over'].includes(r.phase)) { if (!small(0) || !small(1)) return { error: 'لازم عضو على الأقل في كل فريق' }; r.i = 0; r.score = [0, 0]; ask(); }
+  if (b.a === 'vote' && r.phase === 'q' && b.i === r.i && me.t === r.turn && [0, 1, 2, 3].includes(b.c)) r.votes[uid] = b.c;
+  if (r.phase === 'q') {
+    const ids = Object.keys(r.p).filter(id => r.p[id].t === r.turn);
+    if (now >= r.end || (ids.length && ids.every(id => id in r.votes))) {
+      const c = [0, 0, 0, 0]; ids.forEach(id => { if (id in r.votes) c[r.votes[id]]++; });
+      const m = Math.max(...c); r.pick = m && c.filter(v => v === m).length === 1 ? c.indexOf(m) : -1;
+      r.ok = r.pick === r.q.c; if (r.ok) r.score[r.turn] += r.steal ? 5 : 10;
+      r.phase = 'reveal'; r.end = now + 4000;
+    }
+  } else if (r.phase === 'reveal' && now >= r.end) {
+    if (!r.ok && !r.steal) open2(1 - r.turn, true);
+    else if (++r.i >= r.rounds * 2) r.phase = 'over'; else ask();
+  }
   const inbox = me.in.splice(0);
-  return { code: r.code, host: host(), me: { pid: me.pid, t: me.t, mic: me.mic }, phase: r.phase, i: r.i, solo: !!r.on && !(r.on[0] && r.on[1]), score: r.score, lives: r.lives || [3, 3], prize: PRIZE[r.i],
+  return { code: r.code, codes: host() ? r.codes : [r.codes[me.t]], rounds: r.rounds, host: host(), me: { pid: me.pid, t: me.t, mic: me.mic }, phase: r.phase, i: r.i, turn: r.turn, steal: r.steal, ok: r.ok, score: r.score,
     left: Math.max(0, Math.ceil((r.end - now) / 1000) || 0),
-    q: r.q && r.phase !== 'lobby' ? { q: r.q.q, o: r.q.o, c: r.phase === 'q' ? null : r.q.c } : null,
-    my: r.votes ? r.votes[uid] : null, cut: r.cut ? r.cut[me.t] : null, half: r.half ? r.half[me.t] : false, pick: r.phase === 'q' ? null : r.pick,
+    q: r.q && r.phase !== 'lobby' ? { q: r.q.q, o: r.q.o, c: r.phase === 'reveal' && (r.ok || r.steal) ? r.q.c : null } : null,
+    my: r.votes ? r.votes[uid] : null, pick: r.phase === 'reveal' ? r.pick : -1,
     players: Object.entries(r.p).map(([id, p]) => ({ pid: p.pid, n: p.n, t: p.t, mic: p.mic, done: !!(r.votes && id in r.votes) })), chat: r.chat, inbox };
 };
