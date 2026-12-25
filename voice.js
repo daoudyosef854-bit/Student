@@ -125,21 +125,42 @@ async function reader(v, paths) {
     page = Math.min(doc.numPages, Math.max(1, n)); const mine = ++turn;
     const p = await doc.getPage(page); if (mine !== turn) return;
     task?.cancel();
-    const fit = (stage.clientWidth - 16) / p.getViewport({ scale: 1 }).width, base = p.getViewport({ scale: fit * zoom }), dpr = Math.min(devicePixelRatio || 1, 3, Math.sqrt(12e6 / (base.width * base.height)));
+    const fit = ((stage.clientWidth || box.clientWidth) - 16) / p.getViewport({ scale: 1 }).width, base = p.getViewport({ scale: fit * zoom }), dpr = Math.min(devicePixelRatio || 1, 3, Math.sqrt(12e6 / (base.width * base.height)));
     const vp = p.getViewport({ scale: fit * zoom * dpr });
     cv.width = vp.width; cv.height = vp.height; cv.style.width = base.width + 'px'; cv.style.height = base.height + 'px';
     num.textContent = page + ' / ' + doc.numPages; range.value = page; stage.scrollTop = 0;
     task = p.render({ canvasContext: cv.getContext('2d'), viewport: vp }); task.promise.catch(() => {});
+    if (!pane.hidden) translate();
   };
+  const pane = el('div', 'vtr'); pane.hidden = true; pane.dir = 'rtl'; pane.lang = 'ar';
+  const cache = {};
+  const gt = async q => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; return (await r.json())[0].map(x => x[0]).join(''); };
+  const translate = async () => {
+    const n = page; pane.replaceChildren(el('p', '', '⏳ جاري ترجمة صفحة ' + n + '…')); pane.scrollTop = 0;
+    try {
+      if (!cache[n]) {
+        const items = (await (await doc.getPage(n)).getTextContent()).items;
+        const text = items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('').replace(/-\n/g, '').replace(/([^.:!?\n])\n/g, '$1 ').trim();
+        if (!text) { if (n === page) pane.replaceChildren(el('p', '', 'الصفحة دي صورة (سكانر) ومفيهاش نص يتترجم')); return; }
+        const parts = [''];
+        for (const s of text.split(/(?<=[.!?\n])/)) for (const piece of s.match(/[\s\S]{1,1200}/g) || []) { if ((parts[parts.length - 1] + piece).length > 1200) parts.push(''); parts[parts.length - 1] += piece; }
+        const out = []; for (const q of parts) if (q.trim()) out.push(await gt(q));
+        cache[n] = out.join('\n');
+      }
+      if (n === page) pane.replaceChildren(el('h4', '', 'ترجمة صفحة ' + n), ...cache[n].split('\n').filter(t => t.trim()).map(t => el('p', '', t)));
+    } catch (e) { if (n === page) pane.replaceChildren(el('p', '', 'تعذرت الترجمة، اتأكد من النت'), btn('🔁 حاول تاني', translate)); }
+  };
+  const trBtn = btn('🌐 ترجم الصفحة للعربي', () => { if (!doc) return; pane.hidden = !pane.hidden; stage.hidden = !pane.hidden; trBtn.textContent = pane.hidden ? '🌐 ترجم الصفحة للعربي' : '📄 ارجع للصفحة الأصلية'; if (!pane.hidden) translate(); else show(page); });
+  trBtn.className = 'vtrb';
   const shut = () => { turn++; task?.cancel(); doc?.destroy(); box.remove(); };
   range.onchange = () => show(+range.value);
   top.append(btn('✕', shut), el('span', '', v.title), btn('➖', () => { zoom = Math.max(1, zoom - .25); show(page); }), btn('➕', () => { zoom = Math.min(3, zoom + .25); show(page); }));
   const orig = el('a', '', '📄 الملف الأصلي'); orig.href = '/api/voice/' + v.id; orig.target = '_blank';
-  bar.append(btn('→ السابق', () => show(page - 1)), num, btn('التالي ←', () => show(page + 1)), range, btn('🔤 جرّب عرض خط تاني', () => { shut(); reader(v, !paths); }), orig);
+  bar.append(btn('→ السابق', () => show(page - 1)), num, btn('التالي ←', () => show(page + 1)), range, trBtn, btn('🔤 جرّب عرض خط تاني', () => { shut(); reader(v, !paths); }), orig);
   let x0 = 0, y0 = 0;
   stage.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
   stage.ontouchend = e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (zoom === 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(page + (dx > 0 ? 1 : -1)); };
-  stage.append(cv); box.append(top, stage, bar); document.body.append(box);
+  stage.append(cv); box.append(top, stage, pane, bar); document.body.append(box);
   try {
     const d = await openPdf(v, { disableFontFace: paths });
     if (!box.isConnected) return d.destroy();

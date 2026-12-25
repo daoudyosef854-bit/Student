@@ -747,6 +747,50 @@ body{background:radial-gradient(900px 520px at 100% -8%,#c9d4ff55,transparent 60
 .fx,#cv,#geo .eq{display:none!important}
 *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-attachment:scroll!important}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<style id="lib-v2">
+/* ملء الشاشة: منع الكارت الأب من حبس الفيديو */
+body *:has(.mp.fsx){transform:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;animation:none!important;overflow:visible!important;z-index:auto!important;isolation:auto!important;opacity:1!important}
+html.mpns body>*:not(:has(.mp.fsx)):not(.mp){visibility:hidden}
+.mp.fsx,.mp:fullscreen{background:#000!important;margin:0!important}
+.mp.fsx iframe,.mp.fsx video,.mp:fullscreen iframe,.mp:fullscreen video{object-fit:contain}
+/* خط الترجمة */
+html.translated-rtl body,html.translated-rtl body :is(h1,h2,h3,h4,p,a,b,span,small,button,input,textarea,li,td,div,label,summary,font){font-family:Cairo,"Readex Pro",sans-serif!important;letter-spacing:0!important}
+html.translated-rtl body{line-height:1.85;direction:rtl}
+/* المكتبات */
+html body .vbg.full .vsh{font-family:Cairo,"Readex Pro",sans-serif;background:radial-gradient(90% 45% at 50% 0,#33418f,transparent),#10163a}
+html body .vbg.full header{background:#10163ae8;border-radius:18px;padding:8px 12px}
+html body .vbg.full .vban{border:0;border-radius:28px;padding:26px 18px;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px #ffd76a,0 16px 34px #0008}
+html body .vbg.full .vban b{font-size:1.45rem;font-weight:900;line-height:1.7;display:block}
+html body .vbg.full .vban small{display:inline-block;margin-top:8px;padding:3px 16px;border-radius:99px;background:#0004}
+html body .vsh input:not([type]){border-radius:99px;padding:13px 20px;background:#fff;color:#14194a;box-shadow:0 6px 18px #0005}
+html body .vsh .vt button{border-radius:26px;border:0;box-shadow:inset 0 0 0 1px #ffffff45,0 14px 28px #0007}
+/* الصوتيات */
+html body .vsh :is(.vpl:not(.vmain),.vlink){background:linear-gradient(160deg,#26327a,#1a2256);border:1px solid #ffffff22;border-inline-start:6px solid #ffd76a;border-radius:22px;padding:18px;margin-block:14px;box-shadow:0 12px 24px #0006;font-size:1.05rem;line-height:1.8}
+html body .vsh .vpl:not(.vmain) canvas{width:100%;border-radius:14px;background:#0b102c;margin-block:8px}
+html body .vsh .vpl:not(.vmain) input[type=range]{accent-color:#ffd76a;padding:0;background:none;box-shadow:none}
+html body .vsh .vpl:not(.vmain) button{min-height:44px;min-width:44px;margin:4px 2px;font-weight:700}
+/* رف الكتب */
+html body .vbg.full .vg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px}
+html body .vsh .vg .vk{border:0;border-radius:18px 18px 8px 8px;padding:12px 12px 14px;background:linear-gradient(#1f2966,#19214f);border-bottom:10px solid #b9844a;box-shadow:0 14px 20px -4px #0009}
+html body .vsh .vg .vcv{border:0;border-inline-start:6px solid #ffd76a;border-radius:4px 12px 12px 4px;box-shadow:0 12px 20px #000a;font-size:1.05rem;line-height:1.7}
+html body .vsh .vg .vname{font-size:1rem;font-weight:700;line-height:1.6;min-height:3.2em}
+html body .vsh .vk .vread{min-height:46px;font-weight:900;font-size:1rem}
+html body .vsh .vk a{border:1px solid #ffd76a66;border-radius:99px}
+.vpdf main[hidden]{display:none!important}
+.vpdf .vtr{flex:1;min-height:0;overflow:auto;background:#fffdf7;color:#14194a;padding:18px 20px 40px;font:500 1.2rem/2.1 Cairo,sans-serif;text-align:right}
+.vpdf .vtr[hidden]{display:none}.vtr h4{margin:0 0 12px;font-weight:900;color:#6a4cff}.vtr p{margin:0 auto 14px;max-width:70ch}.vtr h4{max-width:70ch;margin-inline:auto}
+.vpdf footer .vtrb{background:#ffd76a;color:#14194a;font-weight:900;font-family:Cairo,sans-serif}
+html body .vbg.full{padding:0}
+html body .vbg.full .vsh{width:100vw;height:100dvh;max-width:none}
+@media(max-width:600px){html body .vbg.full .vg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body .vsh .vg .vk{display:flex;flex-direction:column;min-width:0}
+html body .vsh .vg .vcv{aspect-ratio:3/4;width:100%;box-sizing:border-box;overflow:hidden}
+html body .vsh .vg .vcv img{width:100%;height:100%;object-fit:cover}
+html body .vsh .vg .vk .vread{margin-top:auto}
+html body .vsh .vg .vk[hidden]{display:none}
+.mp.fsx:popover-open{margin:0!important;border:0!important;padding:0!important;overflow:hidden!important}
+</style>
 </head>
 <body>
 <div id="ydl" role="status" aria-label="جاري التحميل"><div class="b"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="none" stroke="#ffd76a" stroke-width="5" stroke-linecap="round" stroke-dasharray="470 96"/><path d="M181 50l19 27-32 1z" fill="#ffd76a"/></svg><div class="n" dir="ltr">Yousef<br>Dawoud</div></div></div>
@@ -1293,7 +1337,8 @@ addEventListener('message',e=>{if(!/(^|\.)youtube(-nocookie)?\.com$/.test(String
  if(i.playbackRate)el.querySelector('.mpsp').textContent=i.playbackRate+'×';
  if(i.playerState!==undefined){el._ys=i.playerState;el.classList.toggle('over',i.playerState===0);el.classList.toggle('ld',i.playerState===3);if(i.playerState===1){mpUi(el,true);mpMsg(el,'')}else if(i.playerState===2||i.playerState===0){mpUi(el,false);mpPos(el,el._t||0,el._d||0,1);trackView(el.dataset.id,1)}}
  if(i.currentTime!==undefined)mpTime(el,i.currentTime,el._d)});
-function mpFsx(el,on){el.classList.toggle('fsx',on);el.classList.toggle('rot',on&&innerHeight>innerWidth);document.documentElement.classList.toggle('mpns',on)}
+function mpFsx(el,on){el.classList.toggle('fsx',on);el.classList.toggle('rot',on&&innerHeight>innerWidth);try{if(on){el.popover='manual';el.showPopover()}else if(el.popover){el.hidePopover();el.removeAttribute('popover')}}catch(x){el.removeAttribute('popover')}document.documentElement.classList.toggle('mpns',on)}
+addEventListener('resize',()=>document.querySelectorAll('.mp.fsx').forEach(m=>m.classList.toggle('rot',innerHeight>innerWidth)));
 function mpFs(el){mpFsx(el,!el.classList.contains('fsx'))}
 function mpFrac(el,e){const r=el.querySelector('.mptr').getBoundingClientRect();const f=el.classList.contains('rot')?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;return Math.min(1,Math.max(0,f))}
 addEventListener('fullscreenchange',()=>{const fe=document.fullscreenElement;document.querySelectorAll('.mp').forEach(m=>{m.classList.toggle('isfs',m===fe);const b=m.querySelector('.mpfs');if(b)b.textContent=m===fe||m.classList.contains('fsx')?'✕':'⛶'});if(!fe){try{screen.orientation.unlock()}catch(x){}}});
