@@ -467,38 +467,3 @@ setInterval(() => document.documentElement.classList.toggle('vbusy', !!document.
 setInterval(() => { paintHome(); paintAdmin(); }, 1000); addEventListener('beforeunload', e => { if (rec || blob || busyUp) e.preventDefault(); }); addEventListener('popstate', () => { if (sheet && KINDS[view] && !busyUp) { document.querySelector('.vpdf')?.remove(); view = 'home'; draw(); } });
 setInterval(load, 20000); document.addEventListener('visibilitychange', load); load();
 })();
-
-// رسائل الواتساب الجاهزة (للأدمن بس)
-(() => {
-  let list = [], btn, box, stop = false;
-  const mk = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.style.cssText = c; return e; };
-  const full = m => m.body + '\n' + location.origin;
-  const action = (label, fn) => { const b = mk('button', label, 'border:0;border-radius:99px;padding:10px 16px;margin:4px;cursor:pointer;background:#ffffff22;color:#fff;font:inherit'); b.onclick = fn; return b; };
-  async function load(id) {
-    try {
-      const r = await fetch('/api/wa' + (id ? '?id=' + id : ''), id ? { method: 'DELETE', headers: { 'x-up': '1' } } : { cache: 'no-store' });
-      if (r.status === 401) { stop = true; btn?.remove(); return; }
-      if (r.ok) { list = (await r.json()).list; paint(); }
-    } catch (e) {}
-  }
-  function paint() {
-    if (!btn) { btn = mk('button', '', 'position:fixed;left:12px;bottom:170px;z-index:890;border:0;border-radius:99px;padding:13px 18px;background:#25d366;color:#06310f;font-weight:800;box-shadow:0 8px 22px #0006'); btn.onclick = open; document.body.append(btn); }
-    btn.textContent = '📲 واتساب (' + list.length + ')'; btn.hidden = !list.length;
-    if (box) draw();
-  }
-  function open() { box = mk('div', '', 'position:fixed;inset:0;z-index:100800;overflow:auto;direction:rtl;background:#0d1330;color:#fff;padding:16px'); document.body.append(box); draw(); }
-  function draw() {
-    box.replaceChildren(mk('h3', '📲 رسائل جاهزة للجروب'), action('✕ إغلاق', () => { box.remove(); box = null; }));
-    for (const m of list) {
-      const card = mk('div', '', 'background:#075e54;border-radius:18px;padding:14px;margin:12px auto;max-width:520px');
-      card.append(mk('div', full(m), 'white-space:pre-wrap;overflow-wrap:anywhere'),
-        action('🟢 أرسل على واتساب', () => window.open('https://wa.me/?text=' + encodeURIComponent(full(m)), '_blank')),
-        action('📋 نسخ', () => navigator.clipboard.writeText(full(m)).then(() => alert('اتنسخت'), () => alert('النسخ ما اشتغلش'))),
-        action('✔️ تم', () => load(m.id)));
-      box.append(card);
-    }
-    if (!list.length) box.append(mk('p', 'مفيش رسائل مستنية ✅'));
-  }
-  const tick = () => { if (!stop && !document.hidden) load(); };
-  setInterval(tick, 8000); setTimeout(tick, 2000);
-})();
