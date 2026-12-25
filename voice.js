@@ -195,10 +195,11 @@ async function reader(v, paths) {
       const out = await load(n); if (n !== page) return;
       if (!out) return pane.replaceChildren(el('p', '', 'الصفحة دي صورة (سكانر) ومفيهاش نص يتترجم'));
       const art = el('div', 'vpage'); art.append(el('h4', '', 'صفحة ' + n));
-      art.append(el('p', 'vtip', 'دوس على أي كلمة إنجليزي تعرف معناها'));
+      const tg = btn('📖 قارن بالأصل الإنجليزي', () => { tg.textContent = art.classList.toggle('both') ? '✓ العربي بس' : '📖 قارن بالأصل الإنجليزي'; }); tg.className = 'vtg';
       const ar = out.split('\n').map(t => t.trim()).filter(Boolean), en = src[n] || [], pair = ar.length === en.length;
       ar.forEach((t, k) => { art.append(el(t.length < 60 && !/[.،؟!]$/.test(t) ? 'h5' : 'p', '', t)); if (pair && /[a-z]{2}/i.test(en[k])) art.append(original(en[k])); });
       if (!pair) en.forEach(t => art.append(original(t)));
+      art.append(tg);
       pane.replaceChildren(art);
       if (n < doc.numPages) load(n + 1).catch(() => {});
     } catch (e) { if (n === page) pane.replaceChildren(el('p', '', 'خدمة الترجمة مشغولة دلوقتي، جرّب كمان شوية'), btn('🔁 حاول تاني', translate)); }
