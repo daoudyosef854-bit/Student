@@ -127,6 +127,25 @@ function notify(kind, title, text, url, withAdmin, only) {
     wp.sendNotification(sub.s, p, { TTL: 86400, urgency: 'high' }).catch(e => { console.log('push failed', e.statusCode || e.message); if ([403, 404, 410].includes(e.statusCode)) { delete DB.push[k]; save(); } });
   }
 }
+// ترتيب الأوائل وتهنئة كل طالب يدخل قائمة العشرين أو يتقدّم فيها
+function rankTop() {
+  const m = {};
+  for (const r of Object.values(DB.c.results || {})) { const u = DB.c.users[r.uid]; if (!u || u.banned || r.uid === 'admin1' || !r.total) continue; const t = m[r.uid] = m[r.uid] || { uid: r.uid, name: u.name, score: 0, total: 0 }; t.score += +r.score || 0; t.total += +r.total; }
+  return Object.values(m).sort((a, b) => b.score - a.score || b.score / b.total - a.score / a.total);
+}
+function congratsTop() {
+  try {
+    if (inMaint()) return;
+    DB.topBest = DB.topBest || {};
+    rankTop().slice(0, 20).forEach((x, i) => {
+      const rank = i + 1;
+      if (DB.topBest[x.uid] && DB.topBest[x.uid] <= rank) return;
+      DB.topBest[x.uid] = rank; save();
+      notify('top', 'مبروك يا ' + String(x.name || 'بطل').split(' ')[0] + ' 🎉', 'ترتيبك ' + rank + ' في قائمة الأوائل، بمجموع ' + x.score + ' من ' + x.total + '. استمر وحافظ على مكانك 👑', '/', false, x.uid);
+    });
+  } catch (e) { console.log('congrats failed', e.message); }
+}
+setInterval(congratsTop, 60000);
 // الأحداث اللي بتبعت إشعار للطلاب: محاضرة، ملف، كويز، إعلان، مادة، ملخص، بث، صيانة
 function triggers(c, i, d, old) {
   if (!d) return;
@@ -582,9 +601,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (url === '/api/top') {
     if (!who(req)) return json(res, 401, {});
-    const m = {};
-    for (const r of Object.values(DB.c.results)) { const u = DB.c.users[r.uid]; if (!u || u.banned || r.uid === 'admin1' || !r.total) continue; const t = m[r.uid] = m[r.uid] || { name: u.name, score: 0, total: 0, n: 0 }; t.score += +r.score || 0; t.total += +r.total; t.n++; }
-    return json(res, 200, { list: Object.values(m).sort((a, b) => b.score - a.score || b.score / b.total - a.score / a.total).slice(0, 30) });
+    const all = rankTop(), my = who(req), at = all.findIndex(x => x.uid === my);
+    const need = at >= 20 ? all[19].score - all[at].score + 1 : 0;
+    return json(res, 200, { list: all.slice(0, 20).map(x => ({ name: x.name, score: x.score, total: x.total, me: x.uid === my })), my: at < 0 ? null : { rank: at + 1, need }, student: my !== 'admin1' });
   }
   if (url === '/api/support') {
     const uid = who(req); if (!uid) return json(res, 401, {});
