@@ -29,6 +29,18 @@ const ann = [];                      // إعلانات شاشة الدخول (ف
 const live = () => { const t = Date.now(); for (const [k, v] of online) if (t - v.ts > TTL) online.delete(k); return online; };
 
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const trCache = new Map();
+async function translateAr(q) {
+  if (!q.trim()) return '';
+  if (trCache.has(q)) return trCache.get(q);
+  const get = async (u, opt) => { const r = await fetch(u, { ...opt, signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  const ways = [
+    async () => (await get('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t', { method: 'POST', body: new URLSearchParams({ q }) }))[0].map(x => x[0]).join(''),
+    async () => { const out = []; for (const part of q.match(/[\s\S]{1,450}(\s|$)|[\s\S]{1,450}/g)) { const j = await get('https://api.mymemory.translated.net/get?langpair=en|ar&q=' + encodeURIComponent(part)); if (Number(j.responseStatus) !== 200) throw new Error('quota'); out.push(j.responseData.translatedText); } return out.join(' '); }
+  ];
+  for (const way of ways) { try { const t = await way(); if (t) { if (trCache.size > 3000) trCache.clear(); trCache.set(q, t); return t; } } catch (e) { console.log('translate failed:', e.message); } }
+  return null;
+}
 const body = req => new Promise(r => { let s = ''; req.on('data', c => { s += c; if (s.length > 300000) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(s || '{}')); } catch (e) { r({}); } }); });
 const isAdmin = req => who(req) === 'admin1' || (!!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY);
 const view = () => { const m = live(); return { on: cfg.presenceOn, count: m.size, users: cfg.presenceOn ? [...m].slice(0, 40).map(([id, v]) => ({ id, name: v.name })) : [] }; };
@@ -588,6 +600,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
   if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
+  if (url === '/api/translate' && req.method === 'POST') { if (!who(req) && !isAdmin(req)) return json(res, 401, {}); const q = String((await body(req)).q || '').slice(0, 1500); const t = await translateAr(q); return t ? json(res, 200, { t }) : json(res, 502, {}); }
   if (url === '/books' || url.startsWith('/books?')) { return fs.readFile(pub('books.html'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }

@@ -134,14 +134,24 @@ async function reader(v, paths) {
   };
   const pane = el('div', 'vtran'); pane.hidden = true; pane.dir = 'rtl'; pane.lang = 'ar';
   const cache = {};
-  const gt = async q => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; return (await r.json())[0].map(x => x[0]).join(''); };
+  const gt = async q => {
+    const ways = [
+      async () => { const r = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) }); if (!r.ok) throw 0; return (await r.json()).t; },
+      async () => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; return (await r.json())[0].map(x => x[0]).join(''); }
+    ];
+    for (let i = 0; i < 2; i++) { for (const way of ways) { try { const t = await way(); if (t) return t; } catch (e) {} } await new Promise(ok => setTimeout(ok, 1200)); }
+    throw new Error('translate');
+  };
   const jobs = {};
   const load = n => jobs[n] ||= (async () => {
     const items = (await (await doc.getPage(n)).getTextContent()).items;
     const text = items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('').replace(/-\n/g, '').replace(/([^.:!?\n])\n(?![•\-\d])/g, '$1 ').trim();
     const parts = [''];
     for (const s of text.split(/(?<=[.!?\n])/)) for (const piece of s.match(/[\s\S]{1,900}/g) || []) { if ((parts[parts.length - 1] + piece).length > 900) parts.push(''); parts[parts.length - 1] += piece; }
-    return (await Promise.all(parts.filter(q => q.trim()).map(gt))).join('\n');
+    const key = 'vtr_' + v.id + '_' + n;
+    try { const saved = localStorage.getItem(key); if (saved) return saved; } catch (e) {}
+    const out = []; for (const q of parts.filter(q => q.trim())) out.push(await gt(q));
+    const all = out.join('\n'); try { localStorage.setItem(key, all); } catch (e) {} return all;
   })().catch(e => { delete jobs[n]; throw e; });
   const translate = async () => {
     const n = page; pane.replaceChildren(el('p', 'vwait', 'جاري ترجمة صفحة ' + n + '…')); pane.scrollTop = 0;
@@ -152,7 +162,7 @@ async function reader(v, paths) {
       out.split('\n').map(t => t.trim()).filter(Boolean).forEach(t => art.append(el(t.length < 60 && !/[.،؟!]$/.test(t) ? 'h5' : 'p', '', t)));
       pane.replaceChildren(art);
       if (n < doc.numPages) load(n + 1).catch(() => {});
-    } catch (e) { if (n === page) pane.replaceChildren(el('p', '', 'تعذرت الترجمة، اتأكد من النت'), btn('🔁 حاول تاني', translate)); }
+    } catch (e) { if (n === page) pane.replaceChildren(el('p', '', 'خدمة الترجمة مشغولة دلوقتي، جرّب كمان شوية'), btn('🔁 حاول تاني', translate)); }
   };
   const trBtn = btn('🌐 ترجم الصفحة للعربي', () => { if (!doc) return; pane.hidden = !pane.hidden; box.classList.toggle('vtrmode', !pane.hidden); stage.hidden = !pane.hidden; trBtn.textContent = pane.hidden ? '🌐 ترجم الصفحة للعربي' : '📄 ارجع للصفحة الأصلية'; if (!pane.hidden) translate(); else show(page); });
   trBtn.className = 'vtrb';
