@@ -120,7 +120,7 @@ function triggers(c, i, d, old) {
   if (c === 'schedule') return notify('sch', BRAND + ' حدّث الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
     { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
-      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/'); }
+      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true); }
     if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضاف إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
     if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');

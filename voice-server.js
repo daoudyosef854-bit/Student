@@ -1,6 +1,6 @@
 // الرسائل الصوتية + المكتبات + ملف التطبيق
 const fs = require('fs'), path = require('path');
-const AUDIO = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/aac': 'aac' };
+const AUDIO = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/aac': 'aac', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 const NAMES = { voice: 'رسالة صوتية', audio: 'ملف صوتي', book: 'كتاب', general: 'كتاب في المكتبة العامة', apk: 'تطبيق' };
 module.exports = ({ db, DIR, who, isAdmin, json, save, addNotice, notify, inMaint }) => {
   const dir = path.join(DIR, 'voice');
@@ -32,14 +32,22 @@ module.exports = ({ db, DIR, who, isAdmin, json, save, addNotice, notify, inMain
     if (!who(req) && !adm) { json(res, 401, {}); return true; }
     if (req.method === 'GET') {
       const hide = !adm && inMaint();
-      if (!id) json(res, 200, { admin: adm, apk: !!apk && !hide, list: hide ? [] : list.filter(x => x.kind !== 'apk' && (adm || !x.hidden)).map(x => { const { seen, ...r } = x; return adm ? x : r; }).reverse() });
-      else { const v = !hide && list.find(x => x.id === id && (adm || !x.hidden)); if (v && q.has('dl')) track(v, who(req)); v ? send(req, res, v, q.has('dl')) : json(res, 404, {}); }
+      if (!id) json(res, 200, { admin: adm, apk: !!apk && !hide, list: hide ? [] : list.filter(x => x.kind !== 'apk' && (adm || !x.hidden)).map(x => { const { seen, likes, ...r } = x, me = who(req); return { ...r, ...(adm ? { seen } : {}), likes: Object.keys(likes || {}).length, liked: !!(likes && likes[me]) }; }).reverse() });
+      else { const v = !hide && list.find(x => x.id === id && (adm || !x.hidden)); if (v && q.has('dl') && (v.kind || 'voice') === 'voice') { json(res, 403, {}); return true; } if (v && q.has('dl')) track(v, who(req)); v ? send(req, res, v, q.has('dl')) : json(res, 404, {}); }
       return true;
     }
     if (req.method === 'POST' && url.endsWith('/view')) {
       const v = list.find(x => x.id === id && !x.hidden);
       if (v && !inMaint()) track(v, who(req));
       req.resume(); json(res, 200, {}); return true;
+    }
+    if (req.method === 'POST' && url.endsWith('/like')) {
+      const v = list.find(x => x.id === id && !x.hidden), me = who(req);
+      req.resume();
+      if (!v || !me || req.headers['x-up'] !== '1' || (!adm && inMaint())) { json(res, 400, {}); return true; }
+      v.likes = v.likes || {};
+      if (v.likes[me]) delete v.likes[me]; else v.likes[me] = 1;
+      save(); json(res, 200, { likes: Object.keys(v.likes).length, liked: !!v.likes[me] }); return true;
     }
     if (!adm || req.headers['x-up'] !== '1') { json(res, 401, {}); return true; }
     const remove = v => { list.splice(list.indexOf(v), 1); fs.rm(path.join(dir, v.id), { force: true }, () => {}); };
@@ -57,6 +65,15 @@ module.exports = ({ db, DIR, who, isAdmin, json, save, addNotice, notify, inMain
       save(); json(res, 200, { ok: true }); return true;
     }
     if (req.method !== 'POST') { json(res, 405, {}); return true; }
+    if (url === '/api/voice/link') {
+      req.resume();
+      const link = String(q.get('url') || '').trim();
+      const yt = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(link);
+      const tt = /^https:\/\/(?:www\.|m\.)?tiktok\.com\/@[\w.-]+\/video\/(\d{8,25})/.exec(link);
+      if (!yt && !tt) { json(res, 400, {}); return true; }
+      const v = { id: 'v' + Date.now().toString(36), ts: Date.now(), kind: 'audio', type: 'link', site: yt ? 'yt' : 'tt', vid: (yt || tt)[1], title: String(q.get('title') || '').trim().slice(0, 100) || (yt ? 'مقطع من يوتيوب' : 'مقطع من تيك توك') };
+      list.push(v); save(); notify('msg', 'جديد في المكتبة الصوتية ✨', v.title, '/'); json(res, 200, { ok: true }); return true;
+    }
     const kind = q.get('kind'), ct = String(req.headers['content-type'] || '').split(';')[0];
     const type = kind === 'apk' ? 'application/vnd.android.package-archive' : kind === 'book' || kind === 'general' ? 'application/pdf' : AUDIO[ct] ? ct : '';
     if (!NAMES[kind] || !type) { req.resume(); json(res, 400, {}); return true; }
