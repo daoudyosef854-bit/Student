@@ -766,7 +766,7 @@ function nmodal() { if (nov) return nov; nov = document.createElement('div'); no
 function nnext() {
   if (nbusy || !nq.length) return; const n = nq.shift(); nbusy = true; nmodal(); nov.classList.add('on');
   Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : n.kind === 'grade' ? 'grade' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
-  let sg = Q('#lvnby'); if (!sg) { sg = document.createElement('div'); sg.id = 'lvnby'; Q('#lvnx').after(sg) } sg.textContent = (n.by ? 'مشرف المنصة: ' + n.by + '، ' : '') + new Date(n.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+  let sg = Q('#lvnby'); if (!sg) { sg = document.createElement('div'); sg.id = 'lvnby'; Q('#lvnx').after(sg) } sg.textContent = (n.by ? 'منشئ المنصة: ' + n.by + '، ' : '') + new Date(n.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   Q('#lvns').textContent = nq.length ? 'متبقي ' + nq.length + ' إشعار' : ''; const ok = Q('#lvnok'), go = Q('#lvngo'); let c = 2; ok.disabled = true; ok.textContent = 'تمام، فهمت ✅ (' + c + ')';
   const iv = setInterval(() => { c--; if (c <= 0) { clearInterval(iv); ok.disabled = false; ok.textContent = 'تمام، فهمت ✅' } else ok.textContent = 'تمام، فهمت ✅ (' + c + ')' }, 1000);
   go.textContent = '👆 اضغط للعرض'; go.style.display = n.url && n.url !== '/' ? '' : 'none';

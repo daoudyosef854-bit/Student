@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
+<head><script>addEventListener("beforeinstallprompt",e=>{e.preventDefault();window._bip=e})</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b2a78"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="منصة المنسق يوسف محمد"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><script src="/pwa.js"></script>
@@ -101,7 +101,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 @keyframes flow{to{stroke-dashoffset:-200}}@keyframes pulse{0%{box-shadow:0 0 0 0 #fff9}100%{box-shadow:0 0 0 14px #fff0}}
 @keyframes float{to{transform:translateY(-115vh) rotate(360deg)}}
-@media (max-width:0px){*,.runner{animation:none!important;transition:none!important}.runner,.fx{display:none}}
+@media (prefers-reduced-motion:reduce){*,.runner{animation:none!important;transition:none!important}.runner,.fx{display:none}}
 
 .top{flex-wrap:wrap}.lk.on{background:#ffffff2e;opacity:1}
 .lay{display:grid;grid-template-columns:262px minmax(0,1fr);max-width:1240px;margin:0 auto;align-items:start}
@@ -264,7 +264,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .hall .bk{animation:bkb 4.2s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes bkb{0%,100%{transform:translateY(0)}45%,60%{transform:translateY(-6px)}}
 .hall .chalk{stroke-dasharray:120;stroke-dashoffset:120;animation:ch 7s ease-in-out infinite}@keyframes ch{0%{stroke-dashoffset:120}40%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:120}}
 .hall .beam{animation:bm 5s ease-in-out infinite alternate}@keyframes bm{from{opacity:.05}to{opacity:.22}}
-@media(max-width:0px){.hall *{animation:none!important}.hall .arm{transform:rotate(172deg)}}
+@media(prefers-reduced-motion:reduce){.hall *{animation:none!important}.hall .arm{transform:rotate(172deg)}}
 
 /* ===== v6: مشهد القرد المزيّن + أيقونات متحركة ===== */
 .h2m.mkscene{position:relative;flex:1 1 100%;max-width:340px;min-height:290px;margin:0 auto;display:flex;align-items:flex-end;justify-content:center;padding:0}
@@ -293,7 +293,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .sv{position:relative;overflow:hidden;box-shadow:0 6px 14px color-mix(in srgb,var(--c2,#1f7a8c) 55%,transparent);animation:icfl 4.2s ease-in-out infinite}
 .sv::after{content:"";position:absolute;top:-60%;left:-60%;width:40%;height:220%;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:rotate(25deg);animation:shn 4s ease-in-out infinite}
 @keyframes shn{0%,60%{left:-60%}100%{left:130%}}
-@media(max-width:0px){.mkscene *,#menu .lk i,.sv,.sv::after{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.mkscene *,#menu .lk i,.sv,.sv::after{animation:none!important}}
 
 /* ===== v7: ضبط للموبايل والتابلت فقط + أيقونات الرئيسية ===== */
 html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
@@ -345,13 +345,13 @@ input,select,textarea{font-size:16px}.tb{display:block;overflow-x:auto}
 .sc:hover .ic,.fc:hover span,.sv:hover{scale:1.14}
 #menu .lk i{animation:none;transition:scale .2s}#menu .lk:active i{scale:.85}#menu .lk.on i{animation:ipop .55s cubic-bezier(.3,1.6,.5,1) 1}
 @keyframes ifl{50%{transform:translateY(-3px)}}@keyframes ipop{0%{transform:scale(.6) rotate(-12deg)}100%{transform:none}}
-@media (max-width:0px){.eb,.ob,.sc .ic,.sv,.feat .fc span,#menu .lk.on i{animation:none}}
+@media (prefers-reduced-motion:reduce){.eb,.ob,.sc .ic,.sv,.feat .fc span,#menu .lk.on i{animation:none}}
 /* ===== خلفية أشكال متحركة (transform فقط) ===== */
 #bgs{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #bgs span{position:absolute;font:700 40px 'Readex Pro',serif;opacity:.26;will-change:transform;animation:bgf 20s ease-in-out infinite}
 @keyframes bgf{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(18px,-30px,0) rotate(160deg)}}
 @media (max-width:640px){#bgs span:nth-child(n+7){display:none}}
-@media (max-width:0px){#bgs span,.rg,.b1,.b2,.b3,.pd{animation:none}}
+@media (prefers-reduced-motion:reduce){#bgs span,.rg,.b1,.b2,.b3,.pd{animation:none}}
 /* ===== كل الأيقونات متحركة بأنماط مختلفة + تصغير الهيرو ===== */
 #menu .lk i,.sc .ic,.feat .fc span,.sv{display:inline-block;animation:ifl 3s ease-in-out infinite}
 #menu .lk:nth-child(4n+2) i,.sc:nth-child(4n+2) .ic,.feat .fc:nth-child(4n+2) span{animation-name:iwg;animation-duration:2.6s}
@@ -360,7 +360,7 @@ input,select,textarea{font-size:16px}.tb{display:block;overflow-x:auto}
 #menu .lk.on i{animation:ipop .55s cubic-bezier(.3,1.6,.5,1) 1,ifl 2.4s ease-in-out .55s infinite}
 @keyframes iwg{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}@keyframes ipl{50%{transform:scale(1.2)}}@keyframes isw{50%{transform:translateY(-3px) rotate(9deg)}}
 .h2m.mkscene{min-height:0;max-width:300px;padding:4px 0}.mkscene .orbit,.mkscene .st,.mkscene .sy,.mkscene .sh,.mkscene .bb{display:none}
-@media (max-width:0px){.ar,.nc,.pr,#menu .lk i,.sc .ic,.feat .fc span,.sv{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.ar,.nc,.pr,#menu .lk i,.sc .ic,.feat .fc span,.sv{animation:none!important}}
 /* ===== محتوى المحاضرة + فيديو عريض + هيرو متغيّر مع الوقت ===== */
 .lcx{margin:12px 0;border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
 .lcx>summary,.lci>summary{cursor:pointer;list-style:none;padding:12px 14px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -379,7 +379,7 @@ main{max-width:1100px}.lec{padding:12px}.vp{width:100%;max-height:80vh}.stage vi
 @keyframes hz1{0%,8%{opacity:0}25%,40%{opacity:1}58%,100%{opacity:0}}@keyframes hz2{0%,50%{opacity:0}68%,85%{opacity:1}100%{opacity:0}}
 .top::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--acc),#3ddcff,#ff6ad5,transparent) no-repeat;background-size:40% 100%;animation:tsw 5s linear infinite}
 @keyframes tsw{from{background-position:-40% 0}to{background-position:140% 0}}
-@media (max-width:0px){.hero2::before,.hero2::after,.top::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.hero2::before,.hero2::after,.top::after{animation:none}}
 /* ===== v7: تصميم حديث ===== */
 body{background:radial-gradient(900px 480px at 100% -8%,#d6f1f6,transparent 62%),radial-gradient(760px 460px at -8% 38%,#ece4ff,transparent 58%),var(--bg)}
 .top{background:linear-gradient(90deg,#072b36,var(--deep) 55%,#12606f)}
@@ -425,7 +425,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#1f7a8c;box-shado
 .atab.on{background:linear-gradient(135deg,var(--deep),#1f7a8c);color:#fff;border-color:transparent;box-shadow:0 8px 18px #0b3c4944}
 .flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.flag{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;border:1.5px solid var(--line);background:#fff;cursor:pointer;text-align:start;font:inherit;color:inherit}.flag i{font-style:normal;font-size:1.4rem}.flag span{flex:1;font-weight:700;font-size:.92rem}.flag em{font-style:normal;font-size:.75rem;padding:2px 9px;border-radius:99px;background:#e5383b22;color:#b3262a}.flag.on{border-color:#19c37d;background:#19c37d12}.flag.on em{background:#19c37d;color:#fff}
 .calm *,.calm *::before,.calm *::after{animation:none!important}.calm #bgs{display:none}
-@media (max-width:0px){.l1,.l2,.gl,.pl,.pq,.s1,.s2,.s3,.sw,.tl,.bl,.mkb,.aurora i,.achips span{animation:none}}
+@media (prefers-reduced-motion:reduce){.l1,.l2,.gl,.pl,.pq,.s1,.s2,.s3,.sw,.tl,.bl,.mkb,.aurora i,.achips span{animation:none}}
 
 /* ===== v5 ===== */
 :root{--bg:#0a1230;--panel:#121c44cc;--ink:#eef3ff;--mute:#a9b8ea;--line:#2f4296;--deep:#1b2a78;--acc:#ffc933}
@@ -649,7 +649,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#3ddcff!important
 .sjc:hover .ib{transform:rotate(-6deg) scale(1.08);transition:transform .25s}
 #anav{position:sticky;top:58px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px;margin-bottom:12px;background:#0a1230ee;backdrop-filter:blur(8px);border:1px solid #ffffff22;border-radius:16px;scrollbar-width:none}
 #anav::-webkit-scrollbar{display:none}.chp{white-space:nowrap;flex:0 0 auto;padding:7px 14px;border-radius:99px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:inherit;font-size:.85rem;cursor:pointer}.chp:active{background:var(--acc);color:#222}
-@media(max-width:0px){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
 .fc>span svg{width:38px;height:38px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 4px #0006)}
 
@@ -739,19 +739,19 @@ body{background:radial-gradient(900px 520px at 100% -8%,#c9d4ff55,transparent 60
 @keyframes v8in{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
 .live{border-radius:20px!important;background:linear-gradient(135deg,#ff3860,#c2185b)!important;color:#fff!important;box-shadow:0 14px 34px #ff386055}
 @media (max-width:640px){.nh .subs>div{grid-template-columns:1fr 1fr!important;gap:12px!important}.nh .subs>div>a{min-height:150px;padding:16px 14px 14px!important;border-radius:22px!important}.nh .subs>div>a>b{font-size:1rem}}
-@media (max-width:0px){.nh .subs>div>a{animation:none}}
+@media (prefers-reduced-motion:reduce){.nh .subs>div>a{animation:none}}
 </style>
 <script src="/live.js" defer></script>
 <style>#lvB[hidden]{display:none!important}
 /* وضع السرعة: بدون خلفيات متحركة ولا تأثيرات تقيلة */
 .fx,#cv,#geo .eq{display:none!important}
 *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-attachment:scroll!important}
-</style>
+</style><script>document.documentElement.classList.add('calm')</script>
 </head>
 <body>
 <div id="ydl" role="status" aria-label="جاري التحميل"><div class="b"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="none" stroke="#ffd76a" stroke-width="5" stroke-linecap="round" stroke-dasharray="470 96"/><path d="M181 50l19 27-32 1z" fill="#ffd76a"/></svg><div class="n" dir="ltr">Yousef<br>Dawoud</div></div></div>
-<style>#ydl{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;background:#0a1230;transition:opacity .3s,visibility .3s}#ydl.off{opacity:0;visibility:hidden;pointer-events:none}#ydl.soft{background:#0a123099;pointer-events:none}#ydl .b{position:relative;width:200px;height:200px;display:grid;place-items:center}#ydl svg{position:absolute;inset:0;width:100%;height:100%;animation:ydr 1.4s linear infinite}#ydl .n{width:128px;height:128px;border-radius:28px;display:grid;place-content:center;text-align:center;background:linear-gradient(145deg,#26317c,#111a4a);border:2px solid #ffd76a;color:#fff;font:700 27px/1.25 Georgia,serif}@keyframes ydr{to{transform:rotate(360deg)}}@media (max-width:0px){#ydl svg{animation-duration:5s}}</style>
-<script>(()=>{const l=document.getElementById('ydl'),off=()=>l.classList.add('off');addEventListener('load',()=>setTimeout(off,600));setTimeout(off,8000);let tap=0,n=0;addEventListener('click',()=>tap=Date.now(),true);const F=window.fetch;window.fetch=function(...a){const p=F.apply(this,a);if(Date.now()-tap>1000)return p;n++;const t=setTimeout(()=>{l.classList.add('soft');l.classList.remove('off')},500),done=()=>{clearTimeout(t);if(!--n)off()};p.then(done,done);return p}})();</script>
+<style>#ydl{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;background:#0a1230;transition:opacity .3s,visibility .3s}#ydl.off{opacity:0;visibility:hidden;pointer-events:none}#ydl.soft{background:#0a123099;pointer-events:none}#ydl .b{position:relative;width:200px;height:200px;display:grid;place-items:center}#ydl svg{position:absolute;inset:0;width:100%;height:100%;animation:ydr 1.4s linear infinite}#ydl .n{width:128px;height:128px;border-radius:28px;display:grid;place-content:center;text-align:center;background:linear-gradient(145deg,#26317c,#111a4a);border:2px solid #ffd76a;color:#fff;font:700 27px/1.25 Georgia,serif}@keyframes ydr{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#ydl svg{animation-duration:5s}}</style>
+<script>(()=>{const l=document.getElementById('ydl'),off=()=>l.classList.add('off');addEventListener('load',()=>setTimeout(off,600));setTimeout(off,8000);let tap=0,n=0;addEventListener('click',()=>tap=Date.now(),true);const F=window.fetch;window.fetch=function(...a){const p=F.apply(this,a);if(Date.now()-tap>1000||/\/api\/(game|live|ping|notices|push)/.test(String(a[0])))return p;n++;const t=setTimeout(()=>{l.classList.add('soft');l.classList.remove('off');setTimeout(off,5000)},900),done=()=>{clearTimeout(t);if(!--n)off()};p.then(done,done);return p}})();</script>
 
 <div class="fx" aria-hidden="true"><span style="left:6%;animation-duration:19s;animation-delay:-0s">π</span><span style="left:18%;animation-duration:25s;animation-delay:-8s">∑</span><span style="left:32%;animation-duration:21s;animation-delay:-3s">∫</span><span style="left:48%;animation-duration:27s;animation-delay:-14s">√</span><span style="left:62%;animation-duration:22s;animation-delay:-6s">∞</span><span style="left:76%;animation-duration:24s;animation-delay:-11s">θ</span><span style="left:90%;animation-duration:26s;animation-delay:-17s">x²</span></div>
 <header class="top"><button class="lk" id="instB" data-a="inst">⬇️ تنزيل</button><button class="lk" id="devB" data-a="devopen" aria-label="تغيير العرض">🖥️ العرض</button><a class="brand" id="brand" href="#/"></a><span id="menu"></span><a class="lk" href="#/admin" id="admB" hidden>لوحة التحكم</a><a class="lk" href="#/grade" id="gradB" hidden>✍️ التصحيح</a><button class="lk" id="lvB" type="button" hidden onclick="window.lvOpenStudio?lvOpenStudio():alert('ملف live.js لسه بيحمّل أو قديم — حدّث الصفحة')">🔴 إعداد البث</button><button class="lk" id="stuB" data-a="stu" hidden></button><button class="lk" id="outB" data-a="out" hidden>خروج</button></header>
@@ -771,7 +771,7 @@ if(!PV){const t={seconds:pnow()},T=n=>Date.now()-n*60000;PV={sess:null,
  likes:{v1_s1:{iid:'v1',uid:'s1'},v1_s2:{iid:'v1',uid:'s2'}},
  comments:{c1:{iid:'v1',uid:'s2',name:'منى حسن',text:'شرح ممتاز، شكرًا يا دكتور',ts:Date.now()-3600000}},
  announcements:{n1:{title:'مرحبًا بكم',text:'بدأ الفصل الدراسي. تابعوا المحاضرات والكويزات من المنصة.',ts:Date.now()}},codes:{},summaries:{},
- users:{admin1:{name:'محمد معاذ',phone:'0100000000',code:'1001',banned:false,createdAt:t},s1:{name:'أحمد علي',phone:'0111111111',code:'2417',banned:false,createdAt:t},s2:{name:'منى حسن',phone:'0122222222',code:'5830',banned:false,createdAt:t}},
+ users:{admin1:{name:'المنسق يوسف محمد',phone:'0100000000',code:'1001',banned:false,createdAt:t},s1:{name:'أحمد علي',phone:'0111111111',code:'2417',banned:false,createdAt:t},s2:{name:'منى حسن',phone:'0122222222',code:'5830',banned:false,createdAt:t}},
  settings:{site:{title:'منصة الطلاب',sub:'مقرراتك ومحاضراتك وملفاتك في مكان واحد',notice:'أهلًا بكم في الفصل الدراسي الجديد',chatOpen:true,links:[{label:'جروب الواتساب',url:'https://wa.me/'}],ad:{on:true,id:'1',title:'إعلان هام',text:'محاضرة التفاضل والتكامل الأسبوع الجاي هتكون في مدرج ١. ادخلوا الحصة المباشرة من الصفحة الرئيسية.'}}},
  subjects:{a:{name:'التفاضل والتكامل',icon:'∫',ord:1},b:{name:'الجبر الخطي',icon:'🧮',ord:2},c:{name:'الهندسة التحليلية',icon:'📐',ord:3},d:{name:'الإحصاء والاحتمالات',icon:'📊',ord:4},e:{name:'التحليل الرياضي',icon:'📈',ord:5},f:{name:'نظرية الأعداد',icon:'🔢',ord:6}},
  items:{v1:{sid:'a',kind:'video',title:'المحاضرة الأولى: مقدمة في النهايات',yt:'jNQXAC9IVRw',desc:'نبدأ بمفهوم النهاية وأمثلة بسيطة، وبعدها نحل مسائل على النهايات الأساسية. ركّزوا على الفرق بين قيمة الدالة والنهاية.',ts:Date.now()},v2:{sid:'b',kind:'video',title:'المحاضرة الأولى: المصفوفات والعمليات عليها',yt:'jNQXAC9IVRw',desc:'تعريف المصفوفة وأنواعها وعمليات الجمع والضرب.',ts:Date.now()-1000},i3:{sid:'a',kind:'pdf',title:'ملخص المحاضرة (PDF)',url:'https://example.com',lid:'v1',ts:Date.now()},i2:{sid:'c',kind:'link',title:'مسائل تكامل محلولة',url:'https://example.com',ts:Date.now()-2000}},
@@ -826,7 +826,7 @@ function detectDevice(){const ua=navigator.userAgent||'',touch=(navigator.maxTou
  if(d==='desktop'&&vw<600)d='phone';
  detectDevice.auto=d;let pf='';try{pf=localStorage.getItem('devpref')||''}catch(e){}if(pf==='phone'||pf==='tablet'||pf==='desktop')d=pf;
  const h=document.documentElement;h.dataset.device=d;h.dataset.orient=innerHeight>innerWidth?'portrait':'landscape';h.classList.toggle('touch',touch)}
-try{const w=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||matchMedia('(max-width:0px)').matches;if(w)document.documentElement.classList.add('lite')}catch(e){}
+try{const w=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||matchMedia('(prefers-reduced-motion:reduce)').matches;if(w)document.documentElement.classList.add('lite')}catch(e){}
 detectDevice();addEventListener('resize',detectDevice);addEventListener('orientationchange',()=>setTimeout(detectDevice,200));
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dg=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''),mail=p=>p+'@students.app';
@@ -835,13 +835,14 @@ const ytid=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watc
 const PAL=[['#0b3c49','#1f7a8c'],['#2b2d6e','#6a4cff'],['#5a1e4a','#c2457a'],['#14532d','#3fa36b'],['#7c2d12','#e07a3f'],['#1e293b','#475f8a']];
 const DT='منصة المنسق يوسف محمد';
 let VW=[],ANS=[],me=null,adm=false,SET={},LIVE={},SUB=[],ITM=[],USR=[],subs=[],cur='',anim=true,mode='in',dip=null,CH=[],SM=[],SCH=[],QZ=[],LK=[],CM=[],RS=[],ANN=[],MY={},curS=null,stu=false,lv=1,ce=null,ONL=null,PON=true,ONC=0;
+Object.defineProperty(window,'__me',{get:()=>me,configurable:true});
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3000)};
 const W=async f=>{try{await f()}catch(e){toast(e.code==='permission-denied'?'العملية مش مسموحة لحسابك':e.code==='phone-taken'?'الرقم ده مستخدم':'حصل خطأ: '+(e.code||e.message||''))}};
 const dt=t=>t?new Date(t).toLocaleDateString('ar-EG',{day:'numeric',month:'short',year:'numeric'}):'';
 
 /* ---- theme + settings ---- */
 function theme(){applyFlags();const r=document.documentElement.style;SET.deep?r.setProperty('--deep',SET.deep):r.removeProperty('--deep');SET.acc?r.setProperty('--acc',SET.acc):r.removeProperty('--acc');
- document.title=SET.title||DT;$('#brand').innerHTML=(https(SET.logo)?`<img class="logo" src="${esc(SET.logo)}" alt=""> `:'')+esc(SET.title||DT);if(SET.deep)document.querySelector('meta[name=theme-color]').content=SET.deep}
+ document.title=SET.title||DT;$('#brand').innerHTML=(https(SET.logo)?`<img class="logo" src="${esc(SET.logo)}" alt=""> `:'')+esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT);if(SET.deep)document.querySelector('meta[name=theme-color]').content=SET.deep}
 onSnapshot(doc(db,'settings','site'),s=>{SET=s.data()||{};theme();mntCheck();showAd();if(cur!=='auth')refresh()},()=>{});
 
 /* ---- auth state ---- */
@@ -883,7 +884,7 @@ const mkLeft=()=>{window._mk0=window._mk0||Date.now();return 60000-(Date.now()-w
 function startMk(){clearTimeout(window._mkT);window._mkT=setTimeout(()=>{const e=$('#mkw');if(e){e.classList.add('gone');setTimeout(()=>e.remove(),700)}},Math.max(0,mkLeft()))}
 const FLG=[['monkey','🐒','القرد على الأرجوحة (دقيقة)',true],['bgfx','✨','أشكال الخلفية المتحركة',true],['calm','🧘','وضع الهدوء (إيقاف الحركات)',false],['nosignup','🔒','قفل إنشاء حسابات جديدة',false],['nologin','⛔','قفل دخول الطلاب (صيانة)',false]];
 const flagOn=k=>{const f=FLG.find(x=>x[0]===k);return SET[k]===undefined?f[3]:!!SET[k]};
-const pushBoxA=()=>`<div class="box"><h3>⏰ تذكير تلقائي وقفل المحاضرات</h3><p class="empty" style="padding:0;text-align:start">لو الطالب متأخر في محاضرات أكتر من الحد ده، بتوصله رسالة تلقائية (مرة كل 24 ساعة) باسم المنسق يوسف محمد. المحاضرة بتتحسب متأخرة بعد 24 ساعة من إضافتها.</p><label class="row"><input type="checkbox" id="sq_on" ${SET.seqLock===false?'':'checked'}> 🔒 قفل المحاضرات بالترتيب (الكويز والمحاضرة اللي بعدها مقفولين لحد ما الطالب يخلّص ٩٠٪ من اللي قبلها)</label><label class="row"><input type="checkbox" id="rm_on" ${SET.remOn===false?'':'checked'}> تفعيل التذكير التلقائي</label><div class="row"><label>أقصى عدد محاضرات متأخرة مسموح:</label><input id="rm_n" type="number" min="0" max="50" style="width:90px" value="${SET.remMax==null?1:esc(SET.remMax)}"></div><div class="row"><button class="btn" data-a="remsave">حفظ</button></div></div><div class="box"><h3>📣 إرسال إشعار للطلاب</h3><p class="empty" style="padding:0;text-align:start">بيوصل لكل الطلاب اللي فعّلوا الإشعارات، باسم «المنسق يوسف محمد — مشرف المنصة».</p><input id="pn_t" maxlength="80" placeholder="عنوان الإشعار (اختياري)"><textarea id="pn_x" rows="3" maxlength="300" placeholder="اكتب الرسالة اللي هتوصل للطلاب..."></textarea><div class="row"><button class="btn" data-a="pushsend">📣 ابعت للكل</button></div></div>`;
+const pushBoxA=()=>`<div class="box"><h3>⏰ تذكير تلقائي وقفل المحاضرات</h3><p class="empty" style="padding:0;text-align:start">لو الطالب متأخر في محاضرات أكتر من الحد ده، بتوصله رسالة تلقائية (مرة كل 24 ساعة) باسم المنسق يوسف محمد. المحاضرة بتتحسب متأخرة بعد 24 ساعة من إضافتها.</p><label class="row"><input type="checkbox" id="sq_on" ${SET.seqLock===false?'':'checked'}> 🔒 قفل المحاضرات بالترتيب (الكويز والمحاضرة اللي بعدها مقفولين لحد ما الطالب يخلّص ٩٠٪ من اللي قبلها)</label><label class="row"><input type="checkbox" id="rm_on" ${SET.remOn===false?'':'checked'}> تفعيل التذكير التلقائي</label><div class="row"><label>أقصى عدد محاضرات متأخرة مسموح:</label><input id="rm_n" type="number" min="0" max="50" style="width:90px" value="${SET.remMax==null?1:esc(SET.remMax)}"></div><div class="row"><button class="btn" data-a="remsave">حفظ</button></div></div><div class="box"><h3>📣 إرسال إشعار للطلاب</h3><p class="empty" style="padding:0;text-align:start">بيوصل لكل الطلاب اللي فعّلوا الإشعارات، باسم «المنسق يوسف محمد — منشئ المنصة».</p><input id="pn_t" maxlength="80" placeholder="عنوان الإشعار (اختياري)"><textarea id="pn_x" rows="3" maxlength="300" placeholder="اكتب الرسالة اللي هتوصل للطلاب..."></textarea><div class="row"><button class="btn" data-a="pushsend">📣 ابعت للكل</button></div></div>`;
 const flagBoxA0=()=>`<div class="box"><h3>⚡ تحكم سريع</h3><div class="flags">${FLG.map(f=>`<button class="flag ${flagOn(f[0])?'on':''}" data-a="flag" data-id="${f[0]}"><i>${f[1]}</i><span>${f[2]}</span><em>${flagOn(f[0])?'شغّال':'مقفول'}</em></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn bad" data-a="mnton">🛠️ ابدأ وضع الصيانة</button><button class="btn" data-a="mntoff">✅ انتهت الصيانة (افتح الدخول)</button><button class="btn ghost" data-a="clearchat">🧹 امسح الدردشة</button><button class="btn ghost" data-a="pushtest">🔔 إشعار تجريبي</button></div><label>رسالة الصيانة اللي بتظهر للطلاب</label><textarea id="mmsg" rows="3" maxlength="400" placeholder="سيبها فاضية لاستخدام الرسالة المطمئنة الافتراضية">${esc(SET.mmsg||"")}</textarea><div class="row"><button class="btn" data-a="savemm">احفظ الرسالة</button></div></div>`;
 const flagBoxA=()=>flagBoxA0()+pushBoxA();
 function applyFlags(){document.documentElement.classList.toggle('calm',flagOn('calm'));const b=$('#bgs');if(b)b.hidden=!flagOn('bgfx')}
@@ -891,14 +892,14 @@ let AUTHANN=[];
 const authAnn=()=>'';const authAnn0=()=>`<div id="aan" class="aan">${AUTHANN.slice(0,3).map(annCard).join('')}</div>`;
 function loadAuthAnn(){fetch('/api/announce').then(r=>r.json()).then(j=>{AUTHANN=j.list||[];const e=$('#aan');if(e&&cur==='auth')e.outerHTML=authAnn()}).catch(()=>{})}
 function authView(){cur='auth';const lock=flagOn('nosignup'),up=mode==='up'&&!lock,mk=flagOn('monkey')&&mkLeft()>0;
- $('#app').innerHTML=`<div class="authw"><div class="aurora"><i></i><i></i><i></i></div><div class="abrand"><div class="abm">${CXS}</div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p></div>${authAnn()}<div class="box glass rise">
+ $('#app').innerHTML=`<div class="authw"><div class="aurora"><i></i><i></i><i></i></div><div class="abrand"><div class="abm">${CXS}</div><h1>${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p></div>${authAnn()}<div class="box glass rise">
  <div class="tabs"><button class="btn ghost ${up?'':'on'}" data-a="tabin">تسجيل دخول</button>${lock?'':`<button class="btn ghost ${up?'on':''}" data-a="tabup">إنشاء حساب</button>`}</div>
  ${up?'<label>الاسم</label><input id="an" autocomplete="name">':''}<label>رقم التليفون</label><input id="ap" type="tel" inputmode="tel" autocomplete="username">
  <label>كلمة السر</label><input id="aw" type="password" autocomplete="${up?'new-password':'current-password'}">${up?'<label>تأكيد كلمة السر</label><input id="aw2" type="password" autocomplete="new-password">':''}
  <div class="err" id="er"></div><button class="btn" style="width:100%" id="ab" data-a="auth">${up?'إنشاء الحساب':'دخول'}</button></div><div class="achips"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div></div>`;
  if(mk)startMk();loadAuthAnn()}
 const BSH=['π','∑','∫','√','★','◆','●','✦','+','×'],BCL=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8','#ff8a3d'];
-document.addEventListener('click',e=>{if(document.documentElement.classList.contains('calm')||matchMedia('(max-width:0px)').matches)return;const t=e.target.closest('#menu .lk,.sc,.fc,.si,.sv,.ic');if(!t)return;const ic=t.querySelector('i,.ic,.sv')||t,r=ic.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+document.addEventListener('click',e=>{if(document.documentElement.classList.contains('calm')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const t=e.target.closest('#menu .lk,.sc,.fc,.si,.sv,.ic');if(!t)return;const ic=t.querySelector('i,.ic,.sv')||t,r=ic.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
  for(let i=0;i<10;i++){const p=document.createElement('span');p.className='bst';p.textContent=BSH[i%BSH.length];p.style.cssText=`left:${x}px;top:${y}px;color:${BCL[i%5]};font-size:${14+(Math.random()*16|0)}px`;document.body.appendChild(p);const a=Math.random()*6.283,d=50+Math.random()*80;p.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) rotate(${Math.random()*540-270}deg) scale(1.1)`,opacity:0}],{duration:650+Math.random()*450,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove()}},true);
 let ADMTAB='over',UPG=25;const ATABS=[['over','📊','نظرة عامة'],['cont','📚','المحتوى'],['ann','📣','الإعلانات والموقع'],['acc','👥','الحسابات']];
 const atabOf=t=>/تقرير|النشطون|الحصة|الدردشة|تحكم|إشعار/.test(t)?'over':/الإعلانات|الموقع/.test(t)?'ann':/الحسابات/.test(t)?'acc':'cont';
@@ -1064,7 +1065,7 @@ const tm=t=>new Date(t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-dig
 function shrink(f,mx,q){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const r=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=u})}
 async function mkCode(){for(let i=0;i<40;i++){const c=String(1000+(Math.random()*9000|0));try{await setDoc(doc(db,'codes',c),{uid:auth.currentUser.uid});return c}catch(e){}}return''}
 function showAd0(){return;if(!me||$('#adbox'))return;const v=LSG('seenA_'),n=ANN.filter(a=>!v[a.id]).sort((a,b)=>a.ts-b.ts);if(!n.length)return;const d=document.createElement('div');d.id='adbox';d.className='modal';
- d.innerHTML=`<div class="mbox rise anm"><h3>📢 جديد من مشرف المنصة</h3><div class="ancs">${n.map(annCard).join('')}</div><button class="btn" data-a="adok">تمام، فهمت ✅</button></div>`;document.body.appendChild(d)}
+ d.innerHTML=`<div class="mbox rise anm"><h3>📢 جديد من منشئ المنصة</h3><div class="ancs">${n.map(annCard).join('')}</div><button class="btn" data-a="adok">تمام، فهمت ✅</button></div>`;document.body.appendChild(d)}
 
 /* ---- chat + summaries ---- */
 function chatView(){cur='chat';const o=SET.chatOpen!==false;
@@ -1345,16 +1346,16 @@ function hall(){
  <rect x="150" y="54" width="60" height="5" rx="2" fill="#c9a46a"/>${o}</svg>`}
 function oldHero(){const fn=(MY.name||'').trim().split(/\s+/)[0]||'بك',v=ITM.filter(x=>x.kind==='video').length,f=ITM.filter(x=>x.kind==='pdf').length,fs=SUB[0];
  return `<section class="hero2" ${https(SET.hero)?`style="--hb:url('${esc(SET.hero)}')"`:''}>${heroAnim()}<i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><span class="sym s1">∑</span><span class="sym s2">π</span><span class="sym s3">∫</span><span class="sym s4">√</span>
- <div class="h2in"><div class="h2t"><div class="chip2 rise"><span class="wv">👋</span> مرحباً <b>${esc(fn)}</b></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p><div class="h2cta">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة ←</a>`:''}<a class="btn ghost" href="#/chat">💬 محادثة الطلاب</a></div></div><div class="h2m mkscene"><div class="cxw">${CXS}</div></div></div>
+ <div class="h2in"><div class="h2t"><div class="chip2 rise"><span class="wv">👋</span> مرحباً <b>${esc(fn)}</b></div><h1>${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p><div class="h2cta">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة ←</a>`:''}<a class="btn ghost" href="#/chat">💬 محادثة الطلاب</a></div></div><div class="h2m mkscene"><div class="cxw">${CXS}</div></div></div>
  <div class="stats"><div><b data-to="${SUB.length}">0</b><small>مقرر</small></div><div><b data-to="${v}">0</b><small>محاضرة</small></div><div><b data-to="${f}">0</b><small>ملف</small></div></div></section>`}
 /* ===== v4: تقرير درجات الكويزات PDF ===== */
 const loadJs=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
 function homeHero(){setTimeout(epi,0);setTimeout(welcome,0);const fn=(MY.name||'').trim().split(/\s+/)[0]||'بك',fs=SUB[0];
-return `<section class="hx">${['π','∑','√','θ','∫','÷'].map((s,i)=>`<i class="fl" style="--i:${i}">${s}</i>`).join('')}<div><p>أهلًا ${esc(fn)} 👋</p><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'رياضيات: حساب، جبر، حساب مثلثات')}</p><div class="hxb">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة</a>`:''}<a class="btn ghost" href="#/chat">محادثة الطلاب</a></div></div>
+return `<section class="hx">${['π','∑','√','θ','∫','÷'].map((s,i)=>`<i class="fl" style="--i:${i}">${s}</i>`).join('')}<div><p>أهلًا ${esc(me&&me.uid==='admin1'?'المنسق يوسف محمد':fn)} 👋</p><h1>${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)}</h1><p>${esc(SET.sub||'رياضيات: حساب، جبر، حساب مثلثات')}</p><div class="hxb">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة</a>`:''}<a class="btn ghost" href="#/chat">محادثة الطلاب</a></div></div>
 <canvas id="mx" aria-hidden="true"></canvas></section>`}
 function reportHTML(qid){const g={};RS.filter(r=>!qid||r.qid===qid).forEach(r=>(g[r.qid]=g[r.qid]||[]).push(r));const ks=Object.keys(g);if(!ks.length)return '';
  const D=new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
- return `<div id="rep" dir="rtl" style="position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#111;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;padding:36px;box-sizing:border-box"><div style="border-bottom:4px solid #ffc933;padding-bottom:10px;margin-bottom:14px"><div style="font-size:26px;font-weight:700;color:#0b3c49">${esc(SET.title||DT)}</div><div style="font-size:18px">تقرير درجات الكويزات</div><div style="color:#667">${D}</div></div>`+ks.map(k=>{const q=QZ.find(x=>x.id===k)||{},it=ITM.find(x=>x.id===k)||{},rows=g[k].slice().sort((a,b)=>b.score/b.total-a.score/a.total),avg=Math.round(rows.reduce((s,r)=>s+r.score/r.total*100,0)/rows.length);
+ return `<div id="rep" dir="rtl" style="position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#111;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;padding:36px;box-sizing:border-box"><div style="border-bottom:4px solid #ffc933;padding-bottom:10px;margin-bottom:14px"><div style="font-size:26px;font-weight:700;color:#0b3c49">${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)}</div><div style="font-size:18px">تقرير درجات الكويزات</div><div style="color:#667">${D}</div></div>`+ks.map(k=>{const q=QZ.find(x=>x.id===k)||{},it=ITM.find(x=>x.id===k)||{},rows=g[k].slice().sort((a,b)=>b.score/b.total-a.score/a.total),avg=Math.round(rows.reduce((s,r)=>s+r.score/r.total*100,0)/rows.length);
  return `<h3 style="margin:14px 0 4px;color:#0b3c49">📝 ${esc(it.title||'')} — ${esc(q.title||'كويز')}</h3><div style="margin-bottom:4px;color:#445">عدد الطلاب: ${rows.length} · متوسط النسبة: ${avg}%</div><table class="rpt"><tr><th>م</th><th>الاسم</th><th>التليفون</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr>${rows.map((r,i)=>{const u=USR.find(x=>x.id===r.uid)||{};return `<tr><td>${i+1}</td><td>${esc(r.name||u.name||'')}</td><td dir="ltr">${esc(u.phone||'')}</td><td>${r.score} / ${r.total}</td><td>${Math.round(r.score/r.total*100)}%</td><td>${new Date(r.ts||Date.now()).toLocaleDateString('ar-EG')}</td></tr>`}).join('')}</table>`}).join('')+`</div>`}
 async function pdfx(){const sel=$('#rq'),qid=sel?sel.value:'',h=reportHTML(qid);if(!h)return toast('مفيش نتائج كويزات لسه');
  const wrap=document.createElement('div');wrap.innerHTML=h;document.body.appendChild(wrap);const el=wrap.firstChild,b=$('#pdfb');if(b)b.disabled=true;toast('بجهّز ملف PDF...');
@@ -1425,8 +1426,8 @@ o.innerHTML=`<div class="mcard"><div style="font-size:3rem">📲</div><h2>نزّ
 (function(){const g=$('#geo');if(g){const E=['x²+y²=r²','a²+b²=c²','∫ f(x)dx','lim x→∞','sin²θ+cos²θ=1','e^(iπ)+1=0','Δ = b²−4ac','∑ n = n(n+1)/2','f′(x)','y = mx + c','√2','φ = 1.618'],C=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8','#a58bff'];
 let h='';E.forEach((t,i)=>h+=`<span class="eq" style="left:${(i*37+5)%88}%;top:${(i*23+8)%88}%;color:${C[i%5]};animation-delay:-${i*1.7}s;animation-duration:${13+i%5*3}s">${t}</span>`);g.insertAdjacentHTML('beforeend',h)}
 const c=document.createElement('canvas');c.id='cv';document.body.prepend(c);const x=c.getContext('2d');let W_,H_,P=[];const rs=()=>{W_=c.width=innerWidth;H_=c.height=innerHeight;P=Array.from({length:innerWidth<640?12:22},()=>({x:Math.random()*W_,y:Math.random()*H_,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:1.5+Math.random()*2.5}))};rs();addEventListener('resize',rs);
-const col=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8'];const mr=matchMedia('(max-width:0px)').matches;
-(function f(){if(!document.hidden&&!mr&&!document.documentElement.classList.contains('calm')){x.clearRect(0,0,W_,H_);P.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W_)p.vx*=-1;if(p.y<0||p.y>H_)p.vy*=-1;x.fillStyle=col[i%4];x.globalAlpha=.4;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<130){x.globalAlpha=(1-d/130)*.16;x.strokeStyle=col[i%4];x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}})}requestAnimationFrame(f)})()})();
+const col=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8'];const mr=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function f(){if(!document.hidden&&!mr&&!document.documentElement.classList.contains('calm')){x.clearRect(0,0,W_,H_);P.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W_)p.vx*=-1;if(p.y<0||p.y>H_)p.vy*=-1;x.fillStyle=col[i%4];x.globalAlpha=.4;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<130){x.globalAlpha=(1-d/130)*.16;x.strokeStyle=col[i%4];x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}})}})()})();
 
 /* ===== v9 JS ===== */
 const MG=`<svg viewBox="0 0 150 172" aria-hidden="true"><defs><radialGradient id="mgl"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#ffe066"/><stop offset="1" stop-color="#ffc933" stop-opacity="0"/></radialGradient><linearGradient id="mgbm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066" stop-opacity=".55"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></linearGradient></defs>
@@ -1534,7 +1535,7 @@ const addSubjMenu=()=>{const m=$('#menu');if(m&&me&&!m.querySelector('[data-a="s
 new MutationObserver(()=>{addSubjMenu();const f=$('.feat');if(f&&!$('#sgw')&&SUB.length)f.insertAdjacentHTML('afterend',`<div class="sgwrap" id="sgw"><h2>📚 المواد الدراسية</h2><div class="sgrid">${subjCards()}</div></div>`)}).observe(document.body,{childList:true,subtree:true});
 
 /* ===== v15 JS ===== */
-
+(function(){if((navigator.hardwareConcurrency||8)<=3||(navigator.deviceMemory||8)<=2)document.documentElement.classList.add('calm')})();
 const SVGI={'🏠':'<path class="f" d="M5 10.5V20h14v-9.5"/><path d="M3 11.5L12 4l9 7.5"/><path d="M10 20v-5h4v5"/>','💬':'<path class="f" d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/><circle class="d" cx="8.6" cy="12" r="1.1"/><circle class="d" cx="12.3" cy="12" r="1.1"/><circle class="d" cx="16" cy="12" r="1.1"/>','📝':'<path class="f" d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>','🗓':'<rect class="f" x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle class="d" cx="8" cy="14" r="1.1"/><circle class="d" cx="12" cy="14" r="1.1"/><circle class="d" cx="16" cy="14" r="1.1"/><circle class="d" cx="8" cy="17.4" r="1.1"/>','👤':'<circle class="f" cx="12" cy="8" r="4"/><path class="f" d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6z"/>','📚':'<path class="f" d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6M8 11h6"/>'};
 const pro=()=>document.querySelectorAll('#menu .lk i,.feat .ic,.fc .ic,.fc>span').forEach(e=>{if(e.dataset.pi||e.children.length)return;const k=[...e.textContent.trim()][0];if(SVGI[k]){e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+SVGI[k]+'</svg>'}e.dataset.pi=1});
 const adminNav=()=>{if(!$('#hcode')||$('#anav'))return;const bx=[...document.querySelectorAll('main .box')].filter(b=>b.querySelector('h3'));if(bx.length<3)return;const n=document.createElement('div');n.id='anav';bx.forEach(b=>{const a=document.createElement('button');a.className='chp';a.textContent=b.querySelector('h3').textContent.trim().slice(0,24);a.onclick=()=>b.scrollIntoView({behavior:'smooth',block:'start'});n.appendChild(a)});bx[0].parentNode.insertBefore(n,bx[0])};
@@ -1573,7 +1574,7 @@ const K=[[/مثلث/,'<path class="dr" pathLength="100" d="M8 40H40V10Z"/><path 
 [/حساب/,w('+',9,22,'pu')+w('−',29,22,'pu')+w('×',9,40,'pu')+w('÷',29,40,'pu')]];
 const f=K.find(k=>k[0].test(n));return `<svg class="mi" viewBox="0 0 48 48" aria-hidden="true">${f?f[1]:'<g class="ro">'+[0,60,120].map(a=>`<ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(${a} 24 24)"/>`).join('')+'</g>'+w('π',18,30,'pu',17)}</svg>`}
 /* دوائر دوارة ترسم موجة (متسلسلة فورييه) */
-let epiOn=null;function epi0(){const c=document.getElementById('mx');if(!c||epiOn===c)return;epiOn=c;const g=c.getContext('2d'),W=c.width=640,H=c.height=300,tr=[],still=matchMedia('(max-width:0px)').matches;let a=0;
+let epiOn=null;function epi0(){const c=document.getElementById('mx');if(!c||epiOn===c)return;epiOn=c;const g=c.getContext('2d'),W=c.width=640,H=c.height=300,tr=[],still=true;let a=0;
 const f=()=>{if(!c.isConnected&&a)return;g.clearRect(0,0,W,H);let x=130,y=150;for(let i=0;i<4;i++){const k=2*i+1,r=80/k;g.strokeStyle='#ffffff55';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.stroke();const nx=x+r*Math.cos(k*a),ny=y+r*Math.sin(k*a);g.strokeStyle='#ffc933';g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();x=nx;y=ny}
 tr.unshift(y);if(tr.length>360)tr.pop();g.setLineDash([6,6]);g.strokeStyle='#ffffff77';g.beginPath();g.moveTo(x,y);g.lineTo(270,y);g.stroke();g.setLineDash([]);g.strokeStyle='#62e0ff';g.lineWidth=5;g.beginPath();tr.forEach((v,i)=>g.lineTo(270+i,v));g.stroke();a+=.025;if(!still)requestAnimationFrame(f)};
 if(still){for(let i=0;i<250;i++){a+=.025;let v=150;for(let j=0;j<4;j++){const k=2*j+1;v+=80/k*Math.sin(k*a)}tr.unshift(v)}}f()}
@@ -1604,21 +1605,21 @@ addEventListener('input',e=>{if(e.target.id!=='hfind')return;const q=e.target.va
  box.innerHTML=R.map(r=>`<a href="#/s/${esc(r[0])}">${r[1]} ${esc(r[2])}</a>`).join('')||'<p>مفيش نتائج، جرّب كلمة تانية.</p>'});
 function homeView(){cur='home';setTimeout(welcome,0);setTimeout(plot,0);setTimeout(wisLoad,0);
 const fn=nm2(MY.name)||'بطل';
-$('#main').innerHTML=`<div class="nh"><section class="top1"><canvas id="w3" aria-hidden="true"></canvas><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section><p class="motto">كل محاضرة خطوة، وكل خطوة بتقرّبك من القمة ✨</p>${homeHud(fn)}${resumeCard()}${homeSmart()}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
-${homeFresh()}<div id="wisbox"></div>${honorsHTML()}</div>`}
+$('#main').innerHTML=`<div class="nh"><section class="top1"><canvas id="w3" aria-hidden="true"></canvas><div><p>أهلًا ${esc(me&&me.uid==='admin1'?'المنسق يوسف محمد':fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section><p class="motto">كل محاضرة خطوة، وكل خطوة بتقرّبك من القمة ✨</p>${honorsHTML()}${homeHud(fn)}${resumeCard()}${homeSmart()}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
+${homeFresh()}<div id="wisbox"></div></div>`}
 /* سطح رياضي ثلاثي الأبعاد: z = sin(r - t) */
-function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=matchMedia('(max-width:0px)').matches;let t=0;
+function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=true;let t=0;
 const f=()=>{if(!c.isConnected)return;g.clearRect(0,0,W,H);const s=Math.sin(t*.15),co=Math.cos(t*.15);for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*co-j*s,y=i*s+j*co,r=Math.hypot(i,j),z=Math.sin(r*.7-t*2)*34*Math.exp(-r/20),d=(y+19)/38;g.fillStyle=`hsl(${190+z*3} 95% ${55+z/2}%)`;g.globalAlpha=.3+d*.7;g.beginPath();g.arc(W/2+x*19,H/2+y*8.5-z,1.5+d*2.5,0,7);g.fill()}g.globalAlpha=1;t+=.016;if(!still)requestAnimationFrame(f)};f()}
 
 /* راسم دوال متحرك */
-function plotOld(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(max-width:0px)').matches;
+function plotOld(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=true;
 const F=[['y = sin x',x=>Math.sin(x),'#62e0ff'],['y = x² ÷ 8',x=>x*x/8-1,'#ffc933'],['y = cos 2x',x=>Math.cos(2*x),'#ff7ac8'],['y = x³ ÷ 30',x=>x*x*x/30,'#7dffa8']];let t=still?170:0,k=0;
 const X=x=>W/2+x*52,Y=y=>H/2-y*105,line=(a,b,d,e)=>{g.beginPath();g.moveTo(a,b);g.lineTo(d,e);g.stroke()};
 const f=()=>{if(!c.isConnected)return;const[n,fn,col]=F[k%F.length],p=Math.min(1,t/170),end=-6.5+13*p;g.clearRect(0,0,W,H);g.shadowBlur=0;g.lineWidth=1;g.strokeStyle='#ffffff18';for(let x=W/2%52;x<W;x+=52)line(x,0,x,H);for(let y=H/2%52;y<H;y+=52)line(0,y,W,y);
 g.strokeStyle='#ffffff77';g.lineWidth=2;line(0,H/2,W,H/2);line(W/2,0,W/2,H);
 g.strokeStyle=g.shadowColor=col;g.shadowBlur=18;g.lineWidth=6;g.lineCap='round';g.beginPath();for(let x=-6.5;x<=end;x+=.08)g.lineTo(X(x),Y(fn(x)));g.stroke();
 g.fillStyle='#fff';g.beginPath();g.arc(X(end),Y(fn(end)),9,0,7);g.fill();g.fillStyle=col;g.font='700 34px serif';g.direction='ltr';g.fillText(n,24,48);
-if(!still){if(++t>260){t=0;k++}requestAnimationFrame(f)}};f()}
+if((t+=4)>260){t=0;k++}setTimeout(()=>requestAnimationFrame(f),90)};f()}
 
 /* إضافة مادة من لوحة التحكم مع معاينة متحركة */
 const npaint=()=>{const p=$('#npv');if(!p)return;p.innerHTML=mico($('#nsh').value||$('#nsn').value);p.style.background=$('#nsc').value};
@@ -1669,7 +1670,6 @@ addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[
 addEventListener('click',e=>{const b=e.target.closest('[data-seen]');if(b){const id=b.dataset.seen,p=document.querySelector('.seenp[data-id="'+id+'"]');if(!p)return;p.hidden=!p.hidden;b.classList.toggle('on',!p.hidden);p.hidden?OPENSN.delete(id):OPENSN.add(id)}});
 new MutationObserver(moDeb(()=>{if(me){if(!window._pgd){window._pgd=1;pushGate()}}else window._pgd=0})).observe(document.body,{childList:true,subtree:true});
 
-setInterval(()=>{window.pwaGate&&pwaGate(!!me&&me.uid!=='admin1')},700);
 setInterval(()=>{if(me&&NET&&(!PUSHOK()||Notification.permission!=='granted'))pushGate()},1500);
 function seenView(){cur='seen';const V=ITM.filter(x=>x.kind==='video'),ppl=new Set(VW.map(x=>x.uid)).size,tot=VW.length;
 $('#main').innerHTML=`<main class="sn"><section class="snh"><span>👁</span><div><h2>الرؤية</h2><p>مين شاف المحاضرات وأنجز كام في المية</p></div></section>
@@ -1693,7 +1693,7 @@ function printRes(){const qz=QZ.filter(q=>RS.some(r=>r.qid===q.id)||ANS.some(a=>
  const sec=qz.map(q=>{const it=ITM.find(z=>z.id===q.id)||{},us=new Set([...RS.filter(r=>r.qid===q.id).map(r=>r.uid),...ANS.filter(a=>a.qid===q.id).map(a=>a.uid)]);
   const tr=[...us].map(uid=>{const u=USR.find(z=>z.id===uid)||{},r=RS.find(z=>z.qid===q.id&&z.uid===uid),es=ANS.filter(a=>a.qid===q.id&&a.uid===uid),un=es.filter(a=>a.score==null).length,eg=es.reduce((s,a)=>s+(+a.score||0),0);return{nm:(r&&r.name)||(es[0]&&es[0].name)||u.name||'',ph:u.phone||'',m:r?r.score+' / '+r.total:'—',e:es.length?(un?eg+' (باقي '+un+')':String(eg)):'—',t:(r?r.score:0)+eg}}).sort((a,b)=>b.t-a.t);
   return`<h2>${esc(q.title||'اختبار')} <small>— ${esc(it.title||'')}</small></h2><table><tr><th>#</th><th>الطالب</th><th>التليفون</th><th>الاختيارات</th><th>المقالي</th><th>المجموع</th></tr>${tr.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nm)}</td><td dir="ltr">${esc(x.ph)}</td><td>${x.m}</td><td>${x.e}</td><td><b>${x.t}</b></td></tr>`).join('')}</table>`}).join('');
- const w=open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة عشان تطبع');w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>نتائج الاختبارات</title><style>body{font:14px Tahoma,Arial,sans-serif;padding:24px}h1{text-align:center}h2{margin:26px 0 8px}h2:not(:first-of-type){page-break-before:always}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:6px 8px;text-align:center}th{background:#eee}tr{page-break-inside:avoid}@media print{button{display:none}}</style><h1>${esc(SET.title||DT)} — نتائج الاختبارات</h1><p style="text-align:center">${new Date().toLocaleDateString('ar-EG')}</p>${sec||'<p>لا توجد نتائج</p>'}<button onclick="print()">طباعة / حفظ PDF</button><script>setTimeout(function(){print()},500)<\/script>`);w.document.close()}
+ const w=open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة عشان تطبع');w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>نتائج الاختبارات</title><style>body{font:14px Tahoma,Arial,sans-serif;padding:24px}h1{text-align:center}h2{margin:26px 0 8px}h2:not(:first-of-type){page-break-before:always}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:6px 8px;text-align:center}th{background:#eee}tr{page-break-inside:avoid}@media print{button{display:none}}</style><h1>${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)} — نتائج الاختبارات</h1><p style="text-align:center">${new Date().toLocaleDateString('ar-EG')}</p>${sec||'<p>لا توجد نتائج</p>'}<button onclick="print()">طباعة / حفظ PDF</button><script>setTimeout(function(){print()},500)<\/script>`);w.document.close()}
 function uInfo(id){const u=USR.find(x=>x.id===id);if(!u)return;const V=ITM.filter(x=>x.kind==='video'),vw=VW.filter(y=>y.uid===id),done=V.filter(x=>{const v=vw.find(y=>y.iid===x.id);return v&&v.pct>=90}).length;
  const lec=V.map(x=>{const v=vw.find(y=>y.iid===x.id),p=v?Math.round(v.pct||0):0;return`<div class="ur"><span>${esc(x.title)}</span><em class="${p>=90?'ok':p>0?'mid':'lo'}">${p>=90?'✅ خلّصها':p>0?'▶ '+p+'%'+(v.sec?' (وقف عند '+fmt(v.sec)+')':''):'❌ لم يشاهد'}</em></div>`}).join('')||'<p class="empty">مفيش محاضرات.</p>';
  const qz=RS.filter(r=>r.uid===id).map(r=>{const q=QZ.find(z=>z.id===r.qid)||{};return`<div class="ur"><span>${esc(q.title||'اختبار')}</span><em class="ok">${r.score}/${r.total}</em></div>`}).join('')||'<p class="empty">لسه ما حلش اختبارات.</p>';
@@ -1731,10 +1731,10 @@ const CXS=`<svg class="cx" viewBox="0 0 460 420"><defs><linearGradient id="cg1" 
 
 function welcomeX0(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
- const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
+ const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,7500)}
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a="wlgo"],[data-a="wlpush"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const w=$('#wlc');if(a.dataset.a==='wlgo'){w&&w._c&&w._c()}else{enablePush();a.remove()}},true);
-function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(max-width:0px)').matches,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
+function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=true,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
  const f=()=>{if(!c.isConnected)return;g.clearRect(0,0,W,H);g.shadowBlur=0;g.lineWidth=1;g.strokeStyle='#ffffff12';for(let x=W/2%40;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=H/2%40;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   g.strokeStyle='#ffffff30';g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();
   P.forEach(p=>{p.a+=.01;p.y-=p.v;if(p.y<0)p.y=H;g.globalAlpha=.35+.35*Math.sin(p.a);g.fillStyle='#9fe7ff';g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1;
@@ -1747,7 +1747,7 @@ function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)retur
   t+=.016;if(!still)requestAnimationFrame(f)};f()}
 
 /* ===== v5.1: ترحيب احترافي + أنيميشن رياضيات + إعلانات ===== */
-function mathScene0(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=matchMedia('(max-width:0px)').matches,dpr=Math.min(2,devicePixelRatio||1);let W=300,H=200,t=0;
+function mathScene0(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=true,dpr=Math.min(2,devicePixelRatio||1);let W=300,H=200,t=0;
  const fit=()=>{const r=c.getBoundingClientRect();W=r.width||300;H=r.height||200;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)};fit();addEventListener('resize',fit);
  const SY=['π','∑','∫','√','θ','∞','Δ','x²','sin x','f(x)','dy/dx','eˣ','lim','α','≈'],P=[...Array(o.n||16)].map((_,i)=>({s:SY[i%SY.length],x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0007,z:13+Math.random()*20,a:Math.random()*6.3}));
  const f=()=>{if(!c.isConnected){removeEventListener('resize',fit);return}g.clearRect(0,0,W,H);
@@ -1764,18 +1764,18 @@ function epi(){mathScene(document.getElementById('mx'))}
 function welcomeX(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
  const w=document.createElement('div');w.id='wlc';w.className='wp';w.setAttribute('role','dialog');
- w.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wp-card"><div class="wp-av"><b>${esc([...fn][0]||'؟')}</b></div><small>${gr}</small><h1>أهلاً بك يا <span class="nm">${esc(fn)}</span></h1><p>${esc(SET.title||DT)} — رحلتك في الرياضيات تبدأ من هنا</p><div class="wp-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wp-bar"><i></i></div><div class="wp-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;
+ w.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wp-card"><div class="wp-av"><b>${esc([...fn][0]||'؟')}</b></div><small>${gr}</small><h1>أهلاً بك يا <span class="nm">${esc(fn)}</span></h1><p>${esc(SET.title&&SET.title!=='منصة الطلاب'?SET.title:DT)} — رحلتك في الرياضيات تبدأ من هنا</p><div class="wp-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wp-bar"><i></i></div><div class="wp-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;
  document.body.appendChild(w);wlScene(w.querySelector('canvas'),w);
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,5500)}
 function wlScene(cv,root){const g=cv.getContext('2d'),dpr=Math.min(1.5,devicePixelRatio||1);let W=0,H=0;const G=['π','∑','√','∫','θ','∞','x²','÷','Δ','%','sin','f(x)','±','≈'],P=G.map((s,i)=>({s,x:Math.random(),y:Math.random(),v:.04+Math.random()*.07,sz:16+Math.random()*20,ph:Math.random()*6,h:[45,190,320,130,260][i%5]}));
  const size=()=>{W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)};size();let last=0;
- const loop=t=>{if(!root.isConnected)return;requestAnimationFrame(loop);if(t-last<33)return;last=t;const s=t/1000;g.clearRect(0,0,W,H);
+ const loop=t=>{if(!root.isConnected)return;requestAnimationFrame(loop);if(t-last<120)return;last=t;const s=t/1000;g.clearRect(0,0,W,H);
   [[.62,.9,.012,'#7a6bff',.35],[.68,1.3,.016,'#3ddcff',.35],[.74,1.8,.02,'#ffc933',.4]].forEach(([y0,f,a,c,al],i)=>{g.beginPath();for(let x=0;x<=W;x+=8){const y=H*y0+Math.sin(x/W*6.28*f*2+s*(.8+i*.4))*H*a*1.8+Math.sin(x/W*14+s*1.2)*H*a*.6;x?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle=c;g.globalAlpha=al;g.lineWidth=2.4;g.stroke()});g.globalAlpha=1;
   P.forEach(p=>{p.y-=p.v/60*1.2;if(p.y<-.1){p.y=1.1;p.x=Math.random()}const X=p.x*W+Math.sin(s+p.ph)*14,Y=p.y*H;g.globalAlpha=Math.min(.35,Math.max(0,Math.min(p.y,1.05-p.y)*2));g.fillStyle=`hsl(${p.h},90%,72%)`;g.font=`700 ${p.sz}px Cambria,serif`;g.fillText(p.s,X,Y)});g.globalAlpha=1};requestAnimationFrame(loop);addEventListener('resize',size)}
 function showAd(){return;if(!me||$('#adbox'))return;const v=LSG('seenA_'),n=ANN.filter(a=>!v[a.id]).sort((a,b)=>a.ts-b.ts);if(!n.length)return;const d=document.createElement('div');d.id='adbox';d.className='modal';
- d.innerHTML=`<div class="mbox adc rise anm"><h3>📢 جديد من مشرف المنصة</h3><div class="ancs">${n.map(annCard).join('')}</div><button class="btn y" data-a="adok">تمام، فهمت ✓</button></div>`;document.body.appendChild(d)}
+ d.innerHTML=`<div class="mbox adc rise anm"><h3>📢 جديد من منشئ المنصة</h3><div class="ancs">${n.map(annCard).join('')}</div><button class="btn y" data-a="adok">تمام، فهمت ✓</button></div>`;document.body.appendChild(d)}
 const ANK={general:['📢','إعلان','#4f5bd5'],important:['⭐','مهم','#ff7a59'],lecture:['🎥','محاضرة جديدة','#7a3fd0'],quiz:['📝','اختبار','#0fa3b1'],congrats:['🎉','تهنئة','#2ecc71'],alert:['⚠️','تنبيه','#e6a700'],date:['📅','موعد','#3d7bff']};
-const annCard=a=>{const k=ANK[a.kind]||ANK.general;return `<article class="acd" style="--k:${k[2]}"><span class="ac-i">${k[0]}</span><div class="ac-b"><div class="ac-h"><b>${esc(a.title||k[1])}</b><span class="ac-l">${k[1]}</span></div><p>${esc(a.text)}</p><footer><span>👤 المنسق يوسف محمد · مشرف المنصة</span><time>${a.ts?dt(a.ts):''}</time></footer></article>`.replace('</footer></article>','</footer></div></article>')};
+const annCard=a=>{const k=ANK[a.kind]||ANK.general;return `<article class="acd" style="--k:${k[2]}"><span class="ac-i">${k[0]}</span><div class="ac-b"><div class="ac-h"><b>${esc(a.title||k[1])}</b><span class="ac-l">${k[1]}</span></div><p>${esc(a.text)}</p><footer><span>👤 المنسق يوسف محمد · منشئ المنصة</span><time>${a.ts?dt(a.ts):''}</time></footer></article>`.replace('</footer></article>','</footer></div></article>')};
 const annBar=()=>'';
 
 /* ===== v5.2: 5 أنيميشنات + مشغّل آمن ===== */
@@ -1807,11 +1807,11 @@ const SC={
  lissajous:(g,W,H,t,S,X)=>{const cx=W*X,cy=H*.5,A=Math.min(W*.3,H*.42);[[2,3,0],[3,4,1.2],[3,5,2.4]].forEach((q,j)=>{for(let i=0;i<150;i++){const u=t*.8-i*.02;g.fillStyle=`hsla(${190+j*70+i},95%,65%,${.8-i/190})`;g.beginPath();g.arc(cx+A*Math.sin(q[0]*u+q[2]),cy+A*Math.sin(q[1]*u),2.6-i/70,0,7);g.fill()}})},
  cube:(g,W,H,t,S,X)=>{const cx=W*X,cy=H*.5,sc=Math.min(W,H)*.2,V=[],E=[[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];[[1,.55,'#62e0ff',1],[.62,-.8,'#ff7ac8',-1]].forEach(([k,sp,col,d])=>{const P=[];for(let i=0;i<8;i++){let x=(i&1?1:-1)*k,y=(i&2?1:-1)*k,z=(i&4?1:-1)*k;const a=t*sp,b=t*.7*d,x1=x*Math.cos(a)+z*Math.sin(a),z1=-x*Math.sin(a)+z*Math.cos(a),y1=y*Math.cos(b)-z1*Math.sin(b),z2=y*Math.sin(b)+z1*Math.cos(b),f=4/(4+z2);P.push([cx+x1*sc*f*1.4,cy+y1*sc*f*1.4])}g.strokeStyle=col;g.lineWidth=2;E.forEach(e=>{g.beginPath();g.moveTo(...P[e[0]]);g.lineTo(...P[e[1]]);g.stroke()});g.fillStyle='#fff';P.forEach(q=>{g.beginPath();g.arc(q[0],q[1],3,0,7);g.fill()})})}
 };
-function mathScene(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=matchMedia('(max-width:0px)').matches,dpr=Math.min(2,devicePixelRatio||1),S={},X=o.cx||.3,SY=['π','∑','∫','√','θ','∞','Δ','x²','f(x)','dy/dx'],Q=[...Array(o.n||14)].map((_,i)=>({s:SY[i%SY.length],x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0007,z:13+Math.random()*18,a:Math.random()*6.3}));let W=300,H=200,t=0;
+function mathScene(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=false,dpr=Math.min(2,devicePixelRatio||1),S={},X=o.cx||.3,SY=['π','∑','∫','√','θ','∞','Δ','x²','f(x)','dy/dx'],Q=[...Array(o.n||14)].map((_,i)=>({s:SY[i%SY.length],x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0007,z:13+Math.random()*18,a:Math.random()*6.3}));let W=300,H=200,t=0;
  const fit=()=>{const r=c.getBoundingClientRect();W=r.width||300;H=r.height||200;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);S.p=0};fit();addEventListener('resize',fit);
  const f=()=>{if(!c.isConnected){removeEventListener('resize',fit);return}g.clearRect(0,0,W,H);const k=SC[o.k||(typeof SET!=='undefined'&&SET.anim)||'graphs']||SC.graphs;g.lineWidth=1;g.strokeStyle='#ffffff0d';for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   try{k(g,W,H,t,S,X)}catch(e){}
-  g.textAlign='center';Q.forEach(p=>{p.y-=p.v;p.a+=.02;if(p.y<-.1){p.y=1.1;p.x=Math.random()}g.globalAlpha=.14+.14*Math.sin(p.a);g.fillStyle='#fff';g.font=`600 ${p.z}px Cambria,serif`;g.fillText(p.s,p.x*W,p.y*H)});g.globalAlpha=1;t+=.016;if(!still)requestAnimationFrame(f)};f()}
+  g.textAlign='center';Q.forEach(p=>{p.y-=p.v;p.a+=.02;if(p.y<-.1){p.y=1.1;p.x=Math.random()}g.globalAlpha=.14+.14*Math.sin(p.a);g.fillStyle='#fff';g.font=`600 ${p.z}px Cambria,serif`;g.fillText(p.s,p.x*W,p.y*H)});g.globalAlpha=1;t+=.1;if(!still&&c.isConnected)setTimeout(()=>requestAnimationFrame(f),100)};f()}
 
 function vErr(el){if(!el||el.querySelector('.verr'))return;const u=el.dataset.yt?'':(el.dataset.src||''),d=document.createElement('div');d.className='verr';d.innerHTML='<b>⚠️ الفيديو مش راضي يشتغل</b><small>اتأكد من النت أو جرّب تاني بعد شوية</small>'+(/^https:/.test(u)?`<a class="btn y sm" href="${esc(u)}" target="_blank" rel="noopener">افتح الفيديو في تبويب جديد</a>`:'');el.appendChild(d)}
 function vinit(el){try{vinit0(el)}catch(e){vErr(el);return}if(el._v){el._v.addEventListener('error',()=>vErr(el));el._v.addEventListener('loadeddata',()=>el.querySelector('.verr')?.remove())}}
@@ -1845,7 +1845,7 @@ const FGS=[
 {n:'الدائرة',g:'قطوع مخروطية',f:'x² + y² = 9',par:t=>[3*Math.cos(t),3*Math.sin(t)],t:[0,2*Math.PI],x:[-5,5],y:[-3.2,3.2],c:'#2ecc71'}];
 function fgHTML(){return `<section class="fg" aria-label="رسم الدوال"><div class="fgh"><span class="fgn"></span><span class="fgg"></span></div><canvas id="fgc"></canvas><div class="fgf" dir="ltr"></div><div class="fgd">${FGS.map((_,i)=>`<button data-a="fgp" data-id="${i}" aria-label="دالة ${i+1}"></button>`).join('')}</div></section>`}
 function fgInit(sec){if(sec.dataset.on)return;sec.dataset.on=1;const c=sec.querySelector('canvas'),g=c.getContext('2d'),nEl=sec.querySelector('.fgn'),gEl=sec.querySelector('.fgg'),fEl=sec.querySelector('.fgf'),dots=[...sec.querySelectorAll('.fgd button')];
- const still=matchMedia('(max-width:0px)').matches;let W=300,H=190,dpr=1,k=0,t0=performance.now(),vis=true,hold=0;
+ const still=true;let W=300,H=190,dpr=1,k=0,t0=performance.now(),vis=true,hold=0;
  const size=()=>{const r=sec.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=Math.max(240,Math.round(c.clientWidth||r.width));H=Math.round(c.clientHeight||W*.5);c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)};
  size();addEventListener('resize',size);
  const set=i=>{k=(i+FGS.length)%FGS.length;t0=performance.now();hold=0;const F=FGS[k];nEl.textContent=F.n;gEl.textContent=F.g;gEl.style.background=F.c+'33';gEl.style.borderColor=F.c+'99';fEl.textContent=F.f;fEl.style.color=F.c;dots.forEach((d,j)=>d.classList.toggle('on',j===k))};
@@ -1863,7 +1863,7 @@ function fgInit(sec){if(sec.dataset.on)return;sec.dataset.on=1;const c=sec.query
   g.stroke();g.shadowBlur=0;
   const q=pts[lim];if(q&&isFinite(q[1])&&Math.abs(q[1])<=Math.max(Math.abs(F.y[0]),Math.abs(F.y[1]))*1.6){const X=px(q[0]),Y=py(q[1]);g.fillStyle='#fff';g.beginPath();g.arc(X,Y,5,0,7);g.fill();g.strokeStyle=F.c;g.lineWidth=2;g.beginPath();g.arc(X,Y,9,0,7);g.stroke()}
   if(T>=1&&!hold)hold=now;if(T>=1&&now-hold>1600&&!still)set(k+1)};
- const loop=now=>{if(!document.body.contains(sec))return;if(vis&&!document.hidden)draw(now);requestAnimationFrame(loop)};
+ const loop=now=>{if(!document.body.contains(sec))return;if(vis&&!document.hidden&&now-(sec._l||0)>120){sec._l=now;draw(now)}requestAnimationFrame(loop)};
  if('IntersectionObserver' in window)new IntersectionObserver(a=>{vis=a[0].isIntersecting}).observe(sec);
  requestAnimationFrame(loop)}
 new MutationObserver(moDeb(()=>{document.querySelectorAll('.fg:not([data-on])').forEach(fgInit);{const L=document.querySelector('.lay'),S=document.getElementById('side');if(L&&S)L.classList.toggle('noside',getComputedStyle(S).display==='none')}if(me&&!devPref()&&!$('#devm')&&!$('#pgate')&&document.querySelector('#main .nh, #main main'))devAsk()})).observe(document.body,{childList:true,subtree:true});
@@ -2105,7 +2105,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes hudPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}
 @keyframes hudSpin{to{transform:rotate(360deg)}}
 @media (max-width:420px){.hav{width:54px;height:54px}.hc.r1 .hav{width:70px;height:70px}.qk b{font-size:.74rem}.hud-w h2{font-size:1.15rem}}
-@media (max-width:0px){.hud,.hud:before,.hud-av,.hud-av img,.hud-av b,.qk a,.fresh a,.fresh h2 span,.fresh .nw,.hon-i,.hq-cf u,.crown,.hc,.hc.r1 .hav,.hc.r1 .hav img,.hc.r1 .hav i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.hud,.hud:before,.hud-av,.hud-av img,.hud-av b,.qk a,.fresh a,.fresh h2 span,.fresh .nw,.hon-i,.hq-cf u,.crown,.hc,.hc.r1 .hav,.hc.r1 .hav img,.hc.r1 .hav i{animation:none!important}}
 </style>`);
 </script>
 <style>
@@ -2121,7 +2121,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .astat>*{border-radius:20px;background:linear-gradient(140deg,#1b2a78,#4b2fa8);color:#fff}
 main .box{border-radius:22px;padding:18px;border:1px solid var(--line);box-shadow:0 10px 28px #1b2a781a;border-top:5px solid #6b3fd1}
 @keyframes pop{from{transform:scale(.9);opacity:0}}
-@media(max-width:0px){.msg,.lk3.on i{animation:none}}
+@media(prefers-reduced-motion:reduce){.msg,.lk3.on i{animation:none}}
 </style>
 <style>
 .hx{max-width:980px;margin:16px auto;padding:26px 22px;border-radius:28px;background:#1d2a6d;color:#fff;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:center}
@@ -2138,7 +2138,7 @@ body:has(#msgs) main{animation:none!important;transform:none!important;filter:no
 .cbar{display:flex;gap:14px;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:#1d2a6d;color:#fff}.cbar a{color:#fff;text-decoration:none;font-size:24px}
 .cin{display:flex;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}.cin #ctx{flex:1;min-width:0}.toast{z-index:99}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes bob{50%{transform:translateY(-6px)}}@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-@media(max-width:0px){.spin,.wave,.dl,.fc span,.sc .ic{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.spin,.wave,.dl,.fc span,.sc .ic{animation:none!important}}
 </style>
 <style>
 .hx{position:relative;overflow:hidden;background:linear-gradient(120deg,#1d2a6d,#4b2fa8,#0f6f8f,#1d2a6d)!important;background-size:300% 300%!important;animation:flow 12s ease infinite}
@@ -2154,7 +2154,7 @@ body:has(.chat) :has(.chat){transform:none!important;animation:none!important;fi
 body:has(.chat) :is(.top,#foot,#side,#bgs){display:none!important}
 .chat{width:100vw!important;background:linear-gradient(180deg,var(--bg),var(--panel))!important}
 @keyframes flow{50%{background-position:100% 50%}}@keyframes rise2{to{translate:0 -460px;rotate:40deg}}@keyframes fill{from{transform:scaleX(0)}}
-@media(max-width:0px){.hx,.fl,.orbit,.orbit *{animation:none!important}main>.rv,.grid>.rv{opacity:1;translate:none;transition:none}}
+@media(prefers-reduced-motion:reduce){.hx,.fl,.orbit,.orbit *{animation:none!important}main>.rv,.grid>.rv{opacity:1;translate:none;transition:none}}
 </style>
 <style>
 .hx canvas{width:100%;aspect-ratio:32/15}
@@ -2167,7 +2167,7 @@ body:has(.chat) :is(.top,#foot,#side,#bgs){display:none!important}
 .mi .pu{transform-box:fill-box;transform-origin:center;animation:pu 2s ease-in-out infinite}.mi .pu:nth-of-type(even){animation-delay:-1s}
 .mi .ba{fill:#ffffffcc;stroke:none;transform-box:fill-box;transform-origin:bottom;animation:ba 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.4s)}
 @keyframes pu{50%{transform:scale(1.25)}}@keyframes ba{50%{transform:scaleY(.55)}}
-@media(max-width:0px){.mi *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.mi *{animation:none!important}}
 </style>
 <style>
 body:has(.nh) :is(#side,#bgs){display:none!important}
@@ -2184,7 +2184,7 @@ body:has(.nh) #main,body:has(.nh) #app{display:block!important}
 .dock{position:fixed;bottom:0;inset-inline:0;z-index:20;display:flex;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
 .dock a{display:grid;justify-items:center;font-size:12px;text-decoration:none;color:var(--mute)}.dock span{font-size:22px}.dock .on{color:var(--ink);font-weight:700}
 body:has(.nh) #foot{padding-bottom:80px}
-@media(max-width:0px){.subs a,.subs span{animation:none}}
+@media(prefers-reduced-motion:reduce){.subs a,.subs span{animation:none}}
 </style>
 <style>.mi{direction:ltr}.nh{padding-bottom:120px}.top1 canvas{margin-top:8px}</style>
 <style>
@@ -2199,7 +2199,7 @@ body:has(.nh) #foot{padding-bottom:80px}
 <style>#hi{position:fixed;right:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:40;direction:rtl;display:flex;align-items:center;gap:10px;max-width:min(300px,85vw);padding:10px 12px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#3346c8,#7a3fd1);border:1px solid #ffffff40;box-shadow:0 14px 34px #0007;animation:hin .6s cubic-bezier(.2,1.4,.4,1)}
 #hi span{font-size:30px;animation:bob 2s ease-in-out infinite}#hi div{display:grid;line-height:1.4;min-width:0}#hi b{color:#ffe27a;font-size:1.05rem}#hi button{background:none;border:0;color:#fff;cursor:pointer;padding:6px}
 body:has(.chat) #hi{display:none}@keyframes hin{from{opacity:0;translate:60px 0}}
-@media(max-width:0px){#hi,#hi span{animation:none}}</style>
+@media(prefers-reduced-motion:reduce){#hi,#hi span{animation:none}}</style>
 <style>
 .vps{position:relative!important;overflow:hidden!important;aspect-ratio:16/9;background:#000;border-radius:20px}.vps iframe{position:absolute!important;left:0;top:-64px;width:100%!important;height:calc(100% + 128px)!important;border:0}
 .lec{border-radius:26px!important;overflow:hidden;border:1px solid var(--line);background:var(--panel);box-shadow:0 16px 40px #0003;margin-bottom:22px;border-top:5px solid #7a6bff}.lec h3{font-size:1.2rem}
@@ -2311,7 +2311,7 @@ main:has(.qbx){max-width:780px;padding-bottom:130px}#qs{position:sticky;bottom:9
 .atab{flex:none;border-radius:99px!important;padding:9px 16px!important;white-space:nowrap}.atab.on{background:linear-gradient(135deg,#3346c8,#7a3fd1)!important;color:#fff!important}
 #main main>.box{border-radius:22px;padding:16px;margin-bottom:16px;animation:pop .35s backwards}#main main>.box>h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid #7a6bff44}
 @media(min-width:900px){.wp-card{padding:36px 32px 26px}}
-@media(max-width:0px){.wp-card,.wp-av,.wp-card .nm,.wp-bar i,.ann.adb::after,.adi{animation:none}.wp-bar i{width:100%}}
+@media(prefers-reduced-motion:reduce){.wp-card,.wp-av,.wp-card .nm,.wp-bar i,.ann.adb::after,.adi{animation:none}.wp-bar i{width:100%}}
 </style>
 <style>
 /* v5.2 */
@@ -2362,7 +2362,7 @@ body.adm .li{flex-wrap:wrap;gap:6px}
 body.adm #aU,body.adm #aI{max-height:70vh;overflow:auto}
 .anprev{width:100%;height:clamp(150px,26vw,240px);display:block;margin-top:10px;border-radius:16px;background:linear-gradient(135deg,#1b2a78,#4b2fb5 60%,#0b6b8a)}
 @media(min-width:900px){body.adm main{max-width:1240px!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}body.adm main>h2,body.adm main>.atabs,body.adm main>.astat{grid-column:1/-1}body.adm main>.box{margin:0}body.adm main>.box:has(#aU),body.adm main>.box:has(#aI),body.adm main>.box:has(#ansl),body.adm main>.box:has(#seenl){grid-column:1/-1}}
-@media(max-width:0px){.vp .vbar{transition:none}}
+@media(prefers-reduced-motion:reduce){.vp .vbar{transition:none}}
 </style>
 <style>
 /* ===== v5.8: مشغّل عادي زي منصات الأفلام ===== */
@@ -2434,7 +2434,7 @@ body.adm #aU,body.adm #aI{max-height:70vh;overflow:auto}
 .res{text-align:center;border-radius:24px!important}
 .lci.lrow[data-a="qz"]{background:linear-gradient(135deg,#ffc93333,#ff6ad522)!important;border-color:#ffc93388!important}
 #qb2>.box{border-radius:18px;border:1px solid #ffffff1f;background:#ffffff08;padding:12px;margin:10px 0}
-@media(max-width:0px){.vinf .vtr i::after,.lec .rx .lk3.on i,.qhi,.cmt,.cmb{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.vinf .vtr i::after,.lec .rx .lk3.on i,.qhi,.cmt,.cmb{animation:none!important}}
 </style>
 <style>
 @media(max-width:640px){main:has(.lecs){padding-inline:0!important}main:has(.lecs)>h3,main:has(.lecs)>.sh2{margin-inline:14px}.lecs .lec{border-radius:0!important;border-inline:0!important;padding:10px!important}.lecs .lec .vinf,.lecs .lec .rx,.lecs .lec .cmb{margin-inline:4px}}
@@ -2494,7 +2494,7 @@ body.adm #aU,body.adm #aI{max-height:70vh;overflow:auto}
 .lxx{flex:1;min-width:0}.lxx b{display:block;overflow-wrap:anywhere;line-height:1.5}.lxx small{color:#b9c8f5;font-size:.76rem}
 .lxa{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffffff16;font-size:.9rem}
 @media(max-width:640px){.lecs{margin-inline:10px}.lxhint{margin-inline:14px}.lx{border-radius:18px}.lxd>summary{padding:12px;padding-inline-start:17px;gap:10px}.lxn{width:40px;height:40px;border-radius:13px}.lbd2{display:none}.lxb:not(:empty){padding:4px 14px 14px}.lx .stage{margin-inline:-14px!important;border-radius:0!important}.lxg2{grid-template-columns:1fr}}
-@media(max-width:0px){.lxb,.lx,.lxf,.lxc{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.lxb,.lx,.lxf,.lxc{animation:none!important;transition:none!important}}
 </style>
 <style>
 /* ===== v6.1: شريط بمحاضرتين، بوابة الإشعارات، ملاءمة الأجهزة ===== */
@@ -2534,7 +2534,7 @@ body.adm #aU,body.adm #aI{max-height:70vh;overflow:auto}
 .pg-mock b{display:block;font-size:.95rem}.pg-mock em{display:block;font-style:normal;color:#d6e0ff;font-size:.85rem}.pg-mock small{color:#8fa3e0;font-size:.74rem}
 .pg-go{width:100%;min-height:52px;font-size:1.05rem;border-radius:16px}
 .pg-note{display:block;margin-top:10px;color:#9fb0e6;font-size:.8rem}.pg-note.warn{color:#ffd24a;font-weight:700}
-@media(max-width:0px){.pg-bell span,.pg-bell i,.pg-mock,#pgate{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.pg-bell span,.pg-bell i,.pg-mock,#pgate{animation:none!important}}
 
 /* ملاءمة الأجهزة: موبايل / آيفون / تابلت */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -2727,7 +2727,7 @@ html::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none
 .hon-h{justify-content:center;text-align:center}.hon-h h2{font-size:1.7rem;color:#ffd75e}.hon-h small{color:#eadfff}
 .hon .hq{background:#ffffff12;border-color:#ffffff30;--mute:#d9ccf5;--ink:#fff;color:#fff}
 .hon .hc{background:linear-gradient(#ffffff24,#ffffff0a);color:#fff}.hon .hc.r1{border:2px solid #ffd75e;box-shadow:0 0 30px #ffc93377}.hon .hc.r2{border:2px solid #dbe4ee}.hon .hc.r3{border:2px solid #e8a064}.hon .hc strong{font-size:1.5rem;color:#ffd75e}
-@media(max-width:0px){html::before,.nh .top1,.nh .hud,.pf-cv{animation:none}}
+@media(prefers-reduced-motion:reduce){html::before,.nh .top1,.nh .hud,.pf-cv{animation:none}}
 html.calm::before{animation:none}
 </style>
 <style id="v13">
@@ -2795,7 +2795,7 @@ body.adm .flag:not(.on) em{background:#fff!important;color:#b4232a!important;opa
 .subx a{min-width:0;backdrop-filter:blur(8px)}
 @media(max-width:359px){.subx>div{grid-template-columns:minmax(0,1fr)}}
 @supports(animation-timeline:view()){.subx a{animation:rise16 linear both;animation-timeline:view();animation-range:entry 0% entry 45%}@keyframes rise16{from{opacity:.3;scale:.92}}}
-@media(max-width:0px){.cont,.subx a{animation:none}}
+@media(prefers-reduced-motion:reduce){.cont,.subx a{animation:none}}
 
 /* v6.4: الهيدر وكروت المواد */
 html body .top .brand{order:-1!important;flex:1 0 100%!important;display:flex!important;align-items:center;justify-content:flex-start;gap:10px;direction:rtl;text-align:right!important;margin:0!important;font:800 1.45rem 'Readex Pro',sans-serif!important;background:linear-gradient(100deg,#fff 20%,#ffd66b 40%,#7ee8ff 60%,#fff 80%)!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;text-shadow:none;animation:shine64 5s linear infinite}
@@ -2819,7 +2819,7 @@ body .mats{position:static!important;display:block!important;width:100%!importan
 .mats u{grid-column:1/-1;display:block;height:6px;border-radius:9px;background:#ffffff2b;overflow:hidden}
 .mats u i{display:block;height:100%;background:#ffd66b}
 .mats a>small:last-child{grid-column:1/-1;opacity:.85}
-@media(max-width:0px){.top .brand,.top .brand::before{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.top .brand,.top .brand::before{animation:none!important}}
 
 /* v6.5: مظهر موحّد */
 :root{--g65:linear-gradient(135deg,#6d5dfc,#149fc4)}
@@ -2896,7 +2896,7 @@ body:has(.authw) .top{display:none!important}
 .authw .achips span{padding:6px 14px;border-radius:99px;background:#ffffff14;color:#fff;font-size:.82rem}
 
 /* v6.8: حركات خفيفة (transform و opacity بس) */
-@media(min-width:0px){
+@media(prefers-reduced-motion:no-preference){
 html:not(.calm) .mats a{animation:in68 .55s cubic-bezier(.2,.8,.2,1) backwards}
 html:not(.calm) .mats a:nth-child(2){animation-delay:.08s}
 html:not(.calm) .mats a:nth-child(3){animation-delay:.16s}
@@ -2944,13 +2944,13 @@ html body .top .brand{justify-content:flex-start;background:none!important;-webk
 .authw .abm::before{content:"π";background:#7ee8ff}
 .authw .abm::after{content:"∑";background:#ffd66b;transform:rotate(180deg) translateX(70px) rotate(-180deg)}
 .authw .abrand{padding-top:40px}.authw .abrand h1{margin-top:34px!important}
-@media(min-width:0px){
+@media(prefers-reduced-motion:no-preference){
 .authw .abm::before{animation:orb70 7s linear infinite}
 .authw .abm::after{animation:orb70 7s linear -3.5s infinite}
 }
 @keyframes orb70{from{transform:rotate(0) translateX(70px) rotate(0)}to{transform:rotate(360deg) translateX(70px) rotate(-360deg)}}
 @keyframes hue70{to{filter:hue-rotate(360deg)}}
-@media(max-width:0px){html body .top .brand{animation:none!important}}
+@media(prefers-reduced-motion:reduce){html body .top .brand{animation:none!important}}
 .authw .abm>*{display:none!important}
 .authw .abm{font:800 52px serif;color:#fff}
 .authw .abm{font-size:0}.authw .abm{background:var(--g65)!important}
@@ -3089,7 +3089,7 @@ html body .top .brand{flex:1 0 100%!important;justify-content:flex-start!importa
 html body .top .brand::before{width:36px!important;height:36px!important;border-radius:12px!important;-webkit-text-fill-color:#fff}
 html body .top .lk{min-height:32px!important;padding:2px 8px!important;font-size:.72rem!important;border-radius:99px!important;box-shadow:none!important}
 @keyframes name82{to{background-position:-300% 0}}
-@media(max-width:0px){html body .top .brand{animation:none!important}}
+@media(prefers-reduced-motion:reduce){html body .top .brand{animation:none!important}}
 </style>
 <script>new MutationObserver(()=>{document.querySelectorAll('body.adm #main .box>h3:not([data-ic])').forEach(h=>{const n=h.firstChild;if(!n||n.nodeType!==3)return;const m=n.textContent.match(/^\s*(\p{Extended_Pictographic}\uFE0F?)\s*/u);h.dataset.ic=1;const i=document.createElement('i');i.className='hi3';i.textContent=m?m[1]:'⚙️';if(m)n.textContent=n.textContent.slice(m[0].length);h.prepend(i)})}).observe(document.body,{childList:true,subtree:true});</script>
 <style>
@@ -3111,7 +3111,7 @@ html body #main .hrest b{background:#ffd76a;color:#1d1540!important;border-radiu
 html body #main .hrest .hch.me{border:2px solid #7dffa8;box-shadow:0 0 18px #7dffa866}
 html body #main .hcheer{text-align:center;margin:14px 0 0;color:#ffe9a8!important;line-height:1.7}
 @keyframes hup{from{opacity:0;transform:translateY(14px)}}
-@media (max-width:0px){html body #main .hrest .hch{animation:none}}
+@media (prefers-reduced-motion:reduce){html body #main .hrest .hch{animation:none}}
 </style>
 
 <style>
@@ -3181,12 +3181,12 @@ html body #main .nh .hud,html body #main .nh .smart .find{border:1px solid #ffd7
 html body #main .nh .top1{border:2px solid #ffd76a99!important}
 html body #main .nh .top1 p:first-of-type{font-size:1.5rem;font-weight:900;color:#ffe9a8!important}
 html body #main .nh>*{animation:yin .55s both}@keyframes yin{from{opacity:0;translate:0 16px}}
-@media (max-width:0px){#ysig span,.ywm,html body #main .nh>*{animation:none}}
+@media (prefers-reduced-motion:reduce){#ysig span,.ywm,html body #main .nh>*{animation:none}}
 </style>
 <script>
 /* علامة متحركة على الفيديو وإيقاف الترجمة المكتوبة */
-{const n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&n.downlink>=5)document.documentElement.classList.add('hq')}
-document.querySelector('#ysig span').animate([{backgroundPosition:'0% 0'},{backgroundPosition:'300% 0'}],{duration:5000,iterations:Infinity});
+{const n=navigator.connection;if(!n||(!n.saveData&&n.effectiveType==='4g'&&n.downlink>=1.5))document.documentElement.classList.add('hq')}
+
 setInterval(()=>{document.querySelectorAll('.mp').forEach(m=>{if(!m.querySelector('.ywm')){const w=document.createElement('div');w.className='ywm';w.innerHTML='<b>✦ يوسف محمد ✦</b>';m.appendChild(w);
 }
 const f=m.querySelector('iframe');if(f&&m._got&&(m._cc=(m._cc||0)+1)<6){for(const c of ['captions','cc'])f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unloadModule',args:[c]}),'*')}
@@ -3243,8 +3243,58 @@ html body .mp.over::after{content:"✅ انتهى الشرح — اضغط ▶ ل
 (()=>{const K={auto:null,high:3,mid:1,low:.4};let q='auto';try{q=localStorage.getItem('yq')||'auto'}catch(e){}if(!(q in K))q='auto';
 const set=()=>{const r=document.documentElement.style;K[q]?r.setProperty('--yk',K[q]):r.removeProperty('--yk');document.querySelectorAll('select.yq').forEach(e=>e.value=q)};
 const add=()=>document.querySelectorAll('.mp[data-yt] .mpbar').forEach(b=>{if(b.querySelector('.yq'))return;const e=document.createElement('select');e.className='yq';e.setAttribute('aria-label','جودة الفيديو');e.innerHTML='<option value="auto">⚙️ تلقائي</option><option value="high">عالية</option><option value="mid">متوسطة</option><option value="low">توفير النت</option>';e.value=q;
- e.onchange=()=>{q=e.value;try{localStorage.setItem('yq',q)}catch(x){}set();toast('الجودة هتتغير خلال ثواني')};e.onclick=e.onkeydown=v=>v.stopPropagation();b.insertBefore(e,b.querySelector(':scope>.mpfs'))});
+ e.onchange=()=>{q=e.value;try{localStorage.setItem('yq',q)}catch(x){}set()};e.onclick=e.onkeydown=v=>v.stopPropagation();b.insertBefore(e,b.querySelector(':scope>.mpfs'))});
 set();setInterval(add,800)})();
 </script>
+<style id="perf">
+/* الأداء: الحركات المستمرة بتشتغل مرة واحدة بس (كانت بتشغل المعالج طول الوقت) */
+*,*::before,*::after{animation-iteration-count:1!important}
+body *:not(.mpld):not(.ywm):not(#ch *),body *::before,body *::after{animation:none!important}
+.mp .mpld,.mp .mpld::before,.mp .mpld::after,#ch *,#ch::before,.ywm{animation-iteration-count:infinite!important}
+.fx,#bgs,#geo{display:none!important}
+html:has(.mp.pl) *:not(.mpld):not(.ywm),html:has(.mp.pl) *::before,html:has(.mp.pl) *::after{animation-play-state:paused!important}
+html body *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+</style>
+<style id="home2">
+html body{background-color:#0b0f2e!important}html body #main{background:transparent!important}
+*,*::before,*::after{animation:none!important}
+.mp .mpld,.mp .mpld::before,.mp .mpld::after{animation:spin .9s linear infinite!important}
+.ywm{animation:yg2 22s ease-in-out infinite alternate!important}
+#ch .q,#ch .gop{animation:gin .4s both!important}
+.maker{display:flex;align-items:center;gap:14px;margin:12px 0;padding:18px;border-radius:26px;border:1.5px solid #ffd76a;background:linear-gradient(135deg,#101a52,#2c2a86 55%,#0e4f77);color:#fff;box-shadow:0 14px 34px #0007}
+.maker i{flex:none;width:64px;height:64px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,#ffe9a8,#e2a520);color:#14123a;font:900 1.5rem serif}
+.maker b{display:block;font-size:1.35rem;color:#ffd76a}.maker small{display:block;opacity:.9;font-weight:700}
+html body #main .nh .hud,html body #main .nh .top1{border-radius:26px!important;border:1px solid #ffd76a80!important}
+#igate{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 0,#33288f,#05061a 75%);color:#fff;text-align:center;direction:rtl;overflow:auto}
+#igate .c{max-width:380px}#igate img{width:96px;border-radius:24px;box-shadow:0 10px 30px #0008}#igate h2{color:#ffd76a}#igate p{line-height:2}
+#igate button{width:100%;padding:16px;border:0;border-radius:40px;background:#ffd76a;color:#14123a;font:900 1.15rem inherit;font-family:inherit}
+</style>
+<script>
+/* بطاقة منشئ المنصة + تنزيل التطبيق إجباري للطلاب */
+(()=>{let ev=window._bip||null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e});
+addEventListener('appinstalled',()=>{const g=document.getElementById('igate');if(g)g.querySelector('.c').innerHTML='<h2>✅ التطبيق نزل</h2><p>اقفل المتصفح وافتح المنصة من أيقونة التطبيق على الشاشة الرئيسية.</p>'});
+const app=()=>matchMedia('(display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui)').matches||navigator.standalone===true;
+function tick(){
+ const h=document.querySelector('#main .nh');
+ if(h&&!h.querySelector('.maker'))h.insertAdjacentHTML('afterbegin','<div class="maker"><i>YM</i><div><b>المنسق يوسف محمد</b><small>✦ منشئ المنصة ✦</small></div></div>');
+ const need=location.protocol.startsWith('http')&&window.__me&&window.__me.uid!=='admin1'&&!app();let g=document.getElementById('igate');
+ if(!need){if(g)g.remove();return}
+ if(g)return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ g=document.createElement('div');g.id='igate';g.setAttribute('role','dialog');
+ g.innerHTML='<div class="c"><img src="/icon-192.png" alt=""><h2>نزّل تطبيق المنصة علشان تكمّل</h2><p>'+(ios?'افتح المنصة في Safari، اضغط زر المشاركة ⬆️، ثم «إضافة إلى الشاشة الرئيسية»، وافتحها من الأيقونة.':'اضغط الزرار. لو ما ظهرش طلب التثبيت: افتح المنصة في Chrome، ثم القائمة ⋮، ثم «تثبيت التطبيق». ولو التطبيق نازل، افتحه من أيقونته.')+'</p>'+(ios?'':'<button type="button">⬇️ تنزيل التطبيق</button>')+'</div>';
+ const b=g.querySelector('button');if(b)b.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null}else b.textContent='من قائمة المتصفح ⋮ اختار «تثبيت التطبيق»'};
+ document.body.appendChild(g)}
+setInterval(tick,1000);tick()})();
+</script>
+<style id="walk">
+html body .mp.mp .ywm,html body .mp.mp .ywm.l{width:auto!important;left:6px;right:auto!important;top:6px;opacity:.5!important;animation:ywalk 80s linear infinite!important}
+html body .mp.mp .ywm b{width:auto;padding:0 10px}
+@keyframes ywalk{0%,100%{left:6px;top:6px;transform:translate(0,0)}25%{left:calc(100% - 6px);top:6px;transform:translate(-100%,0)}50%{left:calc(100% - 6px);top:calc(100% - 52px);transform:translate(-100%,-100%)}75%{left:6px;top:calc(100% - 52px);transform:translate(0,-100%)}}
+</style>
+<style id="honx">
+html body #main .hon{margin:14px 0;padding:18px 12px;border-radius:28px;border:2px solid #ffd76a;background:radial-gradient(circle at 50% 0,#4a3a9e,#141a52 65%,#0b0f2e);box-shadow:0 0 28px #ffd76a40,0 16px 36px #0008;color:#fff}
+html body #main .hon-h{justify-content:center;text-align:center}html body #main .hon-h h2{color:#ffd76a;font-size:1.6rem;text-shadow:0 0 16px #ffb020}
+</style>
 </body>
 </html>
