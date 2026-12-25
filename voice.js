@@ -134,10 +134,11 @@ async function reader(v, paths) {
   };
   const pane = el('div', 'vtran'); pane.hidden = true; pane.dir = 'rtl'; pane.lang = 'ar';
   const cache = {};
+  let weak = false;
   const gt = async q => {
     const ways = [
-      async () => { const r = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) }); if (!r.ok) throw 0; return (await r.json()).t; },
-      async () => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; return (await r.json())[0].map(x => x[0]).join(''); }
+      async () => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; return (await r.json())[0].map(x => x[0]).join(''); },
+      async () => { const r = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) }); if (!r.ok) throw 0; const j = await r.json(); if (!j.hq) weak = true; return j.t; }
     ];
     for (let i = 0; i < 2; i++) { for (const way of ways) { try { const t = await way(); if (t) return t; } catch (e) {} } await new Promise(ok => setTimeout(ok, 1200)); }
     throw new Error('translate');
@@ -145,13 +146,26 @@ async function reader(v, paths) {
   const jobs = {};
   const load = n => jobs[n] ||= (async () => {
     const items = (await (await doc.getPage(n)).getTextContent()).items;
-    const text = items.map(i => i.str + (i.hasEOL ? '\n' : '')).join('').replace(/-\n/g, '').replace(/([^.:!?\n])\n(?![•\-\d])/g, '$1 ').trim();
+    let text = '', prev = null;
+    for (const i of items) {
+      if (!i.str.trim()) { if (i.str && !/\s$/.test(text)) text += ' '; continue; }
+      const x = i.transform[4], y = i.transform[5], h = i.height || 10;
+      if (prev) {
+        const dy = Math.abs(y - prev.y), big = Math.max(h, prev.h);
+        if (dy > big * .7) {
+          const stop = dy > big * 1.9 || h > prev.h * 1.15 || h < prev.h * .85 || /[.:!?]\s*$/.test(text) || /^\s*([•▪●\-–]|\d{1,2}[.)]|[a-zA-Z][.)])\s?/.test(i.str);
+          if (stop) text = text.trimEnd() + '\n'; else if (/[a-z]-$/.test(text)) text = text.slice(0, -1); else if (!/\s$/.test(text)) text += ' ';
+        } else if (x - prev.end > h * .2 && !/\s$/.test(text)) text += ' ';
+      }
+      text += i.str; prev = { y, h, end: x + i.width };
+    }
+    text = text.normalize('NFKC').trim();
     const parts = [''];
-    for (const s of text.split(/(?<=[.!?\n])/)) for (const piece of s.match(/[\s\S]{1,900}/g) || []) { if ((parts[parts.length - 1] + piece).length > 900) parts.push(''); parts[parts.length - 1] += piece; }
-    const key = 'vtr_' + v.id + '_' + n;
+    for (const s of text.split(/(?<=[.!?\n])/)) for (const piece of s.match(/[\s\S]{1,3000}/g) || []) { if ((parts[parts.length - 1] + piece).length > 3000) parts.push(''); parts[parts.length - 1] += piece; }
+    weak = false; const key = 'vtr3_' + v.id + '_' + n;
     try { const saved = localStorage.getItem(key); if (saved) return saved; } catch (e) {}
     const out = []; for (const q of parts.filter(q => q.trim())) out.push(await gt(q));
-    const all = out.join('\n'); try { localStorage.setItem(key, all); } catch (e) {} return all;
+    const all = out.join('\n'); try { if (!weak) localStorage.setItem(key, all); } catch (e) {} return all;
   })().catch(e => { delete jobs[n]; throw e; });
   const translate = async () => {
     const n = page; pane.replaceChildren(el('p', 'vwait', 'جاري ترجمة صفحة ' + n + '…')); pane.scrollTop = 0;
