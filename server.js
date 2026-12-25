@@ -155,7 +155,8 @@ function triggers(c, i, d, old) {
   if (c === 'schedule') return notify('sch', BRAND + ' حدّث الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
     { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
-      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true); }
+      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true);
+      if (h) (h.top || []).slice(0, 20).forEach((p, i) => notify('ann', BRAND + ' بيهنّيك 🎉', 'مبروك يا ' + String(p.name || 'بطل').slice(0, 40) + '! إنت المركز ' + (i + 1) + ' في «' + String(h.title || 'الأوائل').slice(0, 80) + '» بنسبة ' + (+p.pct || 0) + '% 🏆 اسمك منوّر في الصفحة الرئيسية.', '/', false, p.uid)); }
     if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضاف إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
     if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
