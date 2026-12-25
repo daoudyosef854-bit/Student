@@ -2014,7 +2014,7 @@ function fgInit(sec){if(sec.dataset.on)return;sec.dataset.on=1;const c=sec.query
   g.stroke();g.shadowBlur=0;
   const q=pts[lim];if(q&&isFinite(q[1])&&Math.abs(q[1])<=Math.max(Math.abs(F.y[0]),Math.abs(F.y[1]))*1.6){const X=px(q[0]),Y=py(q[1]);g.fillStyle='#fff';g.beginPath();g.arc(X,Y,5,0,7);g.fill();g.strokeStyle=F.c;g.lineWidth=2;g.beginPath();g.arc(X,Y,9,0,7);g.stroke()}
   if(T>=1&&!hold)hold=now;if(T>=1&&now-hold>1600&&!still)set(k+1)};
- let drawn='';const loop=()=>{if(!document.body.contains(sec))return;const key=k+':'+c.width+':'+c.height;if(vis&&!document.hidden&&key!==drawn){drawn=key;draw(performance.now())}setTimeout(loop,300)};
+ let drawn='';const loop=()=>{if(!document.body.contains(sec))return;const key=k+':'+c.width+':'+c.height;if(vis&&!document.hidden&&key!==drawn){drawn=key;draw(performance.now())}if(vis&&!document.hidden&&performance.now()-t0>6000)set(k+1);setTimeout(loop,300)};
  if('IntersectionObserver' in window)new IntersectionObserver(a=>{vis=a[0].isIntersecting}).observe(sec);
  requestAnimationFrame(loop)}
 new MutationObserver(moDeb(()=>{document.querySelectorAll('.fg:not([data-on])').forEach(fgInit);{const L=document.querySelector('.lay'),S=document.getElementById('side');if(L&&S)L.classList.toggle('noside',getComputedStyle(S).display==='none')}if(me&&!devPref()&&!$('#devm')&&!$('#pgate')&&document.querySelector('#main .nh, #main main'))devAsk()})).observe(document.body,{childList:true,subtree:true});
@@ -3551,23 +3551,47 @@ html body *:not(.ywm):not(.dots i)::before,
 html body *:not(.ywm):not(.dots i)::after{animation-iteration-count:1!important;animation-duration:.5s!important}
 @media (pointer:coarse){html body *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 </style>
-<style id="theme">
-html body #ab:not(#_):not(#_),html body .authw .btn:not(.ghost):not(#_):not(#_){background:#ffc94a!important;background-image:none!important;color:#14204d!important}
-html body .btn:not(.ghost):not(.red):not(.sm) *{color:#14204d!important}
-html body #pgate .btn{color:#14204d!important}
-/* الهوية: ورق رسم بياني أزرق داكن + ذهبي */
-html body{background:#0b1334 linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/28px 28px!important;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px)!important;background-size:28px 28px!important}
-html body::before,html body::after,html body #main::before,html body #main::after,html body #geo{display:none!important}
-html body header.top{background:#0e1942!important;border-bottom:2px solid #ffc94a!important;box-shadow:0 6px 20px #0006!important}
-html body #main .box,html body #main .sc,html body #main .fc,html body #main .lec,html body #main .hud,html body #main .smart,html body #main .lvnews{background:#152355!important;border:1px solid #31437f!important;border-radius:18px!important;box-shadow:0 8px 20px #0004!important}
-html body #main .box>h3,html body #main h2{color:#fff!important;font-weight:800;line-height:1.5}
-html body #main .nh .top1{border:1px solid #ffc94a66!important;border-radius:22px!important;box-shadow:0 14px 34px #0007!important}
-html body #main .motto{color:#ffd978!important;text-align:center;font-weight:700}
-html body .btn:not(.ghost):not(.red):not(.sm){background:#ffc94a!important;color:#14204d!important;border:0!important;border-radius:14px!important;font-weight:800!important;box-shadow:0 4px 0 #b5851c!important}
-html body .btn:not(.ghost):not(.red):not(.sm):active{transform:translateY(3px);box-shadow:0 1px 0 #b5851c!important}
-html body input:not([type=checkbox]):not([type=radio]):not([type=range]),html body select,html body textarea{background:#0e1942!important;color:#fff!important;border:1.5px solid #3b4f94!important;border-radius:12px!important}
-html body input:focus,html body select:focus,html body textarea:focus,html body :focus-visible{outline:2px solid #ffc94a!important;outline-offset:2px}
-html body .authw .box{background:#152355!important;border:1px solid #31437f!important;border-top:4px solid #ffc94a!important}
+<style id="calm-motion">
+@media (prefers-reduced-motion:no-preference){html body .nbell:not(#_):not(#_):not(#_),html body .sq-i:not(#_):not(#_):not(#_),html body .sc .ic:not(#_):not(#_):not(#_),html body .feat .fc span:not(#_):not(#_):not(#_),html body #menu .lk.on i:not(#_):not(#_):not(#_){animation:calmfloat 3.5s ease-in-out infinite!important;animation-duration:3.5s!important;animation-iteration-count:infinite!important}}
+@keyframes calmfloat{50%{translate:0 -4px}}
 </style>
+<style id="topl-pro">
+html body #topL#topL{padding:22px 12px 14px!important;border-radius:26px!important;border:1px solid #ffd76a!important;background:linear-gradient(180deg,#24206b,#0f1540)!important;box-shadow:0 14px 34px #0005!important}
+html body #topL#topL h2{font:800 1.45rem 'Readex Pro',sans-serif;color:#ffd76a!important}
+html body #topL#topL ol{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-items:end;max-height:none!important;overflow:visible!important}
+html body #topL#topL li{grid-column:1/-1;margin:0!important;border-radius:14px!important;background:#ffffff12!important;border:1px solid #ffffff1c!important}
+html body #topL#topL li:nth-child(-n+3){grid-column:auto;grid-row:1;flex-direction:column;justify-content:flex-start;text-align:center!important;gap:8px;padding:14px 6px!important;border-radius:20px 20px 12px 12px!important}
+html body #topL#topL li:nth-child(1){order:2;min-height:176px;background:linear-gradient(180deg,#ffd76a55,#ffd76a14)!important;border:2px solid #ffd76a!important}
+html body #topL#topL li:nth-child(2){order:1;min-height:150px;background:linear-gradient(180deg,#dfe7ff44,#dfe7ff0d)!important;border-color:#cfd9ff!important}
+html body #topL#topL li:nth-child(3){order:3;min-height:136px;background:linear-gradient(180deg,#f0a36b4d,#f0a36b0d)!important;border-color:#f0a36b!important}
+html body #topL#topL li:nth-child(-n+3) i{width:46px!important;height:46px;font-size:1.7rem!important}
+html body #topL#topL li:nth-child(-n+3) b{flex:none;width:100%;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4;font-size:.9rem}
+html body #topL#topL li:nth-child(-n+3) span{margin-top:auto}
+@media (prefers-reduced-motion:no-preference){
+html body #topL#topL li:nth-child(1) i:not(#_):not(#_):not(#_),html body .hon-i:not(#_):not(#_):not(#_){animation:calmfloat 2.8s ease-in-out infinite!important;animation-duration:2.8s!important;animation-iteration-count:infinite!important}
+html body #menu .lk i:not(#_):not(#_):not(#_),html body .orb2:not(#_):not(#_):not(#_){animation:calmfloat 3.6s ease-in-out infinite!important;animation-duration:3.6s!important;animation-iteration-count:infinite!important}}
+</style>
+<style id="icons">
+@media (prefers-reduced-motion:no-preference){
+html:not(.nomotion) body .sv:not(#_):not(#_):not(#_),html:not(.nomotion) body #menu .lk i:not(#_):not(#_):not(#_),html:not(.nomotion) body .top .lk i:not(#_):not(#_):not(#_),html:not(.nomotion) body .hon-i:not(#_):not(#_):not(#_),html:not(.nomotion) body .nbell:not(#_):not(#_):not(#_),html:not(.nomotion) body .sq-i:not(#_):not(#_):not(#_),html:not(.nomotion) body .sc .ic:not(#_):not(#_):not(#_),html:not(.nomotion) body .feat .fc span:not(#_):not(#_):not(#_){animation:calmfloat 3.2s ease-in-out infinite!important}
+html:not(.nomotion) body .bl:not(#_):not(#_):not(#_){animation:bnc .9s ease-in-out infinite alternate!important}
+html:not(.nomotion) body .db:not(#_):not(#_):not(#_){animation:lift 1.2s ease-in-out infinite alternate!important}
+html:not(.nomotion) body .hd:not(#_):not(#_):not(#_){animation:spin 2s ease-in-out infinite normal!important}
+html:not(.nomotion) body .pg:not(#_):not(#_):not(#_){animation:flt 2s ease-in-out infinite normal!important}
+html:not(.nomotion) body .tr:not(#_):not(#_):not(#_){animation:spin 7s ease-in-out infinite normal!important}
+}
+html.nomotion body *:not(.ywm):not(.ywm *):not(#_):not(#_):not(#_):not(#_):not(#_){animation:none!important;transition:none!important}
+</style>
+<script id="guard">
+// حارس السرعة: لو الجهاز بطيء، الحركة تقف تلقائيًا من غير ريفرش
+(()=>{const r=document.documentElement,off=()=>r.classList.add('nomotion');
+try{if(+localStorage.getItem('nomotion')>Date.now())return off()}catch(e){}
+let bad=0,n=0,t0=performance.now();
+const f=t=>{n++;if(t-t0>=2000){const fps=n*1000/(t-t0);
+if(!document.hidden&&t-t0<6000)bad=fps<20?bad+1:0;n=0;t0=t;
+if(bad>=3){off();try{localStorage.setItem('nomotion',Date.now()+864e5)}catch(e){}return}}
+requestAnimationFrame(f)};
+document.addEventListener('visibilitychange',()=>{n=0;t0=performance.now()});requestAnimationFrame(f)})();
+</script>
 </body>
 </html>
