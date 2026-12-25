@@ -132,7 +132,7 @@ async function reader(v, paths) {
     task = p.render({ canvasContext: cv.getContext('2d'), viewport: vp }); task.promise.catch(() => {});
     if (!pane.hidden) translate();
   };
-  const pane = el('div', 'vtr'); pane.hidden = true; pane.dir = 'rtl'; pane.lang = 'ar';
+  const pane = el('div', 'vtran'); pane.hidden = true; pane.dir = 'rtl'; pane.lang = 'ar';
   const cache = {};
   const gt = async q => { const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=' + encodeURIComponent(q)); if (!r.ok) throw 0; return (await r.json())[0].map(x => x[0]).join(''); };
   const jobs = {};
@@ -148,17 +148,17 @@ async function reader(v, paths) {
     try {
       const out = await load(n); if (n !== page) return;
       if (!out) return pane.replaceChildren(el('p', '', 'الصفحة دي صورة (سكانر) ومفيهاش نص يتترجم'));
-      const art = el('article'); art.append(el('h4', '', 'صفحة ' + n));
+      const art = el('div', 'vpage'); art.append(el('h4', '', 'صفحة ' + n));
       out.split('\n').map(t => t.trim()).filter(Boolean).forEach(t => art.append(el(t.length < 60 && !/[.،؟!]$/.test(t) ? 'h5' : 'p', '', t)));
       pane.replaceChildren(art);
       if (n < doc.numPages) load(n + 1).catch(() => {});
     } catch (e) { if (n === page) pane.replaceChildren(el('p', '', 'تعذرت الترجمة، اتأكد من النت'), btn('🔁 حاول تاني', translate)); }
   };
-  const trBtn = btn('🌐 ترجم الصفحة للعربي', () => { if (!doc) return; pane.hidden = !pane.hidden; stage.hidden = !pane.hidden; trBtn.textContent = pane.hidden ? '🌐 ترجم الصفحة للعربي' : '📄 ارجع للصفحة الأصلية'; if (!pane.hidden) translate(); else show(page); });
+  const trBtn = btn('🌐 ترجم الصفحة للعربي', () => { if (!doc) return; pane.hidden = !pane.hidden; box.classList.toggle('vtrmode', !pane.hidden); stage.hidden = !pane.hidden; trBtn.textContent = pane.hidden ? '🌐 ترجم الصفحة للعربي' : '📄 ارجع للصفحة الأصلية'; if (!pane.hidden) translate(); else show(page); });
   trBtn.className = 'vtrb';
   const shut = () => { turn++; task?.cancel(); doc?.destroy(); box.remove(); };
   range.onchange = () => show(+range.value);
-  top.append(btn('✕', shut), el('span', '', v.title), btn('➖', () => { zoom = Math.max(1, zoom - .25); show(page); }), btn('➕', () => { zoom = Math.min(3, zoom + .25); show(page); }));
+  top.append(btn('✕', shut), el('span', '', v.title), btn('➖', () => { if (!pane.hidden) return pane.style.fontSize = Math.max(.9, (parseFloat(pane.style.fontSize) || 1.15) - .1) + 'rem'; zoom = Math.max(1, zoom - .25); show(page); }), btn('➕', () => { if (!pane.hidden) return pane.style.fontSize = Math.min(2, (parseFloat(pane.style.fontSize) || 1.15) + .1) + 'rem'; zoom = Math.min(3, zoom + .25); show(page); }));
   const orig = el('a', '', '📄 الملف الأصلي'); orig.href = '/api/voice/' + v.id; orig.target = '_blank';
   bar.append(btn('→ السابق', () => show(page - 1)), num, btn('التالي ←', () => show(page + 1)), range, trBtn, btn('🔤 جرّب عرض خط تاني', () => { shut(); reader(v, !paths); }), orig);
   let x0 = 0, y0 = 0;
@@ -173,6 +173,7 @@ async function reader(v, paths) {
 }
 const mk = (x, fn, cls, label) => { const b = btn(x, fn); b.className = cls; b.setAttribute('aria-label', label); document.body.append(b); return b; };
 
+window.vBooks = { reader: v => reader(v), cover };
 async function load() {
   if (document.hidden || document.querySelector('.mp.pl')) return;
   try {
@@ -376,7 +377,7 @@ function draw() {
   if (rec || blob) return;
   const s = el('div', 'vsh'), h = el('header'), k = KINDS[view];
   sheet.classList.toggle('full', !!k || view === 'voice');
-  const go = v => { if (busyUp) return; if (KINDS[v]) history.pushState({ vlib: 1 }, ''); view = v; draw(); };
+  const go = v => { if (busyUp) return; if (v === 'book' && !data.admin) { location.href = '/books'; return; } if (KINDS[v]) history.pushState({ vlib: 1 }, ''); view = v; draw(); };
   h.append(el('h3', '', view === 'voice' ? '🎙️ الرسائل الصوتية' : k ? k[0] + ' ' + k[1] : '📚 المكتبة'), btn('✕', () => { if (!busyUp) close(); })); s.append(h);
   if (k) s.append(btn('→ رجوع للمكتبات', () => history.state?.vlib ? history.back() : go('home')));
   if (view === 'home') {
@@ -407,13 +408,6 @@ function draw() {
     const hero = el('div', 'vban'); hero.style.setProperty('--a', k[2]); hero.style.setProperty('--b', k[3]);
     hero.append(el('i', '', k[0]), el('b', '', { audio: 'اسمع وذاكر، كل دقيقة بتفرق 💪', book: 'كل صفحة بتقرّبك من القمة 🏆', general: 'اقرأ برّه المنهج ووسّع أفقك 🚀' }[view]), el('small', '', 'عدد المحتويات: ' + cards.length));
     g.append(...cards.map(x => x[1])); s.append(hero, find);
-    const last = view === 'audio' ? null : of(view).filter(x => x.type !== 'link').sort((p, q) => q.ts - p.ts)[0];
-    if (last) {
-      const spot = el('div', 'vspot'), pic = el('div', 'vcv', last.title), info = el('div'), open = btn('افتح الكتاب', () => reader(last));
-      pic.style.setProperty('--a', k[2]); pic.style.setProperty('--b', k[3]); pic.onclick = open.onclick;
-      info.append(el('small', '', 'أحدث إضافة'), el('b', '', last.title), open); spot.append(pic, info); s.append(spot); cover(last, pic);
-      find.addEventListener('input', () => { spot.hidden = !!find.value.trim(); });
-    }
     s.append(g);
   }
   if (view !== 'home' && !of(view).length) s.append(el('p', '', 'لسه مفيش حاجة هنا'));

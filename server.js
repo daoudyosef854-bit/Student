@@ -588,6 +588,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
   if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
+  if (url === '/books' || url.startsWith('/books?')) { return fs.readFile(pub('books.html'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/api/live/me') { const uid = who(req); if (!uid) return json(res, 401, {}); const u = DB.c.users[uid] || {}; return json(res, 200, { uid, name: u.name || '', admin: uid === 'admin1', ws: !!WS }); }
   if (url === '/api/live/ice') { if (!who(req)) return json(res, 401, {}); const ice = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; if (process.env.TURN_URL) ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' }); return json(res, 200, { iceServers: ice }); }

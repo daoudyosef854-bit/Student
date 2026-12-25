@@ -778,8 +778,8 @@ html body .vsh .vg .vname{font-size:1rem;font-weight:700;line-height:1.6;min-hei
 html body .vsh .vk .vread{min-height:46px;font-weight:900;font-size:1rem}
 html body .vsh .vk a{border:1px solid #ffd76a66;border-radius:99px}
 .vpdf main[hidden]{display:none!important}
-.vpdf .vtr{flex:1;min-height:0;overflow:auto;background:#fffdf7;color:#14194a;padding:18px 20px 40px;font:500 1.2rem/2.1 Cairo,sans-serif;text-align:right}
-.vpdf .vtr[hidden]{display:none}.vtr h4{margin:0 0 12px;font-weight:900;color:#6a4cff}.vtr p{margin:0 auto 14px;max-width:70ch}.vtr h4{max-width:70ch;margin-inline:auto}
+.vpdf .vtran{flex:1;min-height:0;overflow:auto;background:#fffdf7;color:#14194a;padding:18px 20px 40px;font:500 1.2rem/2.1 Cairo,sans-serif;text-align:right}
+.vpdf .vtran[hidden]{display:none}.vtr h4{margin:0 0 12px;font-weight:900;color:#6a4cff}.vtran p{margin:0 auto 14px;max-width:70ch}.vtran h4{max-width:70ch;margin-inline:auto}
 .vpdf footer .vtrb{background:#ffd76a;color:#14194a;font-weight:900;font-family:Cairo,sans-serif}
 html body .vbg.full{padding:0}
 html body .vbg.full .vsh{width:100vw;height:100dvh;max-width:none}
@@ -806,10 +806,6 @@ html body .vsh .vg .vk{background:none;box-shadow:none;border-radius:0;border-bo
 html body .vsh .vg .vcv{border-inline-start:5px solid #e8c27a;box-shadow:-9px 12px 20px #000b;transition:transform .2s}
 html body .vsh .vg .vcv:active{transform:translateY(-6px)}
 html body .vsh .vk .vread{background:#e8c27a;color:#152f30}
-/* نص الترجمة */
-.vpdf .vtr{background:#f4ecdc;color:#1d2b2c;padding:16px}
-.vtr article{max-width:68ch;margin:auto;background:#fffcf4;border-radius:14px;padding:22px 20px;box-shadow:0 8px 24px #0002;border-top:4px solid #b9844a}
-.vtr h5{font:700 1.15em/1.9 "El Messiri",Cairo,serif;color:#17504d;margin:18px 0 8px}.vtr article p{margin:0 0 14px}
 /* المشغل */
 .mp.fsx .mprot{position:absolute;top:max(8px,env(safe-area-inset-top,0px));right:8px;z-index:20;border:0;border-radius:99px;padding:8px 14px;background:#000a;color:#fff;font:700 .85rem Cairo,sans-serif}
 .mp .mprot{display:none}.mp.fsx .mprot{display:block}
@@ -851,6 +847,28 @@ html body .vsh .vg .vk:nth-child(5n+5) .vcv:not(.real){background:linear-gradien
 /* الفيديو نضيف: الأزرار بتختفي وقت المشاهدة */
 .mp.fsx .mpbar,.mp.fsx .mprot{transition:opacity .25s}
 html body .mp.mp.fsx.pl.idle .mpbar,html body .mp.mp.fsx.pl.idle .mprot{opacity:0!important;pointer-events:none!important}
+/* صفحة الترجمة كاملة */
+.vpdf .vtran{padding:0!important;background:#fffdf8!important;color:#1b2430;font-size:1.15rem;line-height:2.1;border-radius:0!important;width:100%;box-sizing:border-box}
+.vtran .vpage{min-height:100%;box-sizing:border-box;padding:18px 18px 40px;max-width:760px;margin:auto}
+.vtran h4{display:table;margin:0 auto 16px!important;padding:2px 20px;border-radius:99px;background:#2b2170;color:#fff;font-size:.9rem}
+.vtran h5{margin:18px 0 10px;padding:6px 14px;border-inline-start:5px solid #f0a83c;border-radius:10px;background:#f3eefc;color:#2b2170;font:900 1.1em/1.8 Cairo,sans-serif}
+.vtran p{margin:0 0 14px!important}.vtran>p{padding:30px;text-align:center}
+.vpdf.vtrmode footer input,.vpdf.vtrmode footer a,.vpdf.vtrmode footer button:last-of-type{display:none!important}
+.vpdf.vtrmode footer{padding-block:8px}
+/* المكتبة: التصميم الجديد */
+html body .vbg.full .vsh{background:radial-gradient(60% 35% at 15% 8%,#7c4dff66,transparent),radial-gradient(60% 35% at 90% 40%,#00c2d155,transparent),radial-gradient(70% 40% at 40% 95%,#ff4d8d44,transparent),#0c0a1f!important;background-size:100% 100%!important;animation:none!important}
+html body .vbg.full .vsh .vg{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))!important;gap:20px 12px;align-items:start}
+html body .vbg.full .vsh .vg .vk{padding:0;background:none;box-shadow:none;gap:7px}
+html body .vbg.full .vsh .vg .vcv{position:relative;aspect-ratio:4/5!important;border-radius:6px 14px 14px 6px;padding:10px 8px;border:0;box-shadow:0 14px 22px #000a,0 0 0 1px #ffffff2e;font:700 .9rem/1.7 "El Messiri",Cairo,serif;text-shadow:0 2px 6px #0008}
+html body .vsh .vg .vcv:not(.real)::before{display:block;content:'✦';position:absolute;inset:7px 7px 7px 11px;border:1.5px solid #ffe3a1cc;border-radius:4px 9px 9px 4px;color:#ffe3a1;text-align:center;line-height:2;transform:none;font-size:.9rem}
+html body .vsh .vg .vcv::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0007,#fff5 5%,transparent 11%),linear-gradient(115deg,transparent 35%,#ffffff38 48%,transparent 60%);background-size:100% 100%,260% 100%;animation:vgloss 5s ease-in-out infinite}
+@keyframes vgloss{0%,55%{background-position:0 0,120% 0}100%{background-position:0 0,-60% 0}}
+html body .vsh .vg .vname{min-height:3.2em;margin:0;color:#fff}
+html body .vsh .vg .vk .vread{background:#ffffff1c;color:#ffe3a1;box-shadow:inset 0 0 0 1px #ffe3a166}
+/* الصوتيات */
+html body .vsh .vpl::after{content:'🎵';display:block;position:absolute;inset-inline-end:14px;bottom:10px;width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#333 3px 4px);animation:vspin 6s linear infinite;pointer-events:none}
+@keyframes vspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.vsh .vcv::after,.vsh .vpl::after{animation:none!important}}
 </style>
 </head>
 <body>
