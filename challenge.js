@@ -127,6 +127,15 @@ const S = n => n < 0 ? ' − ' + -n : ' + ' + n, M = s => `<bdi dir="ltr">${s}</
 const line = (m, c) => `y = ${m}x${c ? S(c) : ''}`;
 const circ = (h, k, r) => `(x${S(-h)})² + (y${S(-k)})² = ${r * r}`;
 const gen = [
+  () => { const p = R(2, 9), q = R(2, 9); return [`مجموع جذري المعادلة ${M(`x² − ${p+q}x + ${p*q} = 0`)}`, p + q, [p * q, -(p + q), p + q + 2]] },
+  () => { const a = R(2, 12); return [`قيمة النهاية عندما x تؤول إلى ${a} للدالة ${M(`(x² − ${a*a}) ÷ (x − ${a})`)}`, 2 * a, [a, 0, a * a]] },
+  () => { const a = R(2, 9), d = R(2, 7), n = R(10, 25); return [`مجموع أول ${n} حدًا من متتابعة حسابية حدها الأول ${a} وأساسها ${d}`, n * (2*a + (n-1)*d) / 2, [a + (n-1)*d, n * (a + d), n * (2*a + n*d) / 2]] },
+  () => { const [x, y, z] = [[3,4,5],[5,12,13],[8,15,17],[7,24,25]][R(0, 3)], k = R(1, 5), p = R(1, 9); return [`المسافة بين النقطتين ${M(`(${p}, ${p})`)} و ${M(`(${p+x*k}, ${p+y*k})`)}`, z * k, [(x + y) * k, z * k + 1, y * k]] },
+  () => { const b = R(2, 5), n = R(2, 6); return [`قيمة ${M(`log ${b**n}`)} للأساس ${b}`, n, [n + 1, n - 1, b]] },
+  () => { const a = N(9), b = N(9), c = N(9), d = N(9); return [`محدد المصفوفة التي صفها الأول ${M(`(${a} , ${b})`)} وصفها الثاني ${M(`(${c} , ${d})`)}`, a*d - b*c, [a*d + b*c, a*c - b*d, b*c - a*d]] },
+  () => { const n = R(6, 12); return [`بكم طريقة نختار لجنة من 3 طلاب من بين ${n} طلاب؟`, n*(n-1)*(n-2)/6, [n*(n-1)*(n-2), n*(n-1)/2, 3*n]] },
+  () => { const a = N(5), b = N(8), x = R(1, 5); return [`المشتقة الثانية للدالة ${M(`f(x) = ${a}x⁴${S(b)}x²`)} عند ${M(`x = ${x}`)}`, 12*a*x*x + 2*b, [4*a*x**3 + 2*b*x, 12*a*x + 2*b, 12*a*x*x + b]] },
+  () => { const x = R(3, 15), y = R(2, x - 1); return [`إذا كان ${M(`x + y = ${x+y}`)} و ${M(`x − y = ${x-y}`)} فما قيمة ${M('x × y')}؟`, x*y, [x*y + x, x + y, x*x - y*y]] },
   () => { const a = NZ(6), b = NZ(8), c = NZ(9), x = NZ(4); return [`إذا كانت ${M(`f(x) = ${a}x³${S(b)}x²${S(c)}x`)} فما قيمة ${M(`f′(${x})`)}؟`, 3*a*x*x + 2*b*x + c, [3*a*x*x + b*x + c, a*x*x + 2*b*x + c, 3*a*x*x - 2*b*x + c]] },
   () => { const m = NZ(5), c = NZ(7), x = NZ(4), d = R(1, 4); return [`معادلة المستقيم المار بالنقطتين ${M(`(${x}, ${m*x+c})`)} و ${M(`(${x+d}, ${m*(x+d)+c})`)}`, line(m, c), [line(-m, c), line(m, -c), line(m, c + m)]] },
   () => { const h = NZ(6), k = NZ(6), r = R(3, 9); return [`معادلة الدائرة التي مركزها ${M(`(${h}, ${k})`)} ونصف قطرها ${r}`, circ(h, k, r), [circ(-h, -k, r), circ(k, h, r), circ(h, k, r + 1)]] },
@@ -135,7 +144,7 @@ const gen = [
   () => { const a = R(13, 48), b = R(12, 39), c = R(6, 19), d = R(11, 60); return [`احسب ${M(`${a} × ${b} − ${c}² + ${d*c} ÷ ${c}`)}`, a*b - c*c + d, [a*b - c*c + d + 10, a*b - c*2 + d, a*b + c*c + d]] },
   () => { const a = R(1, 5), b = NZ(6), n = R(2, 5); return [`قيمة التكامل من 0 إلى ${n} للدالة ${M(`${3*a}x²${S(2*b)}x`)}`, a*n**3 + b*n*n, [a*n**3 - b*n*n, 3*a*n*n + 2*b*n, a*n**3 + 2*b*n]] },
 ];
-let lv, q, t, left, used;
+let lv, q, t, left, used, bag = [];
 const css = document.createElement('style');
 css.textContent = `#mgc{display:block;width:100%;margin:12px 0;padding:18px;border:2px solid #ffd76a;border-radius:24px;background:linear-gradient(135deg,#141a48,#4a2fa0);color:#ffe9a8;font:900 1.2rem inherit;cursor:pointer}
 #mg{position:fixed;inset:0;z-index:100500;overflow:auto;direction:rtl;background:radial-gradient(circle at 50% 0,#33268a,#070a22 70%);color:#fff;text-align:center;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 30px;box-sizing:border-box}
@@ -147,7 +156,7 @@ const $ = s => document.querySelector(s);
 const close = () => { clearInterval(t); $('#mg')?.remove(); document.body.style.overflow = '' };
 function end(msg) { clearInterval(t); $('#mg>div').innerHTML = `<div class="q">${msg}<br>وصلت للمستوى ${lv} من 12<br>رصيدك ${(lv * lv * 1000).toLocaleString('ar-EG')} نقطة</div><button data-g="new">العب تاني</button><button data-g="x">خروج</button>` }
 function ask() {
-  const [text, ans, wrong] = gen[(lv + (Math.random() * 2 | 0)) % gen.length]();
+  const [text, ans, wrong] = (bag.length ? bag : (bag = [...gen].sort(() => Math.random() - .5))).pop()();
   const opts = [...new Set([ans, ...wrong].map(String))];
   for (let i = 1; opts.length < 4; i++) opts.push(String(typeof ans === 'number' ? ans + 7 * i : ans + ' + ' + i));
   opts.sort(() => Math.random() - .5); q = { a: String(ans), opts, done: false }; left = 120;

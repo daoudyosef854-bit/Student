@@ -547,17 +547,37 @@ const server = http.createServer(async (req, res) => {
   }
   if (url === '/api/support') {
     const uid = who(req); if (!uid) return json(res, 401, {});
-    const adm = uid === 'admin1'; DB.support = DB.support || [];
-    if (req.method === 'GET') return json(res, 200, { adm, list: DB.support.filter(t => adm || t.uid === uid).slice(-60).reverse() });
+    const adm = uid === 'admin1';
+    if (!DB.chats) { DB.chats = {}; for (const t of DB.support || []) { const h = DB.chats[t.uid] = DB.chats[t.uid] || []; h.push({ by: 's', t: t.text, img: t.img, ts: t.ts }); for (const r of t.replies) h.push({ by: r.by === 'رد تلقائي' ? 'b' : 'a', t: r.t, ts: r.ts }); } }
+    const me = { name: 'يوسف محمد', photo: (DB.c.users.admin1 || {}).photo || '' };
+    if (req.method === 'GET') {
+      const who2 = adm ? String(new URLSearchParams(req.url.split('?')[1] || '').get('uid') || '') : uid;
+      const list = adm ? Object.entries(DB.chats).map(([id, h]) => { const u = DB.c.users[id] || {}, l = h[h.length - 1]; return { uid: id, name: u.name || 'طالب', code: u.code || '', last: l.t || '📷 صورة', ts: l.ts, open: l.by !== 'a' }; }).sort((a, b) => b.ts - a.ts) : [];
+      return json(res, 200, { adm, me, list, msgs: (DB.chats[who2] || []).slice(-80) });
+    }
     const b = await big(req) || {};
-    if (adm) { const t = DB.support.find(v => v.id === b.id), m = b.wait ? 'لسه متابعين رسالتك 🙏 يوسف محمد هيرد عليك في أقرب وقت، شكرًا على صبرك.' : String(b.reply || '').trim().slice(0, 800); if (!t || !m) return json(res, 400, {}); t.replies.push({ t: m, by: b.wait ? 'رسالة انتظار' : 'يوسف محمد', ts: Date.now() }); save(); notify('msg', BRAND, 'رد على رسالة الدعم بتاعتك', '/', false, t.uid); return json(res, 200, { ok: true }); }
+    if (adm) {
+      const h = DB.chats[String(b.uid)], m = b.wait ? 'لسه متابعين رسالتك 🙏 هرد عليك في أقرب وقت، شكرًا على صبرك.' : String(b.text || '').trim().slice(0, 1000);
+      if (!h || !m) return json(res, 400, {});
+      h.push({ by: b.wait ? 'b' : 'a', t: m, ts: Date.now() }); save(); notify('msg', BRAND, 'رد على رسالتك في الدعم', '/', false, String(b.uid)); return json(res, 200, { ok: true });
+    }
     const text = String(b.text || '').trim().slice(0, 1000), img = /^data:image\//.test(b.img) && b.img.length < 900000 ? b.img : '';
     if (!text && !img) return json(res, 400, {});
-    if (DB.support.filter(t => t.uid === uid && Date.now() - t.ts < 3600000).length >= 5) return json(res, 429, {});
-    const cat = [['الكويز', /كويز|اختبار|امتحان|سؤال|درج/], ['البث المباشر', /بث|لايف|مباشر/], ['المحاضرة', /محاضر|فيديو|يوتيوب|الصوت/], ['الملفات', /ملف|pdf|ملخص/i], ['الحساب والدخول', /دخول|حساب|باسورد|كلمة السر/], ['التطبيق والإشعارات', /تطبيق|إشعار|اشعار|تنزيل|تثبيت/]].find(c => c[1].test(text));
-    const u = DB.c.users[uid] || {}, c = cat ? cat[0] : 'مشكلة عامة';
-    DB.support.push({ id: crypto.randomBytes(5).toString('hex'), uid, name: u.name || '', code: u.code || '', cat: c, text, img, ts: Date.now(), replies: [{ t: 'شكرًا ليك 🌷 وصلتنا رسالتك، وصنّفناها: ' + c + '. استنى شوية لحد ما يوسف محمد يشوفها ويرد عليك.', by: 'رد تلقائي', ts: Date.now() }] });
-    if (DB.support.length > 300) DB.support.shift(); save(); notify('msg', BRAND, 'رسالة دعم جديدة (' + c + ') من ' + (u.name || 'طالب'), '/', false, 'admin1');
+    const h = DB.chats[uid] = DB.chats[uid] || [], now = Date.now();
+    if (h.filter(x => x.by === 's' && now - x.ts < 600000).length >= 20) return json(res, 429, {});
+    h.push({ by: 's', t: text, img, ts: now });
+    // البوت يرد طول ما المشرف مش في المحادثة (آخر رد له من أكتر من ٣٠ دقيقة)
+    if (!h.some(x => x.by === 'a' && now - x.ts < 1800000)) {
+      const cat = [['الكويز', /كويز|اختبار|امتحان|درج/, 'اكتبلي اسم الكويز وإيه اللي ظهرلك بالظبط.'], ['البث المباشر', /بث|لايف|مباشر/, 'قولي هل المشكلة في الصوت ولا الصورة ولا الدخول.'], ['المحاضرة', /محاضر|فيديو|يوتيوب|الصوت/, 'اكتبلي اسم المحاضرة والدقيقة اللي وقف عندها.'], ['الملفات', /ملف|pdf|ملخص/i, 'اكتبلي اسم الملف والمادة.'], ['الحساب والدخول', /دخول|حساب|باسورد|كلمة السر/, 'متبعتش كلمة السر هنا، اوصف الرسالة اللي ظهرتلك بس.'], ['التطبيق والإشعارات', /تطبيق|إشعار|اشعار|تنزيل|تثبيت/, 'قولي نوع موبايلك أندرويد ولا آيفون.']].find(c => c[1].test(text));
+      let r;
+      if (!h.some(x => x.by === 'b' && now - x.ts < 3600000)) r = (/السلام|مرحب|أهلا|اهلا|مساء|صباح/.test(text) ? 'وعليكم السلام ورحمة الله 🌷 ' : 'أهلًا بيك 🌷 ') + (cat ? 'فهمت إن المشكلة في «' + cat[0] + '». ' + cat[2] : 'اوصفلي المشكلة بالتفصيل، ولو تقدر ابعت صورة.') + ' وهيرد عليك يوسف محمد أول ما يفضى.';
+      else if (img) r = 'استلمت الصورة 📷 وضفتها للمحادثة، شكرًا ليك.';
+      else if (/شكر|تمام|ماشي/.test(text)) r = 'العفو 🌷 خليك متابع، الرد هيوصلك بإشعار.';
+      else r = cat ? 'تمام، سجلت إنها في «' + cat[0] + '». ' + cat[2] : ['وصلتني رسالتك ✅ استنى شوية لحد ما يوسف محمد يرد.', 'سجلت التفاصيل 📝 لو فيه أي حاجة تانية ابعتها.', 'شكرًا على صبرك 🙏 رسالتك قدام المشرف.'][h.length % 3];
+      h.push({ by: 'b', t: r, ts: now + 1 });
+    }
+    if (h.length > 300) h.splice(0, h.length - 300);
+    save(); notify('msg', BRAND, 'رسالة دعم جديدة من ' + ((DB.c.users[uid] || {}).name || 'طالب'), '/', false, 'admin1');
     return json(res, 200, { ok: true });
   }
   if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
