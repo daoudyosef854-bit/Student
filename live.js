@@ -346,6 +346,24 @@ async function allRecs() {
 
 /* ---------- admin: boxes in dashboard ---------- */
 let stu0 = null;
+function msgBox() {
+      const tabs = Q('#main .atabs'); if (!tabs || !Q('#main .atab.on[data-id="msg"]') || Q('#lvnbox')) return;
+      tabs.insertAdjacentHTML('afterend', `<div class="box" id="lvnbox"><h3>✉️ إرسال رسالة</h3><p class="empty" style="padding:0 0 10px">بيظهر للطالب فوق الشاشة ولازم يضغط «تمام» + بيوصله كإشعار على موبايله. مناسب لإعلان أو تنبيه تقصير.</p>
+<div class="row"><select id="lvn_k"><option value="ann">📢 إعلان</option><option value="warn">⚠️ تنبيه تقصير</option><option value="imp">⭐ هام</option></select><select id="lvn_to"><option value="all">كل الطلاب</option><option value="lagging">المتأخرين في المحاضرات فقط</option><option value="one">طالب معين…</option><option value="admin1">📱 لنفسي (الأدمن)</option></select></div>
+<div class="row" id="lvn_pick" style="display:none"><input id="lvn_q" placeholder="🔍 ابحث باسم الطالب"><select id="lvn_u"></select></div>
+<div class="row"><input id="lvn_t" placeholder="العنوان" maxlength="80"></div><div class="row"><textarea id="lvn_x" rows="3" maxlength="400" placeholder="نص الرسالة — ولو للمتأخرين تقدر تكتب {name} و{n} (اسم الطالب وعدد محاضراته الفايتة)" style="width:100%"></textarea></div>
+<div class="row"><button class="btn bad" id="lvn_s">🚀 إرسال الرسالة</button></div></div>`);
+      const to = Q('#lvn_to'), us = Q('#lvn_u');
+      const pick = () => { const q = Q('#lvn_q').value.trim(); us.innerHTML = (stu0 || []).filter(u => String(u.name).includes(q)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('') };
+      to.onchange = async () => { Q('#lvn_pick').style.display = to.value === 'one' ? '' : 'none'; if (to.value !== 'one') return; const j = await api('/api/notices/users'); stu0 = (j && j.list) || []; pick() };
+      Q('#lvn_q').oninput = pick;
+      Q('#lvn_s').onclick = async () => {
+        const text = Q('#lvn_x').value.trim(); if (!text) return toast('اكتب نص الرسالة'); if (to.value === 'one' && !us.value) return toast('اختار الطالب الأول');
+        const body = { kind: Q('#lvn_k').value, to: to.value === 'one' ? us.value : to.value, title: Q('#lvn_t').value.trim(), text };
+        const r = await fetch('/api/notices/send', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).catch(() => null);
+        toast(r && r.ok ? '✅ اتبعت · وصل لـ ' + r.devices + ' جهاز مفعّل' : 'فشل الإرسال'); if (r && r.ok) Q('#lvn_x').value = '';
+      };
+}
 function admBox() {
   if (!ME || !ME.admin) return;
   for (const h of document.querySelectorAll('#main .box h3')) {
@@ -353,20 +371,9 @@ function admBox() {
       const bx = h.closest('.box'); bx.dataset.v8 = 1; h.dataset.v8 = 1;
       bx.innerHTML = '<h3>🔴 مركز البث المباشر</h3><p class="empty" style="padding:0 0 10px">بث بالكاميرا أو صوت فقط، سبورة بالقلم، مشاركة شاشة، شاشة انتظار احترافية، إشعار للكل، وتسجيل تلقائي ينزل للطلاب.</p><div class="row"><span class="tag" id="lvst2">…</span><button class="btn bad" id="lvopen">🎬 فتح استوديو البث</button></div>';
       bx.querySelector('#lvopen').onclick = openStudio;
-      bx.insertAdjacentHTML('afterend', `<div class="box" id="lvnbox"><h3>📣 إشعار إجباري للطلاب</h3><p class="empty" style="padding:0 0 10px">بيظهر للطالب فوق الشاشة ولازم يضغط «تمام» + بيوصله كإشعار على موبايله. مناسب لإعلان أو تنبيه تقصير.</p>
-<div class="row"><select id="lvn_k"><option value="ann">📢 إعلان</option><option value="warn">⚠️ تنبيه تقصير</option><option value="imp">⭐ هام</option></select><select id="lvn_to"><option value="all">كل الطلاب</option><option value="lagging">المتأخرين في المحاضرات فقط</option><option value="one">مستخدم محدد…</option><option value="admin1">📱 لنفسي (الأدمن)</option></select><select id="lvn_u" style="display:none"></select></div>
-<div class="row"><input id="lvn_t" placeholder="العنوان" maxlength="80"></div><div class="row"><textarea id="lvn_x" rows="3" maxlength="400" placeholder="نص الرسالة — ولو للمتأخرين تقدر تكتب {name} و{n} (اسم الطالب وعدد محاضراته الفايتة)" style="width:100%"></textarea></div>
-<div class="row"><button class="btn bad" id="lvn_s">🚀 أرسل الإشعار الإجباري</button></div></div>`);
-      const to = Q('#lvn_to'), us = Q('#lvn_u');
-      to.onchange = async () => { us.style.display = to.value === 'one' ? '' : 'none'; if (to.value === 'one' && !stu0) { const j = await api('/api/notices/users'); stu0 = (j && j.list) || [] } if (to.value === 'one') us.innerHTML = (stu0 || []).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('') };
-      Q('#lvn_s').onclick = async () => {
-        const text = Q('#lvn_x').value.trim(); if (!text) return toast('اكتب نص الرسالة');
-        const body = { kind: Q('#lvn_k').value, to: to.value === 'one' ? us.value : to.value, title: Q('#lvn_t').value.trim(), text };
-        const r = await fetch('/api/notices/send', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json()).catch(() => null);
-        toast(r && r.ok ? '✅ اتبعت · وصل لـ ' + r.devices + ' جهاز مفعّل' : 'فشل الإرسال'); if (r && r.ok) Q('#lvn_x').value = '';
-      };
     }
   }
+  msgBox();
   const t = Q('#lvst2'); if (t) { const v = { idle: 'مفيش بث شغّال', waiting: 'شاشة الانتظار شغّالة', live: '🔴 بث مباشر — ' + viewers.n + ' حاضر', paused: 'فاصل', ended: 'انتهى' }[S.state] || ''; if (t.textContent !== v) t.textContent = v }
 }
 
@@ -776,7 +783,7 @@ function nnext() {
 async function pollNotices() {
   if (!ME || document.hidden) return; const key = 'lvn_' + ME.uid; let since = 0; try { since = +localStorage.getItem(key) || 0 } catch (e) { }
   const j = await api('/api/notices?since=' + since); if (!j) return;
-  if (!since) { try { localStorage.setItem(key, String(j.now - 3 * 864e5)) } catch (e) { } return pollNotices() }
+  if (!since) { try { localStorage.setItem(key, String(j.now - 3 * 864e5)); if (localStorage.getItem(key)) return pollNotices() } catch (e) { } }
   let old = []; try { old = JSON.parse(localStorage.getItem('lvs_' + ME.uid) || '[]') } catch (e) { }
   for (const n of j.list) if (!nshown.has(n.id) && !old.includes(n.id)) { nshown.add(n.id); nq.push(n) } nnext();
 }
