@@ -114,7 +114,21 @@ function addNotice(kind, title, text, url, only) {
     save();
   } catch (e) {}
 }
+const WA_SKIP = ['mnt', 'test', 'grade', 'rem', 'del'];
+function waQueue(body) {
+  if (!DB || inMaint()) return;
+  DB.wa = [...(DB.wa || []), { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: Date.now(), body }].slice(-50);
+  save();
+}
+const waCard = (title, text) => '✨━━━━━━━━━━✨\n*' + title + '*\n✨━━━━━━━━━━✨\n\n' + text + '\n\n📚 ادخل المنصة دلوقتي 👇';
+function waHonors(h) {
+  const top = (h.top || []).slice(0, 20), medal = ['🥇', '🥈', '🥉'];
+  return '🎉🏆 *لوحة الشرف* 🏆🎉\n📝 ' + String(h.title || '') + '\n\nألف مبروك لأبطالنا 👏👏\n\n' +
+    top.map((p, i) => (medal[i] || '🌟 ' + (i + 1) + '.') + ' *' + p.name + '* — ' + p.pct + '%' + (i === 2 ? '\n' : '')).join('\n') +
+    '\n\nفخورين بيكم جدًا 💛 واللي لسه، المرة الجاية دورك 💪';
+}
 function notify(kind, title, text, url, withAdmin, only) {
+  if (!only && !WA_SKIP.includes(kind) && !String(title).includes('قائمة الأوائل')) waQueue(waCard(title, text));
   // العنوان دايمًا اسم المنصة، وأول سطر في الرسالة نوع الحدث
   let head = String(title || '');
   if (head.startsWith(BRAND)) head = head.slice(BRAND.length).replace(/^[:\s]+/, '');
@@ -154,7 +168,7 @@ function triggers(c, i, d, old) {
   if (c === 'schedule') return notify('sch', BRAND + ' حدّث الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
     { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
-      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true); }
+      if (h) { waQueue(waHonors(h)); notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true); } }
     if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضاف إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
     if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
@@ -420,6 +434,15 @@ setImmediate(() => { server.requestTimeout = 6 * 3600e3; });
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
   if (voice(req, res, url)) return;
+  if (url === '/api/wa') {
+    if (!isAdmin(req)) return json(res, 401, {});
+    if (req.method === 'DELETE') {
+      if (req.headers['x-up'] !== '1') return json(res, 400, {});
+      const id = new URLSearchParams(req.url.split('?')[1] || '').get('id');
+      DB.wa = (DB.wa || []).filter(m => m.id !== id); save();
+    }
+    return json(res, 200, { list: (DB.wa || []).slice().reverse() });
+  }
   if (url === '/api/db' && req.method === 'GET') {
     const uid = who(req), seen = new URLSearchParams(req.url.split('?')[1] || ''), out = {}, adm = uid === 'admin1';
     for (const c of COLS) {
