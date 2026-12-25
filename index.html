@@ -3582,6 +3582,18 @@ html:not(.nomotion) body .tr:not(#_):not(#_):not(#_){animation:spin 7s ease-in-o
 }
 html.nomotion body *:not(.ywm):not(.ywm *):not(#_):not(#_):not(#_):not(#_):not(#_){animation:none!important;transition:none!important}
 </style>
+<style id="look">
+html body #main .box:not(#_):not(#_):not(#_):not(#_),html body #main .sc:not(#_):not(#_):not(#_):not(#_),html body #main .lec:not(#_):not(#_):not(#_):not(#_),html body #main .hud:not(#_):not(#_):not(#_):not(#_),html body #main .smart:not(#_):not(#_):not(#_):not(#_),html body #main .lvnews:not(#_):not(#_):not(#_):not(#_),html body #main .hon:not(#_):not(#_):not(#_):not(#_){background:linear-gradient(180deg,#24206b,#0f1540)!important;border:1px solid #ffd76a88!important;border-radius:22px!important;box-shadow:0 12px 26px #0004!important;color:#fff!important;--ink:#fff;--mute:#c9d2ff;--panel:#1b2158}
+html body #main .box>h3:not(#_):not(#_):not(#_):not(#_),html body #main .smart h2:not(#_):not(#_):not(#_):not(#_),html body #main .hud h2:not(#_):not(#_):not(#_):not(#_),html body #main .hon h2:not(#_):not(#_):not(#_):not(#_){color:#ffd76a!important}
+@media (prefers-reduced-motion:no-preference){
+html:not(.nomotion) body #main .box:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .sc:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .lec:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .hud:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .smart:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .lvnews:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .hon:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .fc:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .top1:not(#_):not(#_):not(#_):not(#_){animation:cardin .6s ease both!important}
+html:not(.nomotion) body #main #topL li:nth-child(1) i:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main #topL h2:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .motto:not(#_):not(#_):not(#_):not(#_),html:not(.nomotion) body #main .hud-av:not(#_):not(#_):not(#_):not(#_){animation:calmfloat 2.8s ease-in-out infinite!important}
+html:not(.nomotion) body #main #topL li:nth-child(1):not(#_):not(#_):not(#_):not(#_)::after{content:"✨";position:absolute;top:6px;inset-inline-end:8px;animation:twink 1.8s ease-in-out infinite!important}
+}
+html body #main #topL li:nth-child(1){position:relative}
+@keyframes cardin{from{opacity:0;transform:translateY(16px)}}
+@keyframes twink{50%{opacity:.25;transform:scale(1.4)}}
+</style>
 <script id="guard">
 // حارس السرعة: لو الجهاز بطيء، الحركة تقف تلقائيًا من غير ريفرش
 (()=>{const r=document.documentElement,off=()=>r.classList.add('nomotion');
