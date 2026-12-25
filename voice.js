@@ -39,6 +39,12 @@ html.vbusy .vhome{display:none}
 .vg .vcv{justify-content:center;align-items:center;text-align:center;cursor:pointer;border:1px solid #ffffff40;border-inline-start:9px solid #ffd76a;box-shadow:-8px 8px 16px #0008,inset 0 0 0 5px #ffffff14}.vg .vcv::before{content:'📖';position:absolute;transform:translateY(-58px);font-size:1.8rem}.vg .vcv{position:relative}
 .vsh .vposter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;aspect-ratio:16/9;margin-top:8px;border-radius:18px;background:linear-gradient(135deg,#25f4ee,#0d1330 50%,#fe2c55) center/cover}.vposter i{font-style:normal;width:56px;height:56px;line-height:56px;border-radius:50%;background:#ff0033;font-size:1.4rem}
 .vframe{margin-top:8px;aspect-ratio:16/9;border-radius:18px;overflow:hidden}.vframe.tt{aspect-ratio:9/16;max-height:65vh;margin-inline:auto}.vframe iframe{width:100%;height:100%;border:0}
+.vbg.full .vsh{width:100%;height:100%;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 40px;background:radial-gradient(circle at 80% 0,#43309a,#0d1330 55%)}
+.vbg.full .vsh>*{max-width:900px;margin-inline:auto}.vbg.full header{position:sticky;top:0;z-index:3}.vbg.full header h3{font-size:1.4rem;color:#ffe9a8}
+.vbg.full .vban{padding:28px 16px;box-shadow:0 18px 40px #0007;border:2px solid #ffd76a}.vbg.full .vban i{font-size:4rem}.vbg.full .vban b{font-size:1.25rem}
+.vhead{--a:#6a4cff;--b:#c2457a}.vsh .vt button{min-height:120px;border:1px solid #ffffff40;box-shadow:0 14px 30px #0007}.vt span{flex:1}.vt b,.vt small{display:block}.vt small{font-size:.85rem;opacity:.85}.vt em{font-style:normal;background:#ffffff30;border-radius:99px;padding:4px 14px}.vt i{background:#ffffff26;border-radius:20px;padding:6px 12px}
+.vbg.full .vg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}.vg .vk{position:relative;border:1px solid #ffffff26;border-bottom:8px solid #9a6a3a;background:linear-gradient(170deg,#ffffff1a,#ffffff08)}.vg .vcv.real{padding:0;overflow:hidden;background:#fff}.vg .vcv.real::before{content:none}.vcv img{width:100%;height:100%;object-fit:contain}
+.vname{text-align:center;overflow-wrap:anywhere}.vk small{text-align:center;opacity:.6}.vsh .vk .vread{background:linear-gradient(135deg,#ffd76a,#ff8a3d);color:#14194a;font-weight:700}.vnew{position:absolute;top:2px;inset-inline-start:2px;background:#ff3860;border-radius:99px;padding:2px 10px;font-size:.75rem}
 @media(prefers-reduced-motion:reduce){.vw i{animation:none!important}}`;
 document.head.appendChild(document.createElement('style')).textContent = css;
 const errs = [];
@@ -83,9 +89,35 @@ function tools(c, v) {
 }
 let pdfLib;
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-async function reader(v) {
+async function openPdf(v, extra) {
+  pdfLib = pdfLib || await new Promise((ok, no) => { const s = el('script'); s.src = CDN + 'pdf.min.js'; s.onload = () => ok(window.pdfjsLib); s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
+  pdfLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
+  return pdfLib.getDocument({ url: '/api/voice/' + v.id, isEvalSupported: false, cMapUrl: CDN + 'cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/', ...extra }).promise;
+}
+// الغلاف = أول صفحة حقيقية من الكتاب (واحد واحد عشان ما يهنجش)
+const covers = {}; let queue = Promise.resolve();
+function cover(v, box) {
+  const put = src => { const i = el('img'); i.src = src; i.alt = v.title; box.replaceChildren(i); box.classList.add('real'); };
+  if (covers[v.id]) return put(covers[v.id]);
+  const seeIt = new IntersectionObserver(es => {
+    if (!es[0].isIntersecting) return; seeIt.disconnect();
+    queue = queue.then(async () => {
+      if (!box.isConnected || document.querySelector('.vpdf')) return;
+      const d = await openPdf(v, { disableAutoFetch: true, disableStream: true });
+      try {
+        const p = await d.getPage(1), vp = p.getViewport({ scale: 360 / p.getViewport({ scale: 1 }).width }), cv = el('canvas');
+        cv.dir = 'ltr'; cv.width = vp.width; cv.height = vp.height;
+        await p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        put(covers[v.id] = cv.toDataURL('image/jpeg', .85));
+      } finally { d.destroy(); }
+    }).catch(() => {});
+  });
+  seeIt.observe(box);
+}
+async function reader(v, paths) {
   view1(v);
   const box = el('div', 'vpdf'), top = el('header'), stage = el('main'), bar = el('footer'), cv = el('canvas'), num = el('b', '', 'جاري التحميل…'), range = el('input');
+  cv.dir = 'ltr';
   let doc, task, page = 1, zoom = 1, turn = 0;
   range.type = 'range'; range.min = 1; range.value = 1;
   const show = async n => {
@@ -93,24 +125,23 @@ async function reader(v) {
     page = Math.min(doc.numPages, Math.max(1, n)); const mine = ++turn;
     const p = await doc.getPage(page); if (mine !== turn) return;
     task?.cancel();
-    const fit = (stage.clientWidth - 16) / p.getViewport({ scale: 1 }).width, dpr = Math.min(devicePixelRatio || 1, 2);
+    const fit = (stage.clientWidth - 16) / p.getViewport({ scale: 1 }).width, base = p.getViewport({ scale: fit * zoom }), dpr = Math.min(devicePixelRatio || 1, 3, Math.sqrt(12e6 / (base.width * base.height)));
     const vp = p.getViewport({ scale: fit * zoom * dpr });
-    cv.width = vp.width; cv.height = vp.height; cv.style.width = vp.width / dpr + 'px';
+    cv.width = vp.width; cv.height = vp.height; cv.style.width = base.width + 'px'; cv.style.height = base.height + 'px';
     num.textContent = page + ' / ' + doc.numPages; range.value = page; stage.scrollTop = 0;
     task = p.render({ canvasContext: cv.getContext('2d'), viewport: vp }); task.promise.catch(() => {});
   };
   const shut = () => { turn++; task?.cancel(); doc?.destroy(); box.remove(); };
   range.onchange = () => show(+range.value);
   top.append(btn('✕', shut), el('span', '', v.title), btn('➖', () => { zoom = Math.max(1, zoom - .25); show(page); }), btn('➕', () => { zoom = Math.min(3, zoom + .25); show(page); }));
-  bar.append(btn('→ السابق', () => show(page - 1)), num, btn('التالي ←', () => show(page + 1)), range);
+  const orig = el('a', '', '📄 الملف الأصلي'); orig.href = '/api/voice/' + v.id; orig.target = '_blank';
+  bar.append(btn('→ السابق', () => show(page - 1)), num, btn('التالي ←', () => show(page + 1)), range, btn('🔤 جرّب عرض خط تاني', () => { shut(); reader(v, !paths); }), orig);
   let x0 = 0, y0 = 0;
   stage.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
   stage.ontouchend = e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (zoom === 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(page + (dx > 0 ? 1 : -1)); };
   stage.append(cv); box.append(top, stage, bar); document.body.append(box);
   try {
-    pdfLib = pdfLib || await new Promise((ok, no) => { const s = el('script'); s.src = CDN + 'pdf.min.js'; s.onload = () => ok(window.pdfjsLib); s.onerror = () => { s.remove(); no(); }; document.head.append(s); });
-    pdfLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
-    const d = await pdfLib.getDocument({ url: '/api/voice/' + v.id, isEvalSupported: false, cMapUrl: CDN + 'cmaps/', cMapPacked: true }).promise;
+    const d = await openPdf(v, { disableFontFace: paths });
     if (!box.isConnected) return d.destroy();
     doc = d; range.max = d.numPages; show(1);
   } catch (e) { num.textContent = 'تعذر فتح الملف'; }
@@ -304,11 +335,13 @@ function paintAdmin() {
   if (panel.parentNode !== main) main.prepend(panel);
 }
 function book(v, k) {
-  const c = el('div', 'vk'), cv = el('div', 'vcv', v.title), read = btn('📖 اقرأ', () => reader(v)), dl = el('a', '', '⬇️ تحميل');
+  const c = el('div', 'vk'), cv = el('div', 'vcv', v.title), read = btn('📖 اقرأ الآن', () => reader(v)), dl = el('a', '', '⬇️ تحميل');
   cv.style.setProperty('--a', KINDS[k][2]); cv.style.setProperty('--b', KINDS[k][3]);
-  dl.href = '/api/voice/' + v.id + '?dl=1';
-  cv.onclick = () => reader(v); c.append(cv, read, dl); tools(c, v);
-  return c;
+  read.className = 'vread'; dl.href = '/api/voice/' + v.id + '?dl=1';
+  cv.onclick = () => reader(v);
+  c.append(cv, el('b', 'vname', v.title), el('small', '', new Date(v.ts).toLocaleDateString('ar-EG')), read, dl);
+  if (Date.now() - v.ts < 3 * 864e5) c.append(el('span', 'vnew', 'جديد ✨'));
+  tools(c, v); cover(v, cv); return c;
 }
 function picker(kind, accept, label) {
   const box = el('div', 'vc'), t = el('input'), f = el('input'); t.placeholder = 'العنوان'; f.type = 'file'; f.accept = accept;
@@ -317,14 +350,18 @@ function picker(kind, accept, label) {
 function draw() {
   if (rec || blob) return;
   const s = el('div', 'vsh'), h = el('header'), k = KINDS[view];
-  const go = v => { if (busyUp) return; view = v; draw(); };
+  sheet.classList.toggle('full', !!k);
+  const go = v => { if (busyUp) return; if (KINDS[v]) history.pushState({ vlib: 1 }, ''); view = v; draw(); };
   h.append(el('h3', '', view === 'voice' ? '🎙️ الرسائل الصوتية' : k ? k[0] + ' ' + k[1] : '📚 المكتبة'), btn('✕', () => { if (!busyUp) close(); })); s.append(h);
-  if (k) s.append(btn('→ رجوع', () => go('home')));
+  if (k) s.append(btn('→ رجوع للمكتبات', () => history.state?.vlib ? history.back() : go('home')));
   if (view === 'home') {
-    const t = el('div', 'vt');
+    const t = el('div', 'vt'), top = el('div', 'vban vhead');
+    top.append(el('i', '', '📚'), el('b', '', 'مكتبتك كلها في مكان واحد'), el('small', '', 'اختار قسم وابدأ رحلتك 🌟'));
+    sheet.classList.add('full'); s.append(top);
     for (const [key, [icon, name, a, b]] of Object.entries(KINDS)) {
       const x = btn('', () => go(key)); x.style.setProperty('--a', a); x.style.setProperty('--b', b);
-      x.append(el('i', '', icon), el('b', '', name), el('span', '', String(of(key).length))); t.append(x);
+      const info = el('span'); info.append(el('b', '', name), el('small', '', { audio: 'محاضرات ومقاطع تسمعها', book: 'كتب المنهج', general: 'كتب برّه المنهج' }[key]));
+      x.append(el('i', '', icon), info, el('em', '', String(of(key).length))); t.append(x);
     }
     const app = el('a', '', '📲 حمّل تطبيق المنصة (APK)'); app.href = '/app.apk';
     if (data.apk) t.append(app);
@@ -343,12 +380,13 @@ function draw() {
     const g = el('div', view === 'audio' ? '' : 'vg'), find = el('input'), cards = of(view).map(v => [v.title, v.type === 'link' ? linked(v) : view === 'audio' ? player(v) : book(v, view)]);
     find.placeholder = '🔎 دوّر بالاسم'; find.oninput = () => cards.forEach(([t, c]) => { c.hidden = !t.toLowerCase().includes(find.value.trim().toLowerCase()); });
     const hero = el('div', 'vban'); hero.style.setProperty('--a', k[2]); hero.style.setProperty('--b', k[3]);
-    hero.append(el('i', '', k[0]), el('b', '', view === 'audio' ? 'اسمع وذاكر في أي وقت' : 'اقرأ وزوّد معلوماتك'), el('small', '', 'عدد المحتويات: ' + cards.length));
+    hero.append(el('i', '', k[0]), el('b', '', { audio: 'اسمع وذاكر، كل دقيقة بتفرق 💪', book: 'كل صفحة بتقرّبك من القمة 🏆', general: 'اقرأ برّه المنهج ووسّع أفقك 🚀' }[view]), el('small', '', 'عدد المحتويات: ' + cards.length));
     g.append(...cards.map(x => x[1])); s.append(hero, find, g);
   }
   if (view !== 'home' && !of(view).length) s.append(el('p', '', 'لسه مفيش حاجة هنا'));
   sheet.replaceChildren(s);
 }
 setInterval(() => document.documentElement.classList.toggle('vbusy', !!document.querySelector('.mp.pl,.mp.fsx')), 1000);
-setInterval(() => { paintHome(); paintAdmin(); }, 1000); addEventListener('beforeunload', e => { if (rec || blob || busyUp) e.preventDefault(); }); setInterval(load, 20000); document.addEventListener('visibilitychange', load); load();
+setInterval(() => { paintHome(); paintAdmin(); }, 1000); addEventListener('beforeunload', e => { if (rec || blob || busyUp) e.preventDefault(); }); addEventListener('popstate', () => { if (sheet && KINDS[view] && !busyUp) { document.querySelector('.vpdf')?.remove(); view = 'home'; draw(); } });
+setInterval(load, 20000); document.addEventListener('visibilitychange', load); load();
 })();
