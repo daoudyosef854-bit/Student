@@ -741,7 +741,7 @@ body{background:radial-gradient(900px 520px at 100% -8%,#c9d4ff55,transparent 60
 @media (max-width:640px){.nh .subs>div{grid-template-columns:1fr 1fr!important;gap:12px!important}.nh .subs>div>a{min-height:150px;padding:16px 14px 14px!important;border-radius:22px!important}.nh .subs>div>a>b{font-size:1rem}}
 @media (max-width:0px){.nh .subs>div>a{animation:none}}
 </style>
-<script src="/live.js" defer></script>
+<script src="/live.js" defer></script><script src="/voice.js" defer></script>
 <style>#lvB[hidden]{display:none!important}
 /* وضع السرعة: بدون خلفيات متحركة ولا تأثيرات تقيلة */
 .fx,#cv,#geo .eq{display:none!important}
@@ -874,7 +874,7 @@ function render0(a=true){anim=a;document.body.classList.remove('adm');const h=lo
  if(h==='#/grade'&&adm&&!stu)gradeView();else if(h==='#/admin'&&adm&&!stu)adminView();else{if(h==='#/chat')chatView();else if(h==='#/sum')sumView();else if(h==='#/sched')schedView();else if(h==='#/me')meView();else if(h.startsWith('#/s/'))subjView(h.slice(4));else if(h==='#/seen')seenView();else if(h.startsWith('#/q/'))quizView(h.slice(4));else homeView();sideSubjects();document.querySelectorAll('[data-to]').forEach(e=>anim?cnt(e,+e.dataset.to):(e.textContent=e.dataset.to))}}
 let _al=0;function adminLazy(){if(_al)return;_al=setTimeout(()=>{_al=0;if(cur==='admin')adminLists()},1500)}
 let _rf=0;function refresh(){if(_rf)return;_rf=requestAnimationFrame(()=>{_rf=0;refreshNow()})}
-function refreshNow(){if(cur==='auth')return;if(document.querySelector('.mp.eng'))return;if(cur==='admin'){adminLazy();return}if(cur==='chat'){chatMsgs();return}if(cur==='me'||cur==='quiz')return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.keep)return;if([...document.querySelectorAll('video')].some(v=>!v.paused))return;render(false)}
+function refreshNow(){if(cur==='auth')return;if(document.querySelector('.mp.eng'))return;if(cur==='admin'){adminLazy();return}if(cur==='chat'){chatMsgs();return}if(cur==='me'||cur==='quiz')return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.keep)return;if([...document.querySelectorAll('video')].some(v=>!v.paused)||document.querySelector('.mp.pl,.mp.fsx,.vpdf')||[...document.querySelectorAll('audio')].some(a=>!a.paused))return;render(false)}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ---- views ---- */
@@ -1299,7 +1299,7 @@ function mpFrac(el,e){const r=el.querySelector('.mptr').getBoundingClientRect();
 addEventListener('fullscreenchange',()=>{const fe=document.fullscreenElement;document.querySelectorAll('.mp').forEach(m=>{m.classList.toggle('isfs',m===fe);const b=m.querySelector('.mpfs');if(b)b.textContent=m===fe||m.classList.contains('fsx')?'✕':'⛶'});if(!fe){try{screen.orientation.unlock()}catch(x){}}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a^="mp"]');if(!b)return;const el=b.closest('.mp')||(b.closest('.mpw')&&b.closest('.mpw').querySelector('.mp'));if(!el)return;const a=b.dataset.a;
  if(a==='mpseek')return;e.stopPropagation();
- if(a==='mpp'){if(el._wi&&b.classList.contains('mpo')){el._wi=0;return}mpWake(el);mpToggle(el)}
+ if(a==='mpp'){if(b.classList.contains('mpo')){if(el._tap){clearTimeout(el._tap);el._tap=0;mpFs(el);return}const w=el._wi;el._wi=0;el._tap=setTimeout(()=>{el._tap=0;if(!w){mpWake(el);mpToggle(el)}},280);return}mpWake(el);mpToggle(el)}
  else if(a==='mpfs'){mpFs(el);setTimeout(()=>{const x=el.querySelector('.mpfs');if(x)x.textContent=(document.fullscreenElement===el||el.classList.contains('fsx'))?'✕':'⛶'},120)}
  else if(a==='mpback'){mpSeek(el,(el._t||0)-5)}
  else if(a==='mpfwd'){mpSeek(el,(el._t||0)+5)}

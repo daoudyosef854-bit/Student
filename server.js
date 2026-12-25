@@ -70,7 +70,9 @@ DB.qst = DB.qst || {};   // وقت بداية كل طالب في الكويز ا
 DB.wisdom = DB.wisdom || { on: false, title: '', text: '', code: '', img: '', ts: 0, opened: {} };
 if (wp) { DB.vapid = DB.vapid || wp.generateVAPIDKeys(); wp.setVapidDetails('mailto:admin@students.app', DB.vapid.publicKey, DB.vapid.privateKey); }
 // إرسال إشعار لكل أجهزة الطلاب المشتركين (الأدمن مستثنى إلا لو NOTIFY_ADMIN=1 أو إشعار تجريبي)
+const inMaint = () => Object.values((DB.c && DB.c.settings) || {}).some(s => s && s.nologin);
 function addNotice(kind, title, text, url, only) {
+  if (kind !== 'mnt' && only !== 'admin1' && inMaint()) return;
   try {
     DB.notices = DB.notices || [];
     DB.notices.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), kind, title: String(title || '').slice(0, 120), text: String(text || '').slice(0, 500), url: url || '/', to: only || 'all', by: SUP });
@@ -84,7 +86,7 @@ function notify(kind, title, text, url, withAdmin, only) {
   if (head.startsWith(BRAND)) head = head.slice(BRAND.length).replace(/^[:\s]+/, '');
   title = head;
   if (kind !== 'test') addNotice(kind, title, text, url, only);   // إشعار إجباري داخل المنصة (يظهر لكل طالب ولازم يضغط «تمام»)
-  if (!wp) return;
+  if (!wp || (kind !== 'mnt' && kind !== 'test' && only !== 'admin1' && inMaint())) return;
   const p = JSON.stringify({ title: BRAND, body: [head, String(text || '')].filter(Boolean).join('\n'), url: url || '/', tag: kind + '-' + Date.now(), kind, ts: Date.now() });
   for (const [k, sub] of Object.entries(DB.push)) {
     if (only && sub.u !== only) continue;
@@ -209,6 +211,8 @@ function write(uid, { c, i, d }) {
   if (c === 'msgs' && uid === 'admin1' && d && !old && d.kind !== 'rem' && d.uid) setImmediate(() => notify('msg', BRAND + ' بعتلك رسالة 📩', String(d.text || '').slice(0, 160), '/', false, String(d.uid)));
   if (uid === 'admin1' && d) { const oc = old ? JSON.parse(JSON.stringify(old)) : old, dc = JSON.parse(JSON.stringify(d)); setImmediate(() => triggers(c, i, dc, oc)); }
   if (uid !== 'admin1' && d && (c === 'answers' || c === 'subs')) essayAlert(d.name, uid, d.qid);
+  const kindName = { items: 'محتوى', subjects: 'مادة', quizzes: 'كويز', summaries: 'ملخص', announcements: 'إعلان' }[c];
+  if (!d && old && uid === 'admin1' && kindName) addNotice('del', 'تم حذف ' + kindName + ' 🗑️', String(old.title || old.name || old.text || ''), '/');
   if (d) col[i] = d; else delete col[i];
   ver[c] = Math.max(Date.now(), ver[c] + 1); save(); return true;
 }
@@ -377,8 +381,11 @@ const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png'
 const OFFLINE = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مفيش إنترنت</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#0a1230;color:#fff;font:16px/1.8 Tahoma,sans-serif"><div style="padding:24px"><img src="/icon-192.png" alt="" width="96" height="96"><h2>مفيش إنترنت دلوقتي</h2><p>اتأكد من الشبكة وجرّب تاني.</p><button onclick="location.reload()" style="border:0;border-radius:14px;padding:12px 28px;font:700 1rem Tahoma;background:#ffc933;color:#1a1300">إعادة المحاولة</button></div>';
 // الصور: من أول مستوى لو مرفوعة هناك (الرفع من الموبايل)، وإلا من public/
 const pub = (f, sub) => { const top = path.join(__dirname, f); return fs.existsSync(top) ? top : path.join(__dirname, 'public', sub || '', f); };
+const voice = require('./voice-server')({ db: () => DB, DIR, who, isAdmin, json, save, addNotice, notify, inMaint });
+setImmediate(() => { server.requestTimeout = 6 * 3600e3; });
 const server = http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
+  if (voice(req, res, url)) return;
   if (url === '/api/db' && req.method === 'GET') {
     const uid = who(req), seen = new URLSearchParams(req.url.split('?')[1] || ''), out = {}, adm = uid === 'admin1';
     for (const c of COLS) {
@@ -595,14 +602,14 @@ const server = http.createServer(async (req, res) => {
   if (url === '/api/live/recs/edit' && req.method === 'POST') {
     if (!isAdmin(req)) return json(res, 401, { ok: false });
     const b = await body(req), it = DB.c.items[b.id]; if (!it || !it.live) return json(res, 404, { ok: false });
-    if (b.del) delete DB.c.items[b.id]; else if (String(b.title || '').trim()) it.title = String(b.title).trim().slice(0, 150);
+    if (b.del) { addNotice('del', 'تم حذف محتوى 🗑️', String(it.title || ''), '/'); delete DB.c.items[b.id]; } else if (String(b.title || '').trim()) it.title = String(b.title).trim().slice(0, 150);
     ver.items = Math.max(Date.now(), ver.items + 1); save(); return json(res, 200, { ok: true });
   }
   if (url === '/api/notices/feed') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, { list: (DB.notices || []).filter(n => (n.to === 'all' || n.to === uid) && Date.now() - n.ts < 6 * 3600e3).slice(-60).reverse() }); }
   if (url === '/api/notices' && req.method === 'GET') {
     const uid = who(req); if (!uid) return json(res, 401, {});
     const since = +new URLSearchParams(req.url.split('?')[1] || '').get('since') || 0;
-    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.ts > since && Date.now() - n.ts < 6 * 3600e3 && (n.to === 'all' || n.to === uid)).slice(0, 30) });
+    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.kind !== 'del' && n.ts > since && Date.now() - n.ts < 6 * 3600e3 && (n.to === 'all' || n.to === uid)).slice(0, 30) });
   }
   if (url === '/api/notices/users') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.users).filter(([k, u]) => k !== 'admin1' && u && !u.banned).map(([id, u]) => ({ id, name: u.name || id })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')) }); }
   if (url === '/api/notices/send' && req.method === 'POST') {
