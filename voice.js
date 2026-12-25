@@ -130,6 +130,7 @@ async function reader(v, paths) {
     cv.width = vp.width; cv.height = vp.height; cv.style.width = base.width + 'px'; cv.style.height = base.height + 'px';
     num.textContent = page + ' / ' + doc.numPages; range.value = page; stage.scrollTop = 0;
     task = p.render({ canvasContext: cv.getContext('2d'), viewport: vp }); task.promise.catch(() => {});
+    document.querySelector('.vword')?.remove();
     if (!pane.hidden) translate();
   };
   const pane = el('div', 'vtran'); pane.hidden = true; pane.dir = 'rtl'; pane.lang = 'ar';
@@ -143,7 +144,27 @@ async function reader(v, paths) {
     for (let i = 0; i < 2; i++) { for (const way of ways) { try { const t = await way(); if (t) return t; } catch (e) {} } await new Promise(ok => setTimeout(ok, 1200)); }
     throw new Error('translate');
   };
-  const jobs = {};
+  const jobs = {}, src = {};
+  const TERMS = { heat: 'الحرارة', temperature: 'درجة الحرارة', matter: 'المادة', mass: 'الكتلة', weight: 'الوزن', density: 'الكثافة', force: 'القوة', work: 'الشغل', energy: 'الطاقة', power: 'القدرة', pressure: 'الضغط', stress: 'الإجهاد', strain: 'الانفعال', elasticity: 'المرونة', viscosity: 'اللزوجة', velocity: 'السرعة المتجهة', speed: 'السرعة', acceleration: 'العجلة (التسارع)', momentum: 'كمية الحركة', torque: 'عزم الدوران', moment: 'العزم', dimension: 'البُعد', dimensions: 'الأبعاد', dimensionless: 'عديم الأبعاد', unit: 'وحدة', quantity: 'كمية', modulus: 'معامل المرونة', coefficient: 'معامل', expansion: 'التمدد', conduction: 'التوصيل', convection: 'الحمل', radiation: 'الإشعاع', tension: 'الشد', fluid: 'مائع', flow: 'السريان', buoyancy: 'قوة الطفو', capacity: 'السعة', 'surface tension': 'التوتر السطحي', 'specific heat': 'الحرارة النوعية', 'latent heat': 'الحرارة الكامنة', 'heat capacity': 'السعة الحرارية', 'bulk modulus': 'معامل المرونة الحجمي', "young's modulus": 'معامل يونج', 'shear modulus': 'معامل القص', 'thermal conductivity': 'الموصلية الحرارية' };
+  const clean = w => w.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+  const lookup = async (word, next) => {
+    const w = clean(word), two = w + ' ' + clean(next || ''), key = TERMS[two] ? two : w;
+    if (!w) return;
+    document.querySelector('.vword')?.remove();
+    const card = el('div', 'vword'), out = el('p', '', TERMS[key] || 'جاري البحث…');
+    card.append(btn('✕', () => card.remove()), el('b', '', key), out); pane.parentNode.append(card);
+    if (TERMS[key]) return out.before(el('small', '', 'المصطلح العلمي'));
+    try {
+      const j = await (await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=bd&q=' + encodeURIComponent(w))).json();
+      out.textContent = j[0][0][0];
+      (j[1] || []).forEach(g => card.append(el('small', '', 'معاني تانية: ' + g[1].slice(0, 5).join('، '))));
+    } catch (e) { out.textContent = 'تعذر البحث، جرّب تاني'; }
+  };
+  const original = line => {
+    const d = el('div', 'vsrc'), words = line.split(/\s+/); d.dir = 'ltr'; d.lang = 'en';
+    words.forEach((w, i) => { const s = el('span', '', w); s.onclick = () => lookup(w, words[i + 1]); d.append(s, ' '); });
+    return d;
+  };
   const load = n => jobs[n] ||= (async () => {
     const items = (await (await doc.getPage(n)).getTextContent()).items;
     let text = '', prev = null;
@@ -160,6 +181,7 @@ async function reader(v, paths) {
       text += i.str; prev = { y, h, end: x + i.width };
     }
     text = text.normalize('NFKC').trim();
+    src[n] = text.split('\n').map(t => t.trim()).filter(Boolean);
     const parts = [''];
     for (const s of text.split(/(?<=[.!?\n])/)) for (const piece of s.match(/[\s\S]{1,3000}/g) || []) { if ((parts[parts.length - 1] + piece).length > 3000) parts.push(''); parts[parts.length - 1] += piece; }
     weak = false; const key = 'vtr3_' + v.id + '_' + n;
@@ -173,14 +195,17 @@ async function reader(v, paths) {
       const out = await load(n); if (n !== page) return;
       if (!out) return pane.replaceChildren(el('p', '', 'الصفحة دي صورة (سكانر) ومفيهاش نص يتترجم'));
       const art = el('div', 'vpage'); art.append(el('h4', '', 'صفحة ' + n));
-      out.split('\n').map(t => t.trim()).filter(Boolean).forEach(t => art.append(el(t.length < 60 && !/[.،؟!]$/.test(t) ? 'h5' : 'p', '', t)));
+      art.append(el('p', 'vtip', 'دوس على أي كلمة إنجليزي تعرف معناها'));
+      const ar = out.split('\n').map(t => t.trim()).filter(Boolean), en = src[n] || [], pair = ar.length === en.length;
+      ar.forEach((t, k) => { art.append(el(t.length < 60 && !/[.،؟!]$/.test(t) ? 'h5' : 'p', '', t)); if (pair && /[a-z]{2}/i.test(en[k])) art.append(original(en[k])); });
+      if (!pair) en.forEach(t => art.append(original(t)));
       pane.replaceChildren(art);
       if (n < doc.numPages) load(n + 1).catch(() => {});
     } catch (e) { if (n === page) pane.replaceChildren(el('p', '', 'خدمة الترجمة مشغولة دلوقتي، جرّب كمان شوية'), btn('🔁 حاول تاني', translate)); }
   };
   const trBtn = btn('🌐 ترجم الصفحة للعربي', () => { if (!doc) return; pane.hidden = !pane.hidden; box.classList.toggle('vtrmode', !pane.hidden); stage.hidden = !pane.hidden; trBtn.textContent = pane.hidden ? '🌐 ترجم الصفحة للعربي' : '📄 ارجع للصفحة الأصلية'; if (!pane.hidden) translate(); else show(page); });
   trBtn.className = 'vtrb';
-  const shut = () => { turn++; task?.cancel(); doc?.destroy(); box.remove(); };
+  const shut = () => { document.querySelector('.vword')?.remove(); turn++; task?.cancel(); doc?.destroy(); box.remove(); };
   range.onchange = () => show(+range.value);
   top.append(btn('✕', shut), el('span', '', v.title), btn('➖', () => { if (!pane.hidden) return pane.style.fontSize = Math.max(.9, (parseFloat(pane.style.fontSize) || 1.15) - .1) + 'rem'; zoom = Math.max(1, zoom - .25); show(page); }), btn('➕', () => { if (!pane.hidden) return pane.style.fontSize = Math.min(2, (parseFloat(pane.style.fontSize) || 1.15) + .1) + 'rem'; zoom = Math.min(3, zoom + .25); show(page); }));
   const orig = el('a', '', '📄 الملف الأصلي'); orig.href = '/api/voice/' + v.id; orig.target = '_blank';
