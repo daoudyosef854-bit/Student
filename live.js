@@ -809,10 +809,10 @@ function headerBtn() {
 /* ---------- تثبيت التطبيق ---------- */
 function appCard() {
   if (matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement || navigator.standalone || Q('#lvapp') || Q('.stx.on,.lvov.on')) return;
-  const day = new Date().toDateString(); try { if (localStorage.getItem('lvapp') === day) return } catch (e) { }
+  const day = new Date().toDateString(); try { if (localStorage.getItem('lvapp')) return } catch (e) { }
   const d = document.createElement('div'); d.id = 'lvapp';
   d.innerHTML = '<img src="/icon-192.png" alt=""><div><b>ثبّت تطبيق المنصة</b><small>يفتح من شاشة موبايلك بملء الشاشة</small></div><button type="button" class="in">تثبيت</button><button type="button" class="no" aria-label="إغلاق">✕</button>';
-  document.body.appendChild(d);
+  document.body.appendChild(d); try { localStorage.setItem('lvapp', day) } catch (e) { }
   const close = () => { try { localStorage.setItem('lvapp', day) } catch (e) { } d.remove() };
   d.querySelector('.no').onclick = close; d.querySelector('.in').onclick = () => { close(); const b = Q('#instB'); if (b) b.click() };
 }

@@ -1436,7 +1436,7 @@ function vprog(el,t,d){if(!d||!isFinite(d))return;const id=el.dataset.id,p=Math.
 /* ===== مشغّل الفيديو v20 ===== */
 function vp(x){const s=x.yt?`data-yt="${esc(x.yt)}"`:`data-src="${esc(x.url)}"`;
 return `<div class="mpw"><div class="mp" tabindex="0" data-id="${esc(x.id)}" ${s}><div class="mps"></div><div class="mpo" data-a="mpp"></div><button class="mpbig" data-a="mpp" aria-label="تشغيل">▶</button><div class="mpld" aria-hidden="true"></div><div class="mpmsg" hidden></div><div class="mpbar"><button class="mpb mppp" data-a="mpp" aria-label="تشغيل / إيقاف">▶</button><span class="mpt mpc">0:00</span><div class="mptr" data-a="mpseek" role="slider" aria-label="شريط التقدّم"><i class="mpf"></i><b class="mpk"></b></div><span class="mpt mpd">0:00</span><button class="mpb mpsp" data-a="mpsp" aria-label="سرعة التشغيل">1×</button><button class="mpb mpfs" data-a="mpfs" aria-label="ملء الشاشة">⛶</button></div></div><div class="mpx"><button class="mpq" data-a="mpback" aria-label="رجوع 5 ثواني"><i>⏪</i><span>5 ث</span></button><button class="mpq" data-a="mpfwd" aria-label="تقديم 5 ثواني"><i>⏩</i><span>5 ث</span></button><button class="mpq wd" data-a="mpwd" aria-label="تكبير بعرض الشاشة"><i>⇔</i><span>تكبير بعرض الشاشة</span></button><button class="mpq" data-a="mpfs" aria-label="ملء الشاشة"><i>⛶</i><span>ملء الشاشة</span></button></div></div>`}
-const MPS=[1,1.25,1.5,2,0.75];
+const MPS=[1,1.25,1.5,1.75,2,0.75];
 function mpUi(el,pl){el._pl=pl;el.classList.toggle('pl',pl);document.documentElement.classList.toggle('vplay',!!document.querySelector('.mp.pl'));if(pl)el.classList.add('eng');const t=pl?'⏸':'▶';el.querySelectorAll('.mppp,.mpbig').forEach(b=>b.textContent=t);mpWake(el)}
 function mpWake(el){el.classList.remove('idle');clearTimeout(el._it);if(el._pl)el._it=setTimeout(()=>el.classList.add('idle'),2800)}
 function mpMsg(el,h){const m=el.querySelector('.mpmsg');if(!h){m.hidden=true;m.innerHTML='';return}m.innerHTML=h;m.hidden=false}
@@ -1986,7 +1986,7 @@ function mathScene0(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d
   g.shadowBlur=0;g.textAlign='center';P.forEach(p=>{p.y-=p.v;p.a+=.02;if(p.y<-.1){p.y=1.1;p.x=Math.random()}g.globalAlpha=.16+.16*Math.sin(p.a);g.fillStyle='#fff';g.font=`600 ${p.z}px Readex Pro,Cambria,serif`;g.fillText(p.s,p.x*W,p.y*H)});g.globalAlpha=1;
   t+=.016;if(!still)requestAnimationFrame(f)};f()}
 function epi(){mathScene(document.getElementById('mx'))}
-function welcomeX(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
+function welcomeX(){if(!me)return;const k='wlx_'+me.uid;try{if(localStorage.getItem(k))return;localStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
  const w=document.createElement('div');w.id='wlc';w.className='wp';w.setAttribute('role','dialog');
  w.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wp-card"><div class="wp-av"><b>${esc([...fn][0]||'؟')}</b></div><small>${gr}</small><h1>أهلاً بك يا <span class="nm">${esc(fn)}</span></h1><p>${esc(SET.title||DT)} — رحلتك في الرياضيات تبدأ من هنا</p><div class="wp-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wp-bar"><i></i></div><div class="wp-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;
@@ -3622,5 +3622,22 @@ html body #main .nh .top1 figure.ydscene svg.sr{display:block!important;position
 html body #main .nh .top1 figure.ydscene~*{position:relative!important;padding:14px 16px 18px!important;margin:0!important;text-align:center}
 </style>
 <script>(()=>{const Q=["كل شروق فرصة جديدة", "ابدأ دلوقتي ومتأجلش", "خطوة كل يوم توصلك للقمة", "صلِّ على النبي ﷺ", "تعبك النهارده فرحة بكرة", "أنت أقدر مما تتخيل", "النجاح بيحب المجتهدين", "صلِّ على النبي ﷺ", "مسألة ورا مسألة هتبقى شاطر", "الغلط أول طريق الفهم", "ذاكر بهدوء وثق في نفسك", "صلِّ على النبي ﷺ", "حلمك يستاهل تعبك", "متقارنش نفسك غير بنفسك", "القليل الدائم بيعمل الكتير", "صلِّ على النبي ﷺ", "ركز النهارده وافرح بكرة", "الصعب بيسهل بالتكرار", "قوم تاني، لسه قدامك فرصة", "صلِّ على النبي ﷺ", "اكتب وافهم وبعدين حل", "كل محاضرة بتقربك من هدفك", "توكل على الله وابدأ", "صلِّ على النبي ﷺ", "اللي بيزرع اجتهاد بيحصد نجاح", "مفيش مستحيل مع المحاولة", "فخر أهلك يستاهل المجهود", "صلِّ على النبي ﷺ", "الوقت كنز، استغله", "افتكر إنت بدأت ليه", "إنت قدها وقدود", "صلِّ على النبي ﷺ", "بطل الغد بيذاكر النهارده", "اسأل ومتتكسفش", "ربنا مبيضيعش تعب حد", "صلِّ على النبي ﷺ"];let i=0;setInterval(()=>{if(document.hidden)return;const t=Q[i=(i+1)%Q.length];const E=document.querySelectorAll('.ydquote');E.forEach(e=>e.style.opacity=0);setTimeout(()=>E.forEach(e=>{e.textContent=t;e.setAttribute('fill',t.includes('النبي')?'#ffd76a':'#fff');e.style.opacity=1}),450)},4500)})();</script>
+<style id="ydpro">
+.mp .mpsp{display:inline-flex!important;align-items:center;justify-content:center;flex:none;direction:ltr}
+.ydquote{filter:drop-shadow(0 0 3px #ffb83c) drop-shadow(0 0 9px #ff9a3c99);paint-order:stroke;stroke:#2a1650;stroke-width:3px}
+html.lite .ydquote{filter:none}
+body.adm #main{--g:linear-gradient(135deg,#6d5dfc,#19c8e6)}
+body.adm #main .card{background:linear-gradient(160deg,#17224ff2,#0d1434f2)!important;border:1px solid #7f9cff38!important;border-radius:22px!important;box-shadow:0 14px 34px #00000055,inset 0 1px #ffffff14!important;color:#eef2ff;padding:18px!important;margin-bottom:16px}
+body.adm #main :is(h2,h3,h4){color:#fff;border-inline-start:4px solid #35d6f0;padding-inline-start:10px}
+body.adm #main :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:#0a1030!important;color:#fff!important;border:1px solid #7f9cff44!important;border-radius:14px!important;padding:12px 14px!important;transition:border .2s,box-shadow .2s}
+body.adm #main :is(input,select,textarea):focus{border-color:#35d6f0!important;box-shadow:0 0 0 3px #35d6f033!important;outline:0}
+body.adm #main .btn:not(.ghost):not(.danger){background:var(--g)!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 8px 18px #3b6cf055}
+body.adm #main .btn{transition:transform .15s,filter .15s}body.adm #main .btn:active{transform:scale(.96)}
+body.adm .atabs{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#0d1434e6;border:1px solid #7f9cff33;border-radius:20px}
+body.adm .atab{border-radius:14px!important;border:1px solid #7f9cff33!important;background:#17224f!important;color:#dfe6ff!important;padding:10px 14px!important;transition:.2s}
+body.adm .atab.on{background:linear-gradient(135deg,#6d5dfc,#19c8e6)!important;color:#fff!important;box-shadow:0 6px 18px #19c8e655}
+body.adm .fx,body.adm .fx *{animation:none!important}
+html{scroll-behavior:smooth}
+</style>
 </body>
 </html>
