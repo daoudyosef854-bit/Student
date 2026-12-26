@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b2a78"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="منصة المنسق يوسف محمد"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><script src="/pwa.js"></script>
+<meta name="theme-color" content="#1b2a78"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="منصة المنسق يوسف محمد"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><script>function ydT(f){let t=0;return()=>{if(!t)t=setTimeout(()=>{t=0;f()},250)}}</script>
+<script src="/pwa.js"></script>
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/640x1136.png">
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/splash/1136x640.png">
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/750x1334.png">
@@ -1758,7 +1759,7 @@ new MutationObserver(()=>{addSubjMenu();const f=$('.feat');if(f&&!$('#sgw')&&SUB
 const SVGI={'🏠':'<path class="f" d="M5 10.5V20h14v-9.5"/><path d="M3 11.5L12 4l9 7.5"/><path d="M10 20v-5h4v5"/>','💬':'<path class="f" d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/><circle class="d" cx="8.6" cy="12" r="1.1"/><circle class="d" cx="12.3" cy="12" r="1.1"/><circle class="d" cx="16" cy="12" r="1.1"/>','📝':'<path class="f" d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>','🗓':'<rect class="f" x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle class="d" cx="8" cy="14" r="1.1"/><circle class="d" cx="12" cy="14" r="1.1"/><circle class="d" cx="16" cy="14" r="1.1"/><circle class="d" cx="8" cy="17.4" r="1.1"/>','👤':'<circle class="f" cx="12" cy="8" r="4"/><path class="f" d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6z"/>','📚':'<path class="f" d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h6M8 11h6"/>'};
 const pro=()=>document.querySelectorAll('#menu .lk i,.feat .ic,.fc .ic,.fc>span').forEach(e=>{if(e.dataset.pi||e.children.length)return;const k=[...e.textContent.trim()][0];if(SVGI[k]){e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+SVGI[k]+'</svg>'}e.dataset.pi=1});
 const adminNav=()=>{if(!$('#hcode')||$('#anav'))return;const bx=[...document.querySelectorAll('main .box')].filter(b=>b.querySelector('h3'));if(bx.length<3)return;const n=document.createElement('div');n.id='anav';bx.forEach(b=>{const a=document.createElement('button');a.className='chp';a.textContent=b.querySelector('h3').textContent.trim().slice(0,24);a.onclick=()=>b.scrollIntoView({behavior:'smooth',block:'start'});n.appendChild(a)});bx[0].parentNode.insertBefore(n,bx[0])};
-new MutationObserver(()=>{pro();adminNav()}).observe(document.body,{childList:true,subtree:true});pro();
+new MutationObserver(ydT(()=>{pro();adminNav()})).observe(document.body,{childList:true,subtree:true});pro();
 addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('a,button,[data-a],.sc,.sjc,.lk,.fc,.si,.feat>*'))return;const r=document.createElement('i');r.className='rpl';r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.appendChild(r);setTimeout(()=>r.remove(),700);if(navigator.vibrate)try{navigator.vibrate(8)}catch(x){}},true);
 
 /* ===== v17 JS ===== */
@@ -1793,7 +1794,7 @@ const K=[[/مثلث/,'<path class="dr" pathLength="100" d="M8 40H40V10Z"/><path 
 [/حساب/,w('+',9,22,'pu')+w('−',29,22,'pu')+w('×',9,40,'pu')+w('÷',29,40,'pu')]];
 const f=K.find(k=>k[0].test(n));return `<svg class="mi" viewBox="0 0 48 48" aria-hidden="true">${f?f[1]:'<g class="ro">'+[0,60,120].map(a=>`<ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(${a} 24 24)"/>`).join('')+'</g>'+w('π',18,30,'pu',17)}</svg>`}
 /* دوائر دوارة ترسم موجة (متسلسلة فورييه) */
-let epiOn=null;function epi0(){const c=document.getElementById('mx');if(!c||epiOn===c)return;epiOn=c;const g=c.getContext('2d'),W=c.width=640,H=c.height=300,tr=[],still=matchMedia('(max-width:0px)').matches;let a=0;
+let epiOn=null;function epi0(){const c=document.getElementById('mx');if(!c||epiOn===c)return;epiOn=c;const g=c.getContext('2d'),W=c.width=640,H=c.height=300,tr=[],still=true;let a=0;
 const f=()=>{if(!c.isConnected&&a)return;g.clearRect(0,0,W,H);let x=130,y=150;for(let i=0;i<4;i++){const k=2*i+1,r=80/k;g.strokeStyle='#ffffff55';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,7);g.stroke();const nx=x+r*Math.cos(k*a),ny=y+r*Math.sin(k*a);g.strokeStyle='#ffc933';g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();x=nx;y=ny}
 tr.unshift(y);if(tr.length>360)tr.pop();g.setLineDash([6,6]);g.strokeStyle='#ffffff77';g.beginPath();g.moveTo(x,y);g.lineTo(270,y);g.stroke();g.setLineDash([]);g.strokeStyle='#62e0ff';g.lineWidth=5;g.beginPath();tr.forEach((v,i)=>g.lineTo(270+i,v));g.stroke();a+=.025;if(!still)requestAnimationFrame(f)};
 if(still){for(let i=0;i<250;i++){a+=.025;let v=150;for(let j=0;j<4;j++){const k=2*j+1;v+=80/k*Math.sin(k*a)}tr.unshift(v)}}f()}
@@ -1832,11 +1833,11 @@ const fn=nm2(MY.name)||'بطل';
 $('#main').innerHTML=`<div class="nh"><section class="top1"><figure class="ydscene">${CXS.replace('class="cx sr"','class="sr" preserveAspectRatio="xMidYMid slice"')}</figure><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section><p class="motto">كل محاضرة خطوة، وكل خطوة بتقرّبك من القمة ✨</p>${homeHud(fn)}${resumeCard()}${homeSmart()}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
 ${homeFresh()}<div id="wisbox"></div>${honorsHTML()}</div>`}
 /* سطح رياضي ثلاثي الأبعاد: z = sin(r - t) */
-function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=matchMedia('(max-width:0px)').matches;let t=0;
+function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=true;let t=0;
 const f=()=>{if(!c.isConnected)return;g.clearRect(0,0,W,H);const s=Math.sin(t*.15),co=Math.cos(t*.15);for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const x=i*co-j*s,y=i*s+j*co,r=Math.hypot(i,j),z=Math.sin(r*.7-t*2)*34*Math.exp(-r/20),d=(y+19)/38;g.fillStyle=`hsl(${190+z*3} 95% ${55+z/2}%)`;g.globalAlpha=.3+d*.7;g.beginPath();g.arc(W/2+x*19,H/2+y*8.5-z,1.5+d*2.5,0,7);g.fill()}g.globalAlpha=1;t+=.016;if(!still)requestAnimationFrame(f)};f()}
 
 /* راسم دوال متحرك */
-function plotOld(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(max-width:0px)').matches;
+function plotOld(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=true;
 const F=[['y = sin x',x=>Math.sin(x),'#62e0ff'],['y = x² ÷ 8',x=>x*x/8-1,'#ffc933'],['y = cos 2x',x=>Math.cos(2*x),'#ff7ac8'],['y = x³ ÷ 30',x=>x*x*x/30,'#7dffa8']];let t=still?170:0,k=0;
 const X=x=>W/2+x*52,Y=y=>H/2-y*105,line=(a,b,d,e)=>{g.beginPath();g.moveTo(a,b);g.lineTo(d,e);g.stroke()};
 const f=()=>{if(!c.isConnected)return;const[n,fn,col]=F[k%F.length],p=Math.min(1,t/170),end=-6.5+13*p;g.clearRect(0,0,W,H);g.shadowBlur=0;g.lineWidth=1;g.strokeStyle='#ffffff18';for(let x=W/2%52;x<W;x+=52)line(x,0,x,H);for(let y=H/2%52;y<H;y+=52)line(0,y,W,y);
@@ -1948,7 +1949,7 @@ addEventListener('click',e=>{if(e.target.id==='uinf')return e.target.remove();co
 function vfix(el){if(el._fx||el.dataset.ok!=='1')return;el._fx=1;const m=document.createElement('div');m.className='vmsg';m.hidden=true;el.appendChild(m);const say=t=>{m.innerHTML=t;m.hidden=!t},v=el._v;
  if(v){v.addEventListener('waiting',()=>say('<i class="vsp"></i>جاري التحميل...'));['canplay','playing','loadeddata'].forEach(n=>v.addEventListener(n,()=>say('')));v.addEventListener('loadedmetadata',()=>{const t=el.querySelector('.vpt');if(t&&isFinite(v.duration))t.textContent='0:00 / '+fmt(v.duration)});v.addEventListener('error',()=>say('⚠️ تعذّر تشغيل الفيديو<button class="btn sm" data-a="vretry">🔄 إعادة المحاولة</button>'))}
  else if(el._f)setTimeout(()=>{if(!el._got&&!el.classList.contains('nat')&&!el._pl)say('⏳ لو الفيديو ما ظهرش اضغط 🎬 لتشغيله بالمشغّل الكامل')},7000)}
-new MutationObserver(()=>document.querySelectorAll('.vp[data-ok]').forEach(vfix)).observe(document.body,{childList:true,subtree:true});document.querySelectorAll('.vp[data-ok]').forEach(vfix);
+new MutationObserver(ydT(()=>document.querySelectorAll('.vp[data-ok]').forEach(vfix))).observe(document.body,{childList:true,subtree:true});document.querySelectorAll('.vp[data-ok]').forEach(vfix);
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="vretry"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const el=b.closest('.vp');if(el&&el._v){el._v.load();b.closest('.vmsg').hidden=true}},true);
 addEventListener('playing',e=>{const el=e.target.closest&&e.target.closest('.vp');if(el){const m=el.querySelector('.vmsg');if(m)m.hidden=true}},true);
 
@@ -1959,7 +1960,7 @@ function welcomeX0(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.g
  const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,7500)}
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a="wlgo"],[data-a="wlpush"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const w=$('#wlc');if(a.dataset.a==='wlgo'){w&&w._c&&w._c()}else{enablePush();a.remove()}},true);
-function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(max-width:0px)').matches,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
+function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=true,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
  const f=()=>{if(!c.isConnected)return;g.clearRect(0,0,W,H);g.shadowBlur=0;g.lineWidth=1;g.strokeStyle='#ffffff12';for(let x=W/2%40;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=H/2%40;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   g.strokeStyle='#ffffff30';g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();
   P.forEach(p=>{p.a+=.01;p.y-=p.v;if(p.y<0)p.y=H;g.globalAlpha=.35+.35*Math.sin(p.a);g.fillStyle='#9fe7ff';g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1;
@@ -1972,7 +1973,7 @@ function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)retur
   t+=.016;if(!still)requestAnimationFrame(f)};f()}
 
 /* ===== v5.1: ترحيب احترافي + أنيميشن رياضيات + إعلانات ===== */
-function mathScene0(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=matchMedia('(max-width:0px)').matches,dpr=Math.min(2,devicePixelRatio||1);let W=300,H=200,t=0;
+function mathScene0(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=true,dpr=Math.min(2,devicePixelRatio||1);let W=300,H=200,t=0;
  const fit=()=>{const r=c.getBoundingClientRect();W=r.width||300;H=r.height||200;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)};fit();addEventListener('resize',fit);
  const SY=['π','∑','∫','√','θ','∞','Δ','x²','sin x','f(x)','dy/dx','eˣ','lim','α','≈'],P=[...Array(o.n||16)].map((_,i)=>({s:SY[i%SY.length],x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0007,z:13+Math.random()*20,a:Math.random()*6.3}));
  const f=()=>{if(!c.isConnected){removeEventListener('resize',fit);return}g.clearRect(0,0,W,H);
@@ -2032,7 +2033,7 @@ const SC={
  lissajous:(g,W,H,t,S,X)=>{const cx=W*X,cy=H*.5,A=Math.min(W*.3,H*.42);[[2,3,0],[3,4,1.2],[3,5,2.4]].forEach((q,j)=>{for(let i=0;i<150;i++){const u=t*.8-i*.02;g.fillStyle=`hsla(${190+j*70+i},95%,65%,${.8-i/190})`;g.beginPath();g.arc(cx+A*Math.sin(q[0]*u+q[2]),cy+A*Math.sin(q[1]*u),2.6-i/70,0,7);g.fill()}})},
  cube:(g,W,H,t,S,X)=>{const cx=W*X,cy=H*.5,sc=Math.min(W,H)*.2,V=[],E=[[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];[[1,.55,'#62e0ff',1],[.62,-.8,'#ff7ac8',-1]].forEach(([k,sp,col,d])=>{const P=[];for(let i=0;i<8;i++){let x=(i&1?1:-1)*k,y=(i&2?1:-1)*k,z=(i&4?1:-1)*k;const a=t*sp,b=t*.7*d,x1=x*Math.cos(a)+z*Math.sin(a),z1=-x*Math.sin(a)+z*Math.cos(a),y1=y*Math.cos(b)-z1*Math.sin(b),z2=y*Math.sin(b)+z1*Math.cos(b),f=4/(4+z2);P.push([cx+x1*sc*f*1.4,cy+y1*sc*f*1.4])}g.strokeStyle=col;g.lineWidth=2;E.forEach(e=>{g.beginPath();g.moveTo(...P[e[0]]);g.lineTo(...P[e[1]]);g.stroke()});g.fillStyle='#fff';P.forEach(q=>{g.beginPath();g.arc(q[0],q[1],3,0,7);g.fill()})})}
 };
-function mathScene(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=matchMedia('(max-width:0px)').matches,dpr=Math.min(2,devicePixelRatio||1),S={},X=o.cx||.3,SY=['π','∑','∫','√','θ','∞','Δ','x²','f(x)','dy/dx'],Q=[...Array(o.n||14)].map((_,i)=>({s:SY[i%SY.length],x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0007,z:13+Math.random()*18,a:Math.random()*6.3}));let W=300,H=200,t=0;
+function mathScene(c,o={}){if(!c||c._on)return;c._on=1;const g=c.getContext('2d'),still=true,dpr=Math.min(2,devicePixelRatio||1),S={},X=o.cx||.3,SY=['π','∑','∫','√','θ','∞','Δ','x²','f(x)','dy/dx'],Q=[...Array(o.n||14)].map((_,i)=>({s:SY[i%SY.length],x:Math.random(),y:Math.random(),v:.0004+Math.random()*.0007,z:13+Math.random()*18,a:Math.random()*6.3}));let W=300,H=200,t=0;
  const fit=()=>{const r=c.getBoundingClientRect();W=r.width||300;H=r.height||200;c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);S.p=0};fit();addEventListener('resize',fit);
  const f=()=>{if(!c.isConnected){removeEventListener('resize',fit);return}g.clearRect(0,0,W,H);const k=SC[o.k||(typeof SET!=='undefined'&&SET.anim)||'graphs']||SC.graphs;g.lineWidth=1;g.strokeStyle='#ffffff0d';for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
   try{k(g,W,H,t,S,X)}catch(e){}
@@ -3650,6 +3651,10 @@ html body p.ydquote.z{color:#ffd76a!important}
 html body .ydtxt{fill:#fff!important;font:800 30px 'Readex Pro',Tahoma,sans-serif!important;paint-order:stroke;stroke:#000!important;stroke-width:3px!important;filter:none!important;transition:opacity .45s}
 html body .ydtxt.z{fill:#ffd76a!important}
 html body #main .nh .top1 figure.ydscene svg.sr{aspect-ratio:460/420!important}
+</style>
+<style id="ydperf">
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body *:not(#ydl):not(#ydl *):not(.mp):not(.mp *):not(.vsp),body::before,body::after,html::before,html::after{animation-iteration-count:1!important}
 </style>
 </body>
 </html>

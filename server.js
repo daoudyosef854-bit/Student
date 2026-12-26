@@ -668,6 +668,7 @@ const server = http.createServer(async (req, res) => {
     else return json(res, 400, { ok: false, error: 'مستلم غير صحيح' });
     return json(res, 200, { ok: true, n, devices: wp ? Object.values(DB.push).filter(x => b.to === 'all' ? true : b.to === 'lagging' ? lagList(1).some(l => l[0] === x.u) : x.u === b.to).length : 0 });
   }
+  if (url === '/new') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(fs.readFileSync(path.join(__dirname, 'new.html'))); }
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
 
   if (url === '/api/admin-login' && req.method === 'POST') {
