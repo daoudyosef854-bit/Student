@@ -1830,7 +1830,7 @@ addEventListener('input',e=>{if(e.target.id!=='hfind')return;const q=e.target.va
  box.innerHTML=R.map(r=>`<a href="#/s/${esc(r[0])}">${r[1]} ${esc(r[2])}</a>`).join('')||'<p>مفيش نتائج، جرّب كلمة تانية.</p>'});
 function homeView(){cur='home';setTimeout(welcome,0);setTimeout(plot,0);setTimeout(wisLoad,0);
 const fn=nm2(MY.name)||'بطل';
-$('#main').innerHTML=`<div class="nh"><section class="top1"><figure class="ydscene">${CXS.replace('class="cx sr"','class="sr" preserveAspectRatio="xMidYMid slice"')}</figure><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section><section class="ydth" dir="rtl"><h3>رسالة شكر واعتزاز لطلابنا</h3><div class="b"><i>🌟</i><b>فخور بيكم</b><p>كل واحد فيكم تعبه متشاف ومتقدّر</p></div><small>✦ مع تحيات أ/ يوسف محمد ✦</small></section><p class="motto">كل محاضرة خطوة، وكل خطوة بتقرّبك من القمة ✨</p>${homeHud(fn)}${resumeCard()}${homeSmart()}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
+$('#main').innerHTML=`<div class="nh"><section class="ydth" dir="rtl"><h3>✦ رسالة شكر واعتزاز ✦</h3><div class="b"><i>🌟</i><b>فخور بيكم</b><p>كل واحد فيكم تعبه متشاف ومتقدّر</p></div><small><span>مع تحيات</span><strong>أ/ يوسف محمد</strong></small></section><section class="top1"><figure class="ydscene">${CXS.replace('class="cx sr"','class="sr" preserveAspectRatio="xMidYMid slice"')}</figure><div><p>أهلًا ${esc(fn)} 👋</p><p>${esc(SET.sub||'افهم الرياضيات خطوة بخطوة')}</p></div></section><p class="motto">كل محاضرة خطوة، وكل خطوة بتقرّبك من القمة ✨</p>${homeHud(fn)}${resumeCard()}${homeSmart()}${subSquares()}${homeQuick()}${liveBar()}${annBar()}${SET.notice?`<div class="note">${esc(SET.notice)}</div>`:''}
 ${homeFresh()}<div id="wisbox"></div>${honorsHTML()}</div>`}
 /* سطح رياضي ثلاثي الأبعاد: z = sin(r - t) */
 function oldWave(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,N=13,still=true;let t=0;
@@ -3398,7 +3398,7 @@ html body #main .nh>*{animation:yin .55s both}@keyframes yin{from{opacity:0;tran
 </style>
 <script>
 /* علامة متحركة على الفيديو وإيقاف الترجمة المكتوبة */
-{const n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&n.downlink>=5)document.documentElement.classList.add('hq')}
+{const n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&n.downlink>=5)document.documentElement.classList.add('ydfast')}
 document.querySelector('#ysig span').animate([{backgroundPosition:'0% 0'},{backgroundPosition:'300% 0'}],{duration:5000,iterations:Infinity});
 setInterval(()=>{document.querySelectorAll('.mp').forEach(m=>{if(!m.querySelector('.ywm')){const w=document.createElement('div');w.className='ywm';w.innerHTML='<b>✦ يوسف محمد ✦</b>';m.appendChild(w);
 }
@@ -3443,7 +3443,7 @@ html body .mp .ywm,html body .mp .ywm.l{position:absolute!important;top:7px!impo
 @keyframes yglide{from{left:8px;transform:translateX(0)}to{left:calc(100% - 8px);transform:translateX(-100%)}}
 html body .mp:not(.nat) .mps{container-type:size;overflow:hidden;background-position:center}
 html body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,1);--v:min(100cqw,177.78cqh);inset:auto!important;position:absolute!important;left:calc(50cqw - var(--v) / 2)!important;top:-200px!important;width:calc(var(--v) * var(--k))!important;height:calc((100cqh + 400px) * var(--k))!important;max-width:none!important;max-height:none!important;transform-origin:0 0!important;transform:scale(calc(1 / var(--k)))!important;pointer-events:none!important;background:#000!important}
-@media (min-width:1000px){html.hq body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,2)}}
+@media (min-width:1000px){html.ydfast body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,2)}}
 html body .mp .ywm,html body .mp .ywm.l{left:8px!important;right:8px!important;background:none!important;border:0;box-shadow:none;padding:0;transform:none;animation:yg2 22s ease-in-out infinite alternate!important}
 .ywm b{display:block;width:9em;text-align:center;border-radius:30px;border:1px solid #ffd76a99;background:#141a42cc}
 @keyframes yg2{from{transform:translateX(0)}to{transform:translateX(calc(-100% + 9em))}}
@@ -3663,5 +3663,13 @@ body *:not(#ydl):not(#ydl *):not(.mp):not(.mp *):not(.vsp),body::before,body::af
 .ydth b{font-size:1.5rem}.ydth p{margin:0;font-size:1.05rem;line-height:1.8;color:#e4e9ff}.ydth small{color:#ffe9a8;font-weight:700}
 </style>
 <script>(()=>{const M=[["🌟", "فخور بيكم", "كل واحد فيكم تعبه متشاف ومتقدّر"], ["🤝", "شكرًا لثقتكم", "وجودكم معانا شرف، ونجاحكم هو هدفنا"], ["💪", "إنت قدها", "المسألة الصعبة النهارده هتبقى سهلة بكرة"], ["🚀", "كمّل ومتقفش", "خطوة صغيرة كل يوم بتوصلك بعيد"], ["📚", "مجهودك مش ضايع", "كل ساعة مذاكرة بتقرّبك من حلمك"], ["❤️", "أنتم مصدر فخرنا", "استمروا، والقادم أجمل بإذن الله"], ["🤲", "ربنا يوفقكم", "ذاكروا وتوكلوا على الله"], ["🏆", "القمة مستنياك", "اللي بيتعب النهارده بيفرح بكرة"]];let n=0;setInterval(()=>{const b=document.querySelector('.ydth .b');if(!b||document.hidden)return;b.classList.add('out');setTimeout(()=>{const m=M[n=(n+1)%M.length];['i','b','p'].forEach((t,k)=>b.querySelector(t).textContent=m[k]);b.classList.remove('out')},450)},5000)})();</script>
+<style id="ydelegant">
+html body #main .nh .ydth{position:relative;margin:6px 0 16px!important;padding:22px 16px 18px!important;background:radial-gradient(circle at 50% 0,#3a2f86,#0f1640 68%) padding-box,linear-gradient(135deg,#a8781f,#fff0b8,#a8781f,#fff0b8) border-box!important;box-shadow:0 18px 40px #0008,inset 0 0 0 6px #0f1640,inset 0 0 0 7px #ffd76a55!important}
+html body .ydth h3{letter-spacing:0;color:#ffe9a8!important}
+html body .ydth b{color:#fff!important;font-size:1.7rem!important;text-shadow:0 0 18px #ffc94d88}
+html body .ydth small{display:grid;gap:2px;margin-top:10px;padding-top:12px;border-top:1px solid #ffd76a55}
+html body .ydth small span{color:#cfd6ff;font-size:.9rem;font-weight:500}
+html body .ydth small strong{font-size:1.55rem;font-weight:800;background:linear-gradient(90deg,#d9a63a,#fff3c4,#d9a63a);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
 </body>
 </html>
