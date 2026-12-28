@@ -101,9 +101,6 @@ function draw(x) {
 }
 let st = { open: false, adm: false };
 function card() {
-  document.getElementById('chCard')?.remove(); document.getElementById('gmAdm')?.remove();
-}
-function oldCard() {
   const adm = document.body.classList.contains('adm'), main = document.querySelector('#main');
   let p = document.getElementById('gmAdm');
   if (adm && st.adm && main) {
@@ -120,7 +117,7 @@ function oldCard() {
   const at = m.querySelector('.motto'); if (at) at.after(el); else m.prepend(el);
 }
 async function status() { if (document.hidden || document.querySelector('.mp.pl')) return; const x = await api({ a: 'status' }); if (x && x.status) { st = x; card(); } }
-
+new MutationObserver(card).observe(document.body, { childList: true, subtree: true }); setInterval(status, 8000); status();
 })();
 
 /* تحدي الرياضيات: لاعب واحد، 12 سؤال */

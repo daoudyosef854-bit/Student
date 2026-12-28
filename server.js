@@ -6,7 +6,6 @@ const zlib = require('zlib');
 let cache = {};
 
 const PORT = process.env.PORT || 3000;
-const jsCache = {};
 const INDEX = path.join(__dirname, 'index.html');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';            // اختياري: يحمي إعدادات الأدمن
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '';       // اختياري: لتوليد أسئلة الكويز تلقائيًا
@@ -68,22 +67,22 @@ const body = req => new Promise(r => { let s = ''; req.on('data', c => { s += c;
 const isAdmin = req => who(req) === 'admin1' || (!!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY);
 const view = () => { const m = live(); return { on: cfg.presenceOn, count: m.size, users: cfg.presenceOn ? [...m].slice(0, 40).map(([id, v]) => ({ id, name: v.name })) : [] }; };
 
-async function genQuiz(text, n, kind) {
+async function genQuiz(text, n) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: AI_MODEL, max_tokens: 4000,
-      system: kind ? 'أنت مدرّس رياضيات. اكتب أسئلة بالعربية حسب طلب المعلم، وتأكد من صحة الحل. النوع المطلوب: ' + ({ mc: 'اختيار من متعدد', essay: 'مقالي', mix: 'مختلط' }[kind] || 'اختيار من متعدد') + '. رجّع JSON فقط: {"qs":[{"t":"mc","q":"","o":["","","",""],"a":0},{"t":"essay","q":""}]}' : 'أنت مدرّس رياضيات. اكتب أسئلة اختيار من متعدد بالعربية من نص المحاضرة فقط، لكل سؤال 4 اختيارات وإجابة صحيحة واحدة. رجّع JSON فقط بدون أي شرح: {"qs":[{"q":"...","o":["","","",""],"a":0}]} حيث a رقم الإجابة الصحيحة من 0 إلى 3.',
-      messages: [{ role: 'user', content: 'عدد الأسئلة: ' + n + (kind ? '\n\nطلب المعلم:\n' : '\n\nنص المحاضرة:\n') + text }],
+      system: 'أنت مدرّس رياضيات. اكتب أسئلة اختيار من متعدد بالعربية من نص المحاضرة فقط، لكل سؤال 4 اختيارات وإجابة صحيحة واحدة. رجّع JSON فقط بدون أي شرح: {"qs":[{"q":"...","o":["","","",""],"a":0}]} حيث a رقم الإجابة الصحيحة من 0 إلى 3.',
+      messages: [{ role: 'user', content: 'عدد الأسئلة: ' + n + '\n\nنص المحاضرة:\n' + text }],
     }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error((j.error && j.error.message) || 'AI error');
   const raw = (j.content || []).map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
   const qs = (JSON.parse(raw).qs || [])
-    .filter(x => x && x.q && (x.t === 'essay' || (Array.isArray(x.o) && x.o.length === 4 && x.a >= 0 && x.a <= 3)))
-    .map(x => x.t === 'essay' ? { t: 'essay', q: String(x.q), o: [], img: '' } : { q: String(x.q), o: x.o.map(String), a: +x.a, img: '' });
+    .filter(x => x && x.q && Array.isArray(x.o) && x.o.length === 4 && x.a >= 0 && x.a <= 3)
+    .map(x => ({ q: String(x.q), o: x.o.map(String), a: +x.a, img: '' }));
   if (!qs.length) throw new Error('مفيش أسئلة صالحة');
   return qs;
 }
@@ -155,8 +154,7 @@ function triggers(c, i, d, old) {
   if (c === 'schedule') return notify('sch', BRAND + ' حدّث الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
     { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
-      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true);
-      if (h) (h.top || []).slice(0, 20).forEach((p, i) => notify('ann', BRAND + ' بيهنّيك 🎉', 'مبروك يا ' + String(p.name || 'بطل').slice(0, 40) + '! إنت المركز ' + (i + 1) + ' في «' + String(h.title || 'الأوائل').slice(0, 80) + '» بنسبة ' + (+p.pct || 0) + '% 🏆 اسمك منوّر في الصفحة الرئيسية.', '/', false, p.uid)); }
+      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true); }
     if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضاف إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
     if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
@@ -520,13 +518,6 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: !!wp, devices: n });
   }
   if (url === '/api/push/test' && req.method === 'POST') { if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' }); notify('test', '🔔 إشعار تجريبي', 'كده شكل الرسالة اللي هتوصل للطلاب', '/', true); return json(res, 200, { ok: !!wp }); }
-  if (['/pwa.js', '/live.js', '/voice.js', '/challenge.js'].includes(url)) {
-    const c = jsCache[url] || (jsCache[url] = (() => { const raw = fs.readFileSync(path.join(__dirname, url.slice(1))); return { raw, gz: zlib.gzipSync(raw), tag: '"' + require('crypto').createHash('md5').update(raw).digest('hex') + '"' }; })());
-    const h = { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', ETag: c.tag, Vary: 'Accept-Encoding' };
-    if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, h); return res.end(); }
-    const z = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (z) h['Content-Encoding'] = 'gzip';
-    res.writeHead(200, h); return res.end(z ? c.gz : c.raw);
-  }
   if (url === '/pwa.js') { return fs.readFile(path.join(__dirname, 'pwa.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(OFFLINE); }
   if (/^\/splash\/\d+x\d+\.png$/.test(url)) { return fs.readFile(pub(path.basename(url), 'splash'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
@@ -685,7 +676,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: 'منصة المنسق', start_url: '/', scope: '/', id: '/', display: 'standalone', orientation: 'any', shortcuts: [{ name: 'البث المباشر', url: '/?live=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }], dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', description: 'محاضرات وملفات وكويزات وبث مباشر في مكان واحد', categories: ['education'], icons: [...['192', '512'].flatMap(n => [{ src: '/icon-' + n + '.png?v=2', sizes: n + 'x' + n, type: 'image/png', purpose: 'any' }, { src: '/maskable-' + n + '.png?v=2', sizes: n + 'x' + n, type: 'image/png', purpose: 'maskable' }])], screenshots: [{ src: '/shot-phone.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow' }, { src: '/shot-tablet.png', sizes: '1180x820', type: 'image/png', form_factor: 'wide' }] })); }
   if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(SW_JS); }
-  if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#253eaa"/><path fill="#ffd166" d="M50 15l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1zM42 50h16v30H42z"/><path fill="#fff" d="M23 60h16v20H23zM61 66h16v14H61z"/></svg>'); }
+  if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
   if (url === '/api/ping' && req.method === 'POST') {
     const b = await body(req);
     if (b.id) online.set(String(b.id).slice(0, 40), { name: String(b.name || 'طالب').slice(0, 30), ts: Date.now() });
@@ -715,8 +706,8 @@ const server = http.createServer(async (req, res) => {
     if (!AI_KEY) return json(res, 501, { error: 'ضيف ANTHROPIC_API_KEY في Variables على Railway' });
     const b = await body(req);
     const text = String(b.text || '').slice(0, 12000), n = Math.min(15, Math.max(1, +b.n || 5));
-    if (text.length < (b.prompt ? 8 : 40)) return json(res, 400, { error: 'النص قصير' });
-    try { return json(res, 200, { qs: await genQuiz(text, n, b.prompt ? String(b.kind || 'mc') : '') }); } catch (e) { return json(res, 502, { error: 'فشل التوليد: ' + e.message }); }
+    if (text.length < 40) return json(res, 400, { error: 'النص قصير' });
+    try { return json(res, 200, { qs: await genQuiz(text, n) }); } catch (e) { return json(res, 502, { error: 'فشل التوليد: ' + e.message }); }
   }
 
   fs.stat(INDEX, (err, st) => {
