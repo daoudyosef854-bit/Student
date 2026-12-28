@@ -991,7 +991,7 @@ let AUTHANN=[];
 const authAnn=()=>'';const authAnn0=()=>`<div id="aan" class="aan">${AUTHANN.slice(0,3).map(annCard).join('')}</div>`;
 function loadAuthAnn(){fetch('/api/announce').then(r=>r.json()).then(j=>{AUTHANN=j.list||[];const e=$('#aan');if(e&&cur==='auth')e.outerHTML=authAnn()}).catch(()=>{})}
 function authView(){cur='auth';const lock=flagOn('nosignup'),up=mode==='up'&&!lock,mk=flagOn('monkey')&&mkLeft()>0;
- $('#app').innerHTML=`<div class="authw"><div class="aurora"><i></i><i></i><i></i></div><div class="abrand"><div class="abm">${CXS}</div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p></div>${authAnn()}<div class="box glass rise">
+ $('#app').innerHTML=`<div class="authw"><div class="aurora"><i></i><i></i><i></i></div><div class="abrand"><div class="abm"><canvas class="xnet"></canvas></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p></div>${authAnn()}<div class="box glass rise">
  <div class="tabs"><button class="btn ghost ${up?'':'on'}" data-a="tabin">تسجيل دخول</button>${lock?'':`<button class="btn ghost ${up?'on':''}" data-a="tabup">إنشاء حساب</button>`}</div>
  ${up?'<label>الاسم</label><input id="an" autocomplete="name">':''}<label>رقم التليفون</label><input id="ap" type="tel" inputmode="tel" autocomplete="username">
  <label>كلمة السر</label><input id="aw" type="password" autocomplete="${up?'new-password':'current-password'}">${up?'<label>تأكيد كلمة السر</label><input id="aw2" type="password" autocomplete="new-password">':''}
@@ -1457,7 +1457,7 @@ function hall(){
  <rect x="150" y="54" width="60" height="5" rx="2" fill="#c9a46a"/>${o}</svg>`}
 function oldHero(){const fn=(MY.name||'').trim().split(/\s+/)[0]||'بك',v=ITM.filter(x=>x.kind==='video').length,f=ITM.filter(x=>x.kind==='pdf').length,fs=SUB[0];
  return `<section class="hero2" ${https(SET.hero)?`style="--hb:url('${esc(SET.hero)}')"`:''}>${heroAnim()}<i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><span class="sym s1">∑</span><span class="sym s2">π</span><span class="sym s3">∫</span><span class="sym s4">√</span>
- <div class="h2in"><div class="h2t"><div class="chip2 rise"><span class="wv">👋</span> مرحباً <b>${esc(fn)}</b></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p><div class="h2cta">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة ←</a>`:''}<a class="btn ghost" href="#/chat">💬 محادثة الطلاب</a></div></div><div class="h2m mkscene"><div class="cxw">${CXS}</div></div></div>
+ <div class="h2in"><div class="h2t"><div class="chip2 rise"><span class="wv">👋</span> مرحباً <b>${esc(fn)}</b></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p><div class="h2cta">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة ←</a>`:''}<a class="btn ghost" href="#/chat">💬 محادثة الطلاب</a></div></div><div class="h2m mkscene"><div class="cxw"><canvas class="xnet"></canvas></div></div></div>
  <div class="stats"><div><b data-to="${SUB.length}">0</b><small>مقرر</small></div><div><b data-to="${v}">0</b><small>محاضرة</small></div><div><b data-to="${f}">0</b><small>ملف</small></div></div></section>`}
 /* ===== v4: تقرير درجات الكويزات PDF ===== */
 const loadJs=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
@@ -1844,7 +1844,7 @@ const CXS=`<svg class="cx" viewBox="0 0 460 420"><defs><linearGradient id="cg1" 
 
 function welcomeX0(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
- const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
+ const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art"><canvas class="xnet"></canvas></div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,7500)}
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a="wlgo"],[data-a="wlpush"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const w=$('#wlc');if(a.dataset.a==='wlgo'){w&&w._c&&w._c()}else{enablePush();a.remove()}},true);
 function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(max-width:0px)').matches,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
@@ -3747,23 +3747,44 @@ function xParse(text){
  return{qs:out};
 }
 (()=>{
-const H=[['💡','«إنما الأعمال بالنيات»','متفق عليه'],['📚','«من سلك طريقًا يلتمس فيه علمًا سهّل الله له به طريقًا إلى الجنة»','رواه مسلم'],['🌱','من جدّ وجد، ومن زرع حصد','حكمة'],['📖','«خيركم من تعلّم القرآن وعلّمه»','رواه البخاري'],['⏳','الوقت كالسيف، إن لم تقطعه قطعك','حكمة'],['🚀','«احرص على ما ينفعك، واستعن بالله ولا تعجز»','رواه مسلم'],['🌿','«الكلمة الطيبة صدقة»','متفق عليه'],['🌙','من طلب العلا سهر الليالي','حكمة'],['🤝','«لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه»','متفق عليه'],['✏️','العلم في الصغر كالنقش على الحجر','حكمة']];
 document.head.insertAdjacentHTML('beforeend',`<style>
-#xrot{position:relative;overflow:hidden;margin:14px 0;padding:24px 18px;border-radius:22px;text-align:center;color:#fff;background:linear-gradient(135deg,#141a46,#3b2b8f,#0b6f66);border:2px solid #ffd16688}
-#xrot .xc{animation:xin .7s ease both}#xrot b{display:block;font-size:40px;animation:xfloat 2s ease-in-out infinite alternate}#xrot p{font-size:1.2rem;line-height:1.9;margin:30px 0 8px}#xrot small{color:#ffd166}
-#xrot u{position:absolute;bottom:0;right:0;height:4px;background:#ffd166;animation:xline 7s linear both}
-@keyframes xin{from{opacity:0;transform:translateY(16px) scale(.96)}}@keyframes xline{from{width:0}to{width:100%}}
 #qb2 .opts>*:has(input:checked){background:#1d7a4b44;outline:2px solid #2fd08a;border-radius:12px}#qb2 .opts>*:has(input:checked)::after{content:'✅'}
-.xpaste textarea{width:100%}@media(prefers-reduced-motion:reduce){#xrot *{animation:none!important}}</style>`);
-let k=Math.floor(Math.random()*H.length);
-const paint=()=>{const r=document.getElementById('xrot');if(!r)return;const[e,t,s]=H[k++%H.length];r.innerHTML=`<div class="xc"><b>${e}</b><p>${t}</p><small>${s}</small></div><u></u>`};
-setInterval(()=>{if(!document.hidden)paint()},7000);
+.xpaste textarea{width:100%}@media(prefers-reduced-motion:reduce){}</style>`);
 new MutationObserver(()=>{
- const w=document.getElementById('wisbox');
- if(w&&!document.getElementById('xrot')){w.insertAdjacentHTML('afterend','<div id="xrot"></div>');paint()}
  const q=document.getElementById('qbox');
  if(q&&!q.querySelector('.xpaste')){q.querySelector('h3').insertAdjacentHTML('afterend','<div class="xpaste box"><b>📋 الصق الأسئلة وحط * جنب الإجابة الصح</b><textarea rows="6" placeholder="س: ناتج 2+3 ؟\n4\n* 5\n6\n\nس: عرّف العزم (من غير اختيارات = مقالي)"></textarea><button type="button" class="btn">أضف الأسئلة</button></div>');
   const bx=q.querySelector('.xpaste');bx.querySelector('button').onclick=()=>{const t=bx.querySelector('textarea'),r=xParse(t.value);if(r.err)return toast(r.err);if(!r.qs.length)return toast('الصق الأسئلة الأول');$('#qm').value='t';$('#qp').hidden=true;r.qs.forEach(x=>addQ(x));t.value='';toast('اتضاف '+r.qs.length+' سؤال، راجعهم واضغط احفظ')}}
+}).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== v12.2: تحدي رياضي سريع + أنيميشن شبكة تقنية ===== */
+(()=>{
+document.head.insertAdjacentHTML('beforeend',`<style>
+#xch{margin:14px 0;padding:20px;border-radius:22px;background:linear-gradient(135deg,#0d1436,#152a5c);color:#fff;border:1px solid #3ee6c466;text-align:center}
+#xch p{font-size:1.7rem;font-weight:800;margin:12px 0}#xch .xo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#xch button{padding:14px;border-radius:14px;border:1px solid #ffffff33;background:#ffffff10;color:#fff;font-size:1.2rem;cursor:pointer}#xch button.ok{background:#1d9a63}#xch button.no{background:#c93b4a}
+.xnet{width:100%;height:220px;display:block}</style>`);
+const R=n=>1+Math.floor(Math.random()*n);
+let streak=0;try{streak=+localStorage.getItem('xstreak')||0}catch(e){}
+function ask(){
+ const b=document.getElementById('xch');if(!b)return;const a=R(9)+1,x=R(12),c=R(15);let q,v;
+ [q,v]=[[`${a}س + ${c} = ${a*x+c} ، س = ؟`,x],[`${a} × ${x} − ${c} = ؟`,a*x-c],[`${a}² + ${c} = ؟`,a*a+c]][R(3)-1];
+ const o=new Set([v]);while(o.size<4)o.add(v+R(9)-5);
+ b.innerHTML=`<b>🧠 تحدي سريع — 🔥 ${streak} ورا بعض</b><p dir="rtl"><bdi>${q}</bdi></p><div class="xo">${[...o].sort(()=>Math.random()-.5).map(n=>`<button type="button" data-n="${n}"><bdi dir="ltr">${n}</bdi></button>`).join('')}</div>`;
+ let done=0;b.querySelectorAll('button').forEach(t=>t.onclick=()=>{if(done)return;done=1;const ok=+t.dataset.n===v;streak=ok?streak+1:0;try{localStorage.setItem('xstreak',streak)}catch(e){}
+  t.className=ok?'ok':'no';b.querySelector(`[data-n="${v}"]`).className='ok';setTimeout(ask,1600)})}
+function net(c){
+ const g=c.getContext('2d'),W=c.width=c.clientWidth||320,H=c.height=220,S='∑π∫√Δθ',P=Array.from({length:26},(_,i)=>({x:Math.random()*W,y:Math.random()*H,u:(Math.random()-.5)*.5,v:(Math.random()-.5)*.5,s:i<6?S[i]:''}));
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ (function draw(){if(!c.isConnected)return;g.clearRect(0,0,W,H);
+  P.forEach((p,i)=>{p.x+=p.u;p.y+=p.v;if(p.x<0||p.x>W)p.u*=-1;if(p.y<0||p.y>H)p.v*=-1;
+   for(const q of P.slice(i+1)){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<90){g.strokeStyle=`rgba(62,230,196,${1-d/90})`;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}}
+   g.fillStyle=p.s?'#ffd166':'#8b9cff';if(p.s){g.font='bold 22px sans-serif';g.fillText(p.s,p.x-7,p.y+7)}else{g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill()}});
+  if(!still)requestAnimationFrame(draw)})()}
+new MutationObserver(()=>{
+ const w=document.getElementById('wisbox');
+ if(w&&!document.getElementById('xch')){w.insertAdjacentHTML('afterend','<div id="xch"></div>');ask()}
+ document.querySelectorAll('canvas.xnet:not([data-on])').forEach(c=>{c.dataset.on=1;net(c)});
 }).observe(document.body,{childList:true,subtree:true});
 })();
 </script></body>
