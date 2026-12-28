@@ -889,7 +889,7 @@ html body .vsh .vpl::after{content:'🎵';display:block;position:absolute;inset-
 .vpdf.vtrmode footer a,.vpdf.vtrmode footer button:last-of-type{display:inline-block!important}
 </style>
 </head>
-<body>
+<body><div id="spx" style="position:fixed;inset:0;z-index:100000;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(circle,#26358a,#0b1030);color:#fff;transition:opacity .5s"><img src="/icon-192.png" width="112" alt="" style="border-radius:28px;animation:spz 1.2s ease-in-out infinite alternate"><b id="spt" style="font-size:1.4rem"></b></div><style>@keyframes spz{to{transform:scale(1.1);box-shadow:0 0 44px #3ddcff}}</style><script>spt.textContent=localStorage.splash||document.title;setTimeout(()=>{spx.style.opacity=0;setTimeout(()=>spx.remove(),500)},1400)</script>
 <div id="au" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="ydl" role="status" aria-label="جاري التحميل"><div class="b"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="none" stroke="#ffd76a" stroke-width="5" stroke-linecap="round" stroke-dasharray="470 96"/><path d="M181 50l19 27-32 1z" fill="#ffd76a"/></svg><div class="n" dir="ltr">Yousef<br>Dawoud</div></div></div>
 <style>#ydl{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;background:#0a1230;transition:opacity .3s,visibility .3s}#ydl.off{opacity:0;visibility:hidden;pointer-events:none}#ydl.soft{background:#0a123099;pointer-events:none}#ydl .b{position:relative;width:200px;height:200px;display:grid;place-items:center}#ydl svg{position:absolute;inset:0;width:100%;height:100%;animation:ydr 1.4s linear infinite}#ydl .n{width:128px;height:128px;border-radius:28px;display:grid;place-content:center;text-align:center;background:linear-gradient(145deg,#26317c,#111a4a);border:2px solid #ffd76a;color:#fff;font:700 27px/1.25 Georgia,serif}@keyframes ydr{to{transform:rotate(360deg)}}@media (max-width:0px){#ydl svg{animation-duration:5s}}</style>
@@ -1317,6 +1317,7 @@ async function gradeQ(id){const q=QZ.find(x=>x.id===id);let sc=0;if(!adm&&(RS.so
 let qn=0;
 function addO(d,n,t,img,chk){const r=document.createElement('div');r.className='row orow';if(img)r.dataset.img=img;
  r.innerHTML=`<input type="radio" name="r${n}" style="flex:0 0 20px;width:auto" ${chk?'checked':''}><input class="qo" placeholder="نص الاختيار (أو صورة)"><label class="btn ghost sm">🖼️<input type="file" accept="image/*" hidden data-oimg></label><img class="qthumb" ${img?`src="${img}"`:'hidden'} alt=""><button class="btn ghost sm" type="button" data-orm>✕</button>`;r.querySelector('.qo').value=t||'';d.querySelector('.opts').appendChild(r)}
+window.YX={addQ:s=>addQ(s),get S(){return SET},save:o=>saveSet(o)};
 function addQ(s){const n=qn++,d=document.createElement('div');d.className='box';d.dataset.n=n;
  d.innerHTML=`<select class="qt"><option value="mc">اختيار من متعدد</option><option value="essay">مقالي (تصحيح يدوي)</option></select><input class="qq" placeholder="نص السؤال (اختياري لو فيه صورة)"><div class="row"><label class="btn ghost sm">📷 صورة للسؤال<input type="file" accept="image/*" hidden data-qimg></label><img class="qthumb" hidden alt=""></div><div class="opts"></div><button class="btn ghost sm qadd" type="button">➕ اختيار</button>`;
  $('#qb2').appendChild(d);
@@ -2092,7 +2093,11 @@ addEventListener('change',e=>{const t=e.target;if(t.id==='hmd'||t.id==='hsb'){if
 addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-a="hclose"],[data-a="hpub"],[data-a="hdel"],[data-gj]');if(!t)return;e.stopImmediatePropagation();e.preventDefault();
  if(t.matches('[data-gj]')){const a0=ANS.find(z=>z.id===t.dataset.gj)||{},mine=ANS.filter(x=>x.qid===a0.qid&&x.uid===a0.uid).sort((x,y)=>(x.qi||0)-(y.qi||0));GLST=mine.map(x=>x.id);GI=Math.max(0,GLST.indexOf(t.dataset.gj));gPaint();return}
  if(!adm)return;const q=QZ.find(x=>x.id===($('#qi')||{}).value);
- if(t.dataset.a==='hclose'&&q){await updateDoc(doc(db,'quizzes',q.id),{closed:!q.closed});toast(q.closed?'الكويز اتفتح':'الكويز اتقفل');return}
+ if(t.dataset.a==='hclose'&&q){await updateDoc(doc(db,'quizzes',q.id),{closed:!q.closed});toast(q.closed?'الكويز اتفتح':'الكويز اتقفل');
+ if(!q.closed){const top=[];for(const z of hRank(q).slice(0,20)){const u=USR.find(x=>x.id===z.u)||{};top.push({uid:z.u,name:u.name||'طالب',photo:await shrD(u.photo,128),pct:z.pct,score:z.score,max:z.max})}
+  if(top.length){const title=q.title||'كويز';await saveSet({honors:[...(SET.honors||[]).filter(x=>(x.key||x.qid)!==q.id),{id:'h'+Date.now().toString(36),key:q.id,kind:'q',qid:q.id,title,sub:'',ts:Date.now(),top}].slice(-60)});
+   for(const [k,z] of top.entries())await setDoc(doc(db,'msgs','win_'+q.id+'_'+z.uid),{uid:z.uid,text:'🎉 مبروك يا '+z.name+'! حصلت على المركز '+(k+1)+' في «'+title+'» بنسبة '+z.pct+'% 🏆',ts:Date.now()})}}
+ return}
  if(t.dataset.a==='hdel'){await saveSet({honors:(SET.honors||[]).filter(h=>h.id!==t.dataset.id)});toast('اتشالت من الرئيسية');return}
  if(t.dataset.a==='hpub'){const ids=[...document.querySelectorAll('.hck:checked')].map(x=>x.value);if(!ids.length)return toast('حدد طالب واحد على الأقل');const isC=HMD==='c';if(!isC&&!q)return;t.disabled=true;
   try{const rk=isC?hRankC(HSB):hRank(q),top=[];for(const z of rk){if(!ids.includes(z.u))continue;const u=USR.find(x=>x.id===z.u)||{};top.push({uid:z.u,name:u.name||'طالب',photo:await shrD(u.photo,128),pct:z.pct,...(isC?{n:z.n}:{score:z.score,max:z.max})})}

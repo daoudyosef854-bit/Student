@@ -10,7 +10,7 @@ const INDEX = path.join(__dirname, 'index.html');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';            // اختياري: يحمي إعدادات الأدمن
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '';       // اختياري: لتوليد أسئلة الكويز تلقائيًا
 const crypto = require('crypto');
-const challenge = require('./challenge-server');
+
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
@@ -439,6 +439,15 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
   }
   if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
+  if (url === '/api/quiz/ai' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, {});
+    const key = process.env.ANTHROPIC_API_KEY; if (!key) return json(res, 200, { error: 'ضيف ANTHROPIC_API_KEY في Railway' });
+    try {
+      const b = await body(req), r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(60000), headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: process.env.TRANSLATE_MODEL || 'claude-sonnet-5-6', max_tokens: 8000, system: 'اكتب أسئلة اختبار حسب الطلب كنص عادي فقط. كل سؤال في سطر يبدأ برقمه، وتحته 4 اختيارات كل واحد في سطر يبدأ بـ أ) ب) ج) د)، وضع * في آخر الاختيار الصحيح. بدون مقدمة أو شرح.', messages: [{ role: 'user', content: String(b.p || '').slice(0, 4000) }] }) });
+      const j = await r.json(); if (!r.ok || j.stop_reason !== 'end_turn') throw 0;
+      return json(res, 200, { text: j.content.filter(c => c.type === 'text').map(c => c.text).join('') });
+    } catch (e) { return json(res, 200, { error: 'تعذر التوليد، جرّب طلب أقصر' }); }
+  }
   if (url === '/api/quiz/submit' && req.method === 'POST') {
     const uid = who(req), u = uid && DB.c.users[uid];
     if (!uid || !u || u.banned) return json(res, 401, { ok: false, error: 'سجّل الدخول الأول' });
@@ -621,7 +630,6 @@ const server = http.createServer(async (req, res) => {
     save(); notify('msg', BRAND, 'رسالة دعم جديدة من ' + ((DB.c.users[uid] || {}).name || 'طالب'), '/', false, 'admin1');
     return json(res, 200, { ok: true });
   }
-  if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
   if (url === '/api/translate' && req.method === 'POST') { if (!who(req) && !isAdmin(req)) return json(res, 401, {}); const q = String((await body(req)).q || '').slice(0, 4000); const ai = await translateAI(q, who(req) || 'admin'); const t = ai || await translateAr(q); return t ? json(res, 200, { t, hq: !!ai }) : json(res, 502, {}); }
   if (url === '/books' || url.startsWith('/books?')) { return fs.readFile(pub('books.html'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
