@@ -1317,7 +1317,7 @@ async function gradeQ(id){const q=QZ.find(x=>x.id===id);let sc=0;if(!adm&&(RS.so
 let qn=0;
 function addO(d,n,t,img,chk){const r=document.createElement('div');r.className='row orow';if(img)r.dataset.img=img;
  r.innerHTML=`<input type="radio" name="r${n}" style="flex:0 0 20px;width:auto" ${chk?'checked':''}><input class="qo" placeholder="نص الاختيار (أو صورة)"><label class="btn ghost sm">🖼️<input type="file" accept="image/*" hidden data-oimg></label><img class="qthumb" ${img?`src="${img}"`:'hidden'} alt=""><button class="btn ghost sm" type="button" data-orm>✕</button>`;r.querySelector('.qo').value=t||'';d.querySelector('.opts').appendChild(r)}
-window.YX={addQ:s=>addQ(s),get S(){return SET},save:o=>saveSet(o)};
+window.YX={addQ:s=>addQ(s),get S(){return SET},get U(){return USR},save:o=>saveSet(o)};
 function addQ(s){const n=qn++,d=document.createElement('div');d.className='box';d.dataset.n=n;
  d.innerHTML=`<select class="qt"><option value="mc">اختيار من متعدد</option><option value="essay">مقالي (تصحيح يدوي)</option></select><input class="qq" placeholder="نص السؤال (اختياري لو فيه صورة)"><div class="row"><label class="btn ghost sm">📷 صورة للسؤال<input type="file" accept="image/*" hidden data-qimg></label><img class="qthumb" hidden alt=""></div><div class="opts"></div><button class="btn ghost sm qadd" type="button">➕ اختيار</button>`;
  $('#qb2').appendChild(d);
@@ -1389,7 +1389,7 @@ function mpTime(el,t,d){if(!isFinite(t))return;el._t=t;if(d&&isFinite(d))el._d=d
  const p=Math.min(100,t/d*100);el.querySelector('.mpf').style.width=p+'%';el.querySelector('.mpk').style.left=p+'%';
  el.querySelector('.mpc').textContent=fmt(t);el.querySelector('.mpd').textContent=fmt(d);el.querySelector('.mptr').setAttribute('aria-valuenow',Math.round(p));
  vprog(el,t,d);mpPos(el,t,d);trackView(el.dataset.id)}
-function mpSeek(el,t,bar){t=Math.max(0,t);if(bar&&!adm&&t>(el._t||0)+0.5){toast('التقديم من الشريط مش متاح، تقدر ترجع للخلف بس 🙂');return}const a=mpAllowed(el);if(t>a){t=a;toast('تقدر تقدّم بعد ما تخلّص المحاضرة 🙂')}
+function mpSeek(el,t,bar){t=Math.max(0,t);if(bar&&!adm&&!isDone(el.dataset.id)&&t>(el._t||0)+0.5){toast('التقديم من الشريط مش متاح، تقدر ترجع للخلف بس 🙂');return}const a=mpAllowed(el);if(t>a){t=a;toast('تقدر تقدّم بعد ما تخلّص المحاضرة 🙂')}
  el._sk=1;setTimeout(()=>el._sk=0,600);
  if(el._v)el._v.currentTime=t;else if(el._f)mpCmd(el,'seekTo',[t,true]);
  mpTime(el,t,el._d);el.classList.add('eng')}
@@ -2095,8 +2095,7 @@ addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[
  if(!adm)return;const q=QZ.find(x=>x.id===($('#qi')||{}).value);
  if(t.dataset.a==='hclose'&&q){await updateDoc(doc(db,'quizzes',q.id),{closed:!q.closed});toast(q.closed?'الكويز اتفتح':'الكويز اتقفل');
  if(!q.closed){const top=[];for(const z of hRank(q).slice(0,20)){const u=USR.find(x=>x.id===z.u)||{};top.push({uid:z.u,name:u.name||'طالب',photo:await shrD(u.photo,128),pct:z.pct,score:z.score,max:z.max})}
-  if(top.length){const title=q.title||'كويز';await saveSet({honors:[...(SET.honors||[]).filter(x=>(x.key||x.qid)!==q.id),{id:'h'+Date.now().toString(36),key:q.id,kind:'q',qid:q.id,title,sub:'',ts:Date.now(),top}].slice(-60)});
-   for(const [k,z] of top.entries())await setDoc(doc(db,'msgs','win_'+q.id+'_'+z.uid),{uid:z.uid,text:'🎉 مبروك يا '+z.name+'! حصلت على المركز '+(k+1)+' في «'+title+'» بنسبة '+z.pct+'% 🏆',ts:Date.now()})}}
+  if(top.length){const title=q.title||'كويز';await saveSet({honors:[...(SET.honors||[]).filter(x=>(x.key||x.qid)!==q.id),{id:'h'+Date.now().toString(36),key:q.id,kind:'q',qid:q.id,title,sub:'',ts:Date.now(),top}].slice(-60)});}}
  return}
  if(t.dataset.a==='hdel'){await saveSet({honors:(SET.honors||[]).filter(h=>h.id!==t.dataset.id)});toast('اتشالت من الرئيسية');return}
  if(t.dataset.a==='hpub'){const ids=[...document.querySelectorAll('.hck:checked')].map(x=>x.value);if(!ids.length)return toast('حدد طالب واحد على الأقل');const isC=HMD==='c';if(!isC&&!q)return;t.disabled=true;
