@@ -771,7 +771,7 @@ const NI = { lec: '🎥', file: '📎', quiz: '📝', grade: '🎓', ann: '📢'
 let nq = [], nshown = new Set(), nov = null, nbusy = false;
 function nmodal() { if (nov) return nov; nov = document.createElement('div'); nov.className = 'lvn'; nov.innerHTML = '<div class="lvnc" id="lvnc"><i id="lvni"></i><h3 id="lvnt"></h3><p id="lvnx"></p><div class="a"><button class="ok" id="lvnok"></button><button class="go" id="lvngo" style="display:none">افتح</button></div><small id="lvns"></small></div>'; document.body.appendChild(nov); return nov }
 function nnext() {
-  if (nbusy || !nq.length) return; const n = nq.shift(); nbusy = true; try { const k = 'lvs_' + ME.uid, a = JSON.parse(localStorage.getItem(k) || '[]'); a.push(n.id); localStorage.setItem(k, JSON.stringify(a.slice(-200))) } catch (e) { } nmodal(); nov.classList.add('on');
+  if (nbusy || !nq.length) return; const n = nq.shift(); nbusy = true; api('/api/notices/seen', { id: n.id }); try { const k = 'lvs_' + ME.uid, a = JSON.parse(localStorage.getItem(k) || '[]'); a.push(n.id); localStorage.setItem(k, JSON.stringify(a.slice(-200))) } catch (e) { } nmodal(); nov.classList.add('on');
   Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : n.kind === 'grade' ? 'grade' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
   let sg = Q('#lvnby'); if (!sg) { sg = document.createElement('div'); sg.id = 'lvnby'; Q('#lvnx').after(sg) } sg.textContent = (n.by ? 'مشرف المنصة: ' + n.by + '، ' : '') + new Date(n.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   Q('#lvns').textContent = nq.length ? 'متبقي ' + nq.length + ' إشعار' : ''; const ok = Q('#lvnok'), go = Q('#lvngo'); let c = 2; ok.disabled = true; ok.textContent = 'تمام، فهمت ✅ (' + c + ')';
@@ -780,12 +780,19 @@ function nnext() {
   const done = () => { clearInterval(iv); markRead(n.ts); paintNews(); try { localStorage.setItem('lvn_' + ME.uid, String(n.ts)) } catch (e) { } nov.classList.remove('on'); nbusy = false; setTimeout(nnext, 250) };
   ok.onclick = done; go.onclick = () => { done(); if (/^\/#/.test(n.url)) location.hash = n.url.slice(2); else if (n.url) location.href = n.url };
 }
+function welcome() {
+  if (document.getElementById('wlc')) return;
+  const d = document.createElement('div'); d.id = 'wlc'; d.dir = 'rtl';
+  d.innerHTML = '<div><h2>🌟 أهلًا بيك في المنصة</h2><p>دي تعليمات سريعة تساعدك:</p><ul>' + ['📚 ادخل «المواد» واختار المادة وتابع المحاضرات بالترتيب.', '🎬 كمّل المحاضرة للآخر عشان تتحسب لك.', '📝 الكويز محاولة واحدة.. اتأكد من النت قبل ما تبدأ، وراجع قبل التسليم.', '🔔 فعّل الإشعارات عشان يوصلك كل جديد.', '🔒 حسابك ليك لوحدك، ما تشاركش كلمة السر.', '💬 لو عندك مشكلة كلّمنا من زر الدعم.', '🏆 ذاكر واجتهد، واسمك ممكن ينوّر منصة الأوائل.'].map(t => '<li>' + t + '</li>').join('') + '</ul><p class="sig">مع تحيات أ/ يوسف محمد</p><button type="button">يلا نبدأ 🚀</button></div>';
+  d.querySelector('button').onclick = () => { api('/api/notices/seen', { id: 'welcome' }); d.remove(); };
+  document.body.appendChild(d);
+}
 async function pollNotices() {
   if (!ME || document.hidden) return; const key = 'lvn_' + ME.uid; let since = 0; try { since = +localStorage.getItem(key) || 0 } catch (e) { }
   const j = await api('/api/notices?since=' + since); if (!j) return;
   if (!since) { try { localStorage.setItem(key, String(j.now - 3 * 864e5)); if (localStorage.getItem(key)) return pollNotices() } catch (e) { } }
   let old = []; try { old = JSON.parse(localStorage.getItem('lvs_' + ME.uid) || '[]') } catch (e) { }
-  for (const n of j.list) if (!nshown.has(n.id) && !old.includes(n.id)) { nshown.add(n.id); nq.push(n) } nnext();
+  if (!j.welcomed && !ME.admin) welcome(); for (const n of j.list) if (!nshown.has(n.id) && !old.includes(n.id)) { nshown.add(n.id); nq.push(n) } nnext();
 }
 const b64u = k => { const p = '='.repeat((4 - k.length % 4) % 4), r = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))) };
 async function ensureSub() {

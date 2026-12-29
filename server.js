@@ -6,11 +6,12 @@ const zlib = require('zlib');
 let cache = {};
 
 const PORT = process.env.PORT || 3000;
+const jsCache = {};
 const INDEX = path.join(__dirname, 'index.html');
 const ADMIN_KEY = process.env.ADMIN_KEY || '';            // اختياري: يحمي إعدادات الأدمن
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '';       // اختياري: لتوليد أسئلة الكويز تلقائيًا
 const crypto = require('crypto');
-
+const challenge = require('./challenge-server');
 const ADMIN_PHONE = String(process.env.ADMIN_PHONE || '').replace(/\D/g, '');   // رقم دخول الأدمن (من Railway Variables)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';                    // كلمة سر الأدمن (من Railway Variables)
 const ADMIN_NAME = process.env.ADMIN_NAME || 'المشرف';
@@ -154,7 +155,8 @@ function triggers(c, i, d, old) {
   if (c === 'schedule') return notify('sch', BRAND + ' حدّث الجدول 📅', (d.subject ? '«' + String(d.subject).slice(0, 50) + '» ' : '') + [d.day, d.time, d.place].filter(Boolean).join(' · '), '/');
   if (c === 'settings') {
     { const had = new Set(((old && old.honors) || []).map(h => h.id)), h = (d.honors || []).find(x => !had.has(x.id));
-      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true); }
+      if (h) notify('ann', BRAND + ' أضاف قائمة الأوائل 🏆', h.title ? '«' + String(h.title).slice(0, 80) + '»' : 'ادخل شوف أوائل المنصة', '/', true);
+      if (h) (h.top || []).slice(0, 20).forEach((p, i) => notify('ann', BRAND + ' بيهنّيك 🎉', 'مبروك يا ' + String(p.name || 'بطل').slice(0, 40) + '! إنت المركز ' + (i + 1) + ' في «' + String(h.title || 'الأوائل').slice(0, 80) + '» بنسبة ' + (+p.pct || 0) + '% 🏆 اسمك منوّر في الصفحة الرئيسية.', '/', false, p.uid)); }
     if (d.notice && (!old || old.notice !== d.notice)) notify('ann', BRAND + ' أضاف إعلان جديد 📢', String(d.notice).slice(0, 160), '/');
     const was = !!(old && old.nologin), now = !!d.nologin;
     if (!was && now) notify('mnt', BRAND + ': المنصة في صيانة 🛠️', 'هنرجعلك في أقرب وقت، شكرًا لصبرك', '/');
@@ -439,15 +441,6 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { uid, phone: uid && (DB.c.users[uid] || {}).phone, now: Date.now(), out });
   }
   if (url === '/api/db' && req.method === 'POST') { const uid = who(req), b = await big(req); const ok = uid && write(uid, b); return json(res, ok ? 200 : 403, { ok: !!ok }); }
-  if (url === '/api/quiz/ai' && req.method === 'POST') {
-    if (!isAdmin(req)) return json(res, 401, {});
-    const key = process.env.ANTHROPIC_API_KEY; if (!key) return json(res, 200, { error: 'ضيف ANTHROPIC_API_KEY في Railway' });
-    try {
-      const b = await body(req), r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(60000), headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: process.env.TRANSLATE_MODEL || 'claude-sonnet-5-6', max_tokens: 8000, system: 'اكتب أسئلة اختبار حسب الطلب كنص عادي فقط. كل سؤال في سطر يبدأ برقمه، وتحته 4 اختيارات كل واحد في سطر يبدأ بـ أ) ب) ج) د)، وضع * في آخر الاختيار الصحيح. بدون مقدمة أو شرح.', messages: [{ role: 'user', content: String(b.p || '').slice(0, 4000) }] }) });
-      const j = await r.json(); if (!r.ok || j.stop_reason !== 'end_turn') throw 0;
-      return json(res, 200, { text: j.content.filter(c => c.type === 'text').map(c => c.text).join('') });
-    } catch (e) { return json(res, 200, { error: 'تعذر التوليد، جرّب طلب أقصر' }); }
-  }
   if (url === '/api/quiz/submit' && req.method === 'POST') {
     const uid = who(req), u = uid && DB.c.users[uid];
     if (!uid || !u || u.banned) return json(res, 401, { ok: false, error: 'سجّل الدخول الأول' });
@@ -527,6 +520,13 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: !!wp, devices: n });
   }
   if (url === '/api/push/test' && req.method === 'POST') { if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' }); notify('test', '🔔 إشعار تجريبي', 'كده شكل الرسالة اللي هتوصل للطلاب', '/', true); return json(res, 200, { ok: !!wp }); }
+  if (['/pwa.js', '/live.js', '/voice.js', '/challenge.js'].includes(url)) {
+    const c = jsCache[url] || (jsCache[url] = (() => { const raw = fs.readFileSync(path.join(__dirname, url.slice(1))); return { raw, gz: zlib.gzipSync(raw), tag: '"' + require('crypto').createHash('md5').update(raw).digest('hex') + '"' }; })());
+    const h = { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', ETag: c.tag, Vary: 'Accept-Encoding' };
+    if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, h); return res.end(); }
+    const z = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (z) h['Content-Encoding'] = 'gzip';
+    res.writeHead(200, h); return res.end(z ? c.gz : c.raw);
+  }
   if (url === '/pwa.js') { return fs.readFile(path.join(__dirname, 'pwa.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(OFFLINE); }
   if (/^\/splash\/\d+x\d+\.png$/.test(url)) { return fs.readFile(pub(path.basename(url), 'splash'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
@@ -630,6 +630,7 @@ const server = http.createServer(async (req, res) => {
     save(); notify('msg', BRAND, 'رسالة دعم جديدة من ' + ((DB.c.users[uid] || {}).name || 'طالب'), '/', false, 'admin1');
     return json(res, 200, { ok: true });
   }
+  if (url === '/api/game' && req.method === 'POST') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, challenge({ uid, b: await body(req), DB, adminName: ADMIN_NAME, save })); }
   if (url === '/api/translate' && req.method === 'POST') { if (!who(req) && !isAdmin(req)) return json(res, 401, {}); const q = String((await body(req)).q || '').slice(0, 4000); const ai = await translateAI(q, who(req) || 'admin'); const t = ai || await translateAr(q); return t ? json(res, 200, { t, hq: !!ai }) : json(res, 502, {}); }
   if (url === '/books' || url.startsWith('/books?')) { return fs.readFile(pub('books.html'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
   if (url === '/live.js') { return fs.readFile(path.join(__dirname, 'live.js'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(buf); }); }
@@ -650,10 +651,17 @@ const server = http.createServer(async (req, res) => {
     ver.items = Math.max(Date.now(), ver.items + 1); save(); return json(res, 200, { ok: true });
   }
   if (url === '/api/notices/feed') { const uid = who(req); if (!uid) return json(res, 401, {}); return json(res, 200, { list: (DB.notices || []).filter(n => (n.to === 'all' || n.to === uid) && Date.now() - n.ts < 72 * 3600e3).slice(-60).reverse() }); }
+  if (url === '/api/notices/seen' && req.method === 'POST') {
+    const uid = who(req); if (!uid) return json(res, 401, {});
+    const id = String((await body(req)).id || '').slice(0, 40); DB.seen = DB.seen || {};
+    if (id) { const l = (DB.seen[uid] || []).filter(x => x !== id && x !== 'welcome'); const w = id === 'welcome' || (DB.seen[uid] || []).includes('welcome'); DB.seen[uid] = (w ? ['welcome'] : []).concat(l.slice(-200), id === 'welcome' ? [] : [id]); save(); }
+    return json(res, 200, { ok: 1 });
+  }
   if (url === '/api/notices' && req.method === 'GET') {
     const uid = who(req); if (!uid) return json(res, 401, {});
     const since = +new URLSearchParams(req.url.split('?')[1] || '').get('since') || 0;
-    return json(res, 200, { now: Date.now(), list: (DB.notices || []).filter(n => n.kind !== 'del' && n.ts > since && Date.now() - n.ts < 72 * 3600e3 && (n.to === 'all' || n.to === uid)).slice(0, 30) });
+    const seen = (DB.seen || {})[uid] || [];
+    return json(res, 200, { welcomed: seen.includes('welcome'), now: Date.now(), list: (DB.notices || []).filter(n => !seen.includes(n.id)).filter(n => n.kind !== 'del' && n.ts > since && Date.now() - n.ts < 72 * 3600e3 && (n.to === 'all' || n.to === uid)).slice(0, 30) });
   }
   if (url === '/api/notices/users') { if (!isAdmin(req)) return json(res, 401, {}); return json(res, 200, { list: Object.entries(DB.c.users).filter(([k, u]) => k !== 'admin1' && u && !u.banned).map(([id, u]) => ({ id, name: u.name || id })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')) }); }
   if (url === '/api/notices/send' && req.method === 'POST') {
@@ -684,7 +692,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(JSON.stringify({ name: PLATFORM, short_name: 'منصة المنسق', start_url: '/', scope: '/', id: '/', display: 'standalone', orientation: 'any', shortcuts: [{ name: 'البث المباشر', url: '/?live=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }], dir: 'rtl', lang: 'ar', background_color: '#0a1230', theme_color: '#1b2a78', description: 'محاضرات وملفات وكويزات وبث مباشر في مكان واحد', categories: ['education'], icons: [...['192', '512'].flatMap(n => [{ src: '/icon-' + n + '.png?v=2', sizes: n + 'x' + n, type: 'image/png', purpose: 'any' }, { src: '/maskable-' + n + '.png?v=2', sizes: n + 'x' + n, type: 'image/png', purpose: 'maskable' }])], screenshots: [{ src: '/shot-phone.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow' }, { src: '/shot-tablet.png', sizes: '1180x820', type: 'image/png', form_factor: 'wide' }] })); }
   if (url === '/sw.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(SW_JS); }
-  if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc933"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#3ddcff"/></linearGradient></defs><rect width="100" height="100" fill="#1b2a78"/><circle cx="50" cy="50" r="30" fill="#2a1a9a" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3"/><ellipse cx="50" cy="50" rx="44" ry="15" fill="none" stroke="url(#g)" stroke-width="3" transform="rotate(60 50 50)"/><text x="50" y="63" text-anchor="middle" font-size="38" font-weight="700" fill="#fff">π</text></svg>'); }
+  if (url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#253eaa"/><path fill="#ffd166" d="M50 15l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1zM42 50h16v30H42z"/><path fill="#fff" d="M23 60h16v20H23zM61 66h16v14H61z"/></svg>'); }
   if (url === '/api/ping' && req.method === 'POST') {
     const b = await body(req);
     if (b.id) online.set(String(b.id).slice(0, 40), { name: String(b.name || 'طالب').slice(0, 30), ts: Date.now() });
