@@ -3325,7 +3325,7 @@ html body #main .nh>*{animation:yin .55s both}@keyframes yin{from{opacity:0;tran
 </style>
 <script>
 /* علامة متحركة على الفيديو وإيقاف الترجمة المكتوبة */
-{const n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&n.downlink>=5)document.documentElement.classList.add('hq')}
+{const n=navigator.connection;if(n&&!n.saveData&&n.effectiveType==='4g'&&n.downlink>=5)document.documentElement.classList.add('net-hq')}
 document.querySelector('#ysig span').animate([{backgroundPosition:'0% 0'},{backgroundPosition:'300% 0'}],{duration:5000,iterations:Infinity});
 setInterval(()=>{document.querySelectorAll('.mp').forEach(m=>{if(!m.querySelector('.ywm')){const w=document.createElement('div');w.className='ywm';w.innerHTML='<b>✦ يوسف محمد ✦</b>';m.appendChild(w);
 }
@@ -3370,7 +3370,7 @@ html body .mp .ywm,html body .mp .ywm.l{position:absolute!important;top:7px!impo
 @keyframes yglide{from{left:8px;transform:translateX(0)}to{left:calc(100% - 8px);transform:translateX(-100%)}}
 html body .mp:not(.nat) .mps{container-type:size;overflow:hidden;background-position:center}
 html body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,1);--v:min(100cqw,177.78cqh);inset:auto!important;position:absolute!important;left:calc(50cqw - var(--v) / 2)!important;top:-200px!important;width:calc(var(--v) * var(--k))!important;height:calc((100cqh + 400px) * var(--k))!important;max-width:none!important;max-height:none!important;transform-origin:0 0!important;transform:scale(calc(1 / var(--k)))!important;pointer-events:none!important;background:#000!important}
-@media (min-width:1000px){html.hq body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,2)}}
+@media (min-width:1000px){html.net-hq body .mp.mp.mp:not(.nat) .mps iframe[src*="youtube"]{--k:var(--yk,2)}}
 html body .mp .ywm,html body .mp .ywm.l{left:8px!important;right:8px!important;background:none!important;border:0;box-shadow:none;padding:0;transform:none;animation:yg2 22s ease-in-out infinite alternate!important}
 .ywm b{display:block;width:9em;text-align:center;border-radius:30px;border:1px solid #ffd76a99;background:#141a42cc}
 @keyframes yg2{from{transform:translateX(0)}to{transform:translateX(calc(-100% + 9em))}}
@@ -3758,7 +3758,7 @@ let hold=Date.now();document.addEventListener('touchstart',e=>{if(e.target.close
 </style>
 <script>
 /* الرجلين تقف وقت المشاهدة والراحة */
-(()=>{let t0=Date.now(),sv;setInterval(()=>{const e=document.querySelector('.scn svg');if(!e)return;if(e!==sv){sv=e;t0=Date.now()}const p=(Date.now()-t0)%14000/14000,go=p>=.22&&p<.66;e.querySelectorAll('.step').forEach(x=>x.style.animationName=go?'':'none');const c=Math.floor((Date.now()-t0)/14000),m=e.parentNode.querySelector('.msg'),W=['💭 أنا تعبت.. بس حلمي أكبر من تعبي','💭 خطوة كمان.. القمة قربت','💭 أهلي مستنيين يفرحوا بيا','💭 اللي بدأته لازم أكمله','💭 النهارده بتعب، وبكرة هفتخر','💭 أنا قدّها.. وهوصل'];if(m.dataset.c!=c){m.dataset.c=c;m.textContent=W[c%W.length]}const b=e.querySelector('.boy');if(b)b.style.translate=go?'':'0 0'},250)})();
+(()=>{let t0=Date.now(),sv;setInterval(()=>{const e=document.querySelector('.scn svg');if(!e)return;if(e!==sv){sv=e;t0=Date.now()}const p=(Date.now()-t0)%14000/14000,go=p>=.22&&p<.66;e.querySelectorAll('.step').forEach(x=>x.style.animationName=go?'':'none');const c=Math.floor((Date.now()-t0)/14000),m=e.parentNode.querySelector('.msg'),W=['💭 أنا تعبت.. بس حلمي أكبر من تعبي','💭 خطوة كمان.. القمة قربت','💭 أهلي مستنيين يفرحوا بيا','💭 اللي بدأته لازم أكمله','💭 النهارده بتعب، وبكرة هفتخر','💭 أنا قدّها.. وهوصل'];if(m&&m.dataset.c!=c){m.dataset.c=c;m.textContent=W[c%W.length]}const b=e.querySelector('.boy');if(b)b.style.translate=go?'':'0 0'},250)})();
 </script><style id="v10">
 .hrt{width:130px;height:auto;overflow:visible}.hrt .h{transform-origin:100px 85px;animation:thump 1s ease-in-out infinite;filter:drop-shadow(0 0 18px #ff3d6ecc)}
 .hrt .e{stroke-dasharray:45 55;animation:ecg 1.2s linear infinite}@keyframes thump{15%{transform:scale(1.13)}30%{transform:scale(1)}45%{transform:scale(1.08)}60%{transform:none}}@keyframes ecg{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}

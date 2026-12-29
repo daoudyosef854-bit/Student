@@ -7,11 +7,11 @@ const IC={vid:I('<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9
 document.head.insertAdjacentHTML('beforeend',`<style>
 .nh .scn{border-radius:18px;overflow:hidden}.nh .scn svg{display:block;width:100%;height:auto}
 .hud{background:linear-gradient(160deg,#1d2568,#10163f)!important;border:1px solid #ffffff1f!important;color:#fff;border-radius:24px!important}
-.hud .hud-w h2{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}.hud .hud-w small{color:#ffd66b!important}.hud .hud-w p{color:#cdd3ff!important}
-.hud .hud-g>div{background:#ffffff0f!important;border:1px solid #ffffff1a!important;border-radius:16px!important}
-.hud .hud-g i{display:grid!important;place-items:center;width:42px;height:42px;margin:0 auto 6px;border-radius:13px;font-style:normal;color:#10163f;background:#6ee7f9;animation:none!important}
-.hud .hud-g>div:nth-child(2) i{background:#ffd66b}.hud .hud-g>div:nth-child(3) i{background:#ff9bb3}.hud .hud-g i svg{width:24px;height:24px}
-.hud .hud-g b,.hud .hud-g b em{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}.hud .hud-g small{color:#cdd3ff!important}
+html body #main .nh .hud .hud-w h2{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}html body #main .nh .hud .hud-w small{color:#ffd66b!important}html body #main .nh .hud .hud-w p{color:#cdd3ff!important}
+html body #main .nh .hud .hud-g>div{background:#ffffff0f!important;border:1px solid #ffffff1a!important;border-radius:16px!important}
+html body #main .nh .hud .hud-g i{display:grid!important;place-items:center;width:42px;height:42px;margin:0 auto 6px;border-radius:13px;font-style:normal;color:#10163f;background:#6ee7f9;animation:none!important}
+html body #main .nh .hud .hud-g>div:nth-child(2) i{background:#ffd66b}html body #main .nh .hud .hud-g>div:nth-child(3) i{background:#ff9bb3}html body #main .nh .hud .hud-g i svg{width:24px;height:24px}
+html body #main .nh .hud .hud-g b,html body #main .nh .hud .hud-g b em{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}html body #main .nh .hud .hud-g small{color:#cdd3ff!important}
 #wlc.wp .wp-card{background:#131a4a!important;border:1px solid #ffd66b88!important;border-radius:32px!important;box-shadow:0 30px 80px #000a!important;text-align:center!important;color:#fff;overflow:visible!important;max-height:92dvh}
 #wlc.wp .wp-card *{text-align:center}#wlc.wp .wp-av{margin:0 auto 10px!important;position:static!important;transform:none!important;box-shadow:0 0 0 5px #131a4a,0 0 0 7px #ffd66b!important}
 #wlc.wp .wp-card .btn.y{width:100%;border-radius:999px!important;padding:15px!important;background:#ffd66b!important;color:#131a4a!important}
@@ -24,16 +24,20 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #imp{background:#ffd66b;color:#171d4d;padding:10px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;font-weight:700}
 @media(prefers-reduced-motion:reduce){#tour{animation:none}}</style>`);
 
-const sym=['π','∑','√x','θ','∫','x²'].map((t,i)=>`<text x="${25+i*60}" y="${40+(i%3)*22}" fill="#aab6ff" font-size="17" opacity=".7">${t}<animateTransform attributeName="transform" type="translate" values="0 0;0 -9;0 0" dur="${3+i*.4}s" repeatCount="indefinite"/></text>`).join('');
-const P='M30 190C90 188 105 140 150 143S215 150 245 105S290 62 318 55';
-const scene=`<svg viewBox="0 0 360 225" role="img" aria-label="رحلة التقدم نحو التفوق"><rect width="360" height="225" fill="#111849"/>
-<g stroke="#ffffff12">${[45,90,135,180].map(y=>`<path d="M0 ${y}H360"/>`).join('')}${[60,120,180,240,300].map(x=>`<path d="M${x} 0V225"/>`).join('')}</g>${sym}
-<path d="M30 25V190H340" fill="none" stroke="#8d99e6" stroke-width="2"/>
-<path d="${P}" fill="none" stroke="#6ee7f9" stroke-width="5" stroke-linecap="round" stroke-dasharray="380" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="380;0;0" keyTimes="0;.7;1" dur="6s" repeatCount="indefinite"/></path>
-<circle r="8" fill="#ffd66b" stroke="#fff" stroke-width="3"><animateMotion path="${P}" keyPoints="0;1;1" keyTimes="0;.7;1" calcMode="linear" dur="6s" repeatCount="indefinite"/></circle>
-<g transform="translate(318 33)"><path d="M-24 0L0-11L24 0L0 11Z" fill="#ffd66b"/><path d="M-13 6v9q13 9 26 0V6L0 12Z" fill="#e9b94a"/><path d="M19 2v17" stroke="#ff7b9c" stroke-width="3"/></g>
-<g transform="translate(275 155)" fill="none" stroke="#ff9bb3" stroke-width="2"><circle r="24"/><path d="M0 0H24"/><animateTransform attributeName="transform" additive="sum" type="rotate" from="0" to="-360" dur="8s" repeatCount="indefinite"/></g>
-<text x="185" y="215" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">كل خطوة بتقرّبك من القمة</text></svg>`;
+const draw=(d,c,t)=>`<path d="${d}" pathLength="100" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="100;100;0;0;100" keyTimes="0;${t};${t+.2};.92;1" dur="9s" repeatCount="indefinite"/></path>`;
+const write=(x,y,v,t,z=15)=>`<text x="${x}" y="${y}" direction="ltr" text-anchor="middle" fill="#fff" font-size="${z}" font-weight="700">${v}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;${t};${t+.08};.92;1" dur="9s" repeatCount="indefinite"/></text>`;
+const steam=[0,1,2].map(i=>`<path d="M${303+i*8} 166q-6-8 0-15t0-13" fill="none" stroke="#fff" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;.7;0" dur="2.4s" begin="${i*.6}s" repeatCount="indefinite"/></path>`).join('');
+const scene=`<svg viewBox="0 0 360 225" role="img" aria-label="سبورة رياضيات ومكتب مذاكرة"><rect width="360" height="225" fill="#1b2259"/>
+<rect x="18" y="12" width="324" height="152" rx="12" fill="#0f5c56" stroke="#d9a75b" stroke-width="7"/>
+${write(180,38,'رياضيات ممتعة، ومستقبل أكبر',0,14)}
+${draw('M45 140H145M55 150V55','#bfe9df',.02)}${draw('M60 65Q100 205 140 65','#ffd66b',.14)}
+${draw('M175 140L215 68L245 140Z','#ff9bb3',.3)}${draw('M292 68a30 30 0 1 1-.1 0M292 98L318 83','#7be0ff',.46)}
+${write(105,70,'y = x²',.3)}${write(210,157,'a² + b² = c²',.5,13)}${write(295,150,'A = πr²',.66)}
+<rect y="188" width="360" height="37" fill="#c98a4b"/><rect y="188" width="360" height="6" fill="#e5ab6c"/>
+<g><rect x="28" y="176" width="70" height="12" rx="2" fill="#ff6b81"/><rect x="34" y="165" width="62" height="11" rx="2" fill="#ffd66b"/><rect x="31" y="154" width="60" height="11" rx="2" fill="#6ee7f9"/></g>
+<path d="M148 188l8-38h58l8 38z" fill="#dfe4ff"/><rect x="160" y="155" width="50" height="27" rx="2" fill="#3b3fb5"/><text x="185" y="175" text-anchor="middle" fill="#fff" font-size="18">∑<animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></text>
+<path d="M296 168h32v14q-2 8-16 8t-16-8z" fill="#fff"/><path d="M328 172q14 1 0 12" fill="none" stroke="#fff" stroke-width="3"/>${steam}
+<g transform="translate(250 182)"><g><path d="M0 0l7-10 30-22 7 9-30 22z" fill="#ffd66b"/><path d="M0 0l7-10 6 9z" fill="#47301c"/><animateTransform attributeName="transform" type="translate" values="-6 0;8 -2;-6 0" dur="1.4s" repeatCount="indefinite"/></g></g></svg>`;
 
 let me=null,imp=null;
 function paint(){
