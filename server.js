@@ -195,7 +195,10 @@ setInterval(remCheck, 30 * 60 * 1000); setTimeout(remCheck, 60 * 1000);
 const save = () => { clearTimeout(timer); timer = setTimeout(() => { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(DB)); fs.renameSync(FILE + '.tmp', FILE); }, 300); };
 const sign = u => crypto.createHmac('sha256', DB.secret + (u === 'admin1' ? ADMIN_PASSWORD : '')).update(u).digest('hex');
 const who = req => { const m = /(?:^|; )s=([\w-]+)\.(\w+)/.exec(req.headers.cookie || ''); return m && safeEq(m[2], sign(m[1])) ? m[1] : null; };
-const cookie = (res, u) => res.setHeader('Set-Cookie', 's=' + (u ? u + '.' + sign(u) : '') + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (u ? 2592000 : 0));
+const sess = u => 's=' + (u ? u + '.' + sign(u) : '') + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (u ? 2592000 : 0);
+const backC = v => 'ab=' + v + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (v ? 7200 : 0);
+const cookie = (res, u) => res.setHeader('Set-Cookie', [sess(u), backC('')]);
+const isBack = req => { const m = /(?:^|; )ab=(\w+)/.exec(req.headers.cookie || ''); return !!m && safeEq(m[1], sign('admin1')); };
 const big = req => new Promise(r => { const a = []; let n = 0; req.on('data', d => { n += d.length; if (n > 8e6) req.destroy(); else a.push(d); }); req.on('end', () => { try { r(JSON.parse(Buffer.concat(a))); } catch (e) { r({}); } }); });
 const hash = (p, salt) => crypto.scryptSync(String(p), salt, 32).toString('hex');
 /* الطالب سلّم مقالي ← إشعار واحد للمصحّح (بنجمّع أسئلة نفس الكويز) */
@@ -509,7 +512,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true, fresh });
   }
   if (url === '/api/push/key') return json(res, 200, { key: wp ? DB.vapid.publicKey : '' });
-  if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (!uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
+  if (url === '/api/push/sub' && req.method === 'POST') { const uid = who(req), b = await big(req); if (isBack(req) || !uid || !wp || !b.endpoint) return json(res, 400, {}); DB.push[crypto.createHash('sha1').update(b.endpoint).digest('hex')] = { u: uid, s: b }; save(); return json(res, 200, { ok: true }); }
   if (url === '/api/push/broadcast' && req.method === 'POST') {
     if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' });
     const b = await big(req), text = String(b.text || '').trim().slice(0, 300), title = String(b.title || '').trim().slice(0, 80) || 'رسالة من ' + SUP;
@@ -520,7 +523,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: !!wp, devices: n });
   }
   if (url === '/api/push/test' && req.method === 'POST') { if (!isAdmin(req)) return json(res, 401, { error: 'unauthorized' }); notify('test', '🔔 إشعار تجريبي', 'كده شكل الرسالة اللي هتوصل للطلاب', '/', true); return json(res, 200, { ok: !!wp }); }
-  if (['/pwa.js', '/live.js', '/voice.js', '/challenge.js'].includes(url)) {
+  if (['/pwa.js', '/live.js', '/voice.js', '/challenge.js', '/upgrade.js'].includes(url)) {
     const c = jsCache[url] || (jsCache[url] = (() => { const raw = fs.readFileSync(path.join(__dirname, url.slice(1))); return { raw, gz: zlib.gzipSync(raw), tag: '"' + require('crypto').createHash('md5').update(raw).digest('hex') + '"' }; })());
     const h = { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', ETag: c.tag, Vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, h); return res.end(); }
@@ -531,6 +534,14 @@ const server = http.createServer(async (req, res) => {
   if (url === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(OFFLINE); }
   if (/^\/splash\/\d+x\d+\.png$/.test(url)) { return fs.readFile(pub(path.basename(url), 'splash'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
   if (ICONS[url]) { return fs.readFile(pub(ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
+  if (url === '/api/admin/state') { const uid = who(req); return json(res, 200, { uid, imp: isBack(req) && uid !== 'admin1' ? ((DB.c.users[uid] || {}).name || 'طالب') : null }); }
+  if (url === '/api/admin/as' && req.method === 'POST') {
+    if (!isAdmin(req)) return json(res, 401, {});
+    const id = String((await body(req)).uid || ''), u = Object.prototype.hasOwnProperty.call(DB.c.users, id) && DB.c.users[id];
+    if (!u || u.banned || id === 'admin1') return json(res, 400, {});
+    res.setHeader('Set-Cookie', [sess(id), backC(sign('admin1'))]); return json(res, 200, {});
+  }
+  if (url === '/api/admin/back' && req.method === 'POST') { if (!isBack(req)) return json(res, 401, {}); cookie(res, 'admin1'); return json(res, 200, {}); }
   if (url === '/api/logout') { cookie(res); Object.keys(ver).forEach(c => ver[c]++); return json(res, 200, {}); }
   if (url === '/api/auth' && req.method === 'POST') {
     const b = await body(req), ph = String(b.phone || '').replace(/\D/g, ''), pw = String(b.password || '');

@@ -3843,5 +3843,6 @@ function sea(){if(document.getElementById('sea'))return;const d=document.createE
 const done=new Set(),first=new WeakMap();const go=el=>{const k=location.hash+'|'+[...document.querySelectorAll('.vinf')].indexOf(el);if(!done.has(k)){done.add(k);sea()}};
 document.addEventListener('ended',e=>{if(e.target.tagName==='VIDEO'&&e.target.duration>60&&document.querySelector('.vinf'))go(document.querySelector('.vinf'))},true);
 setInterval(()=>document.querySelectorAll('.vinf').forEach(v=>{const d=v.classList.contains('done');if(!first.has(v))first.set(v,{t:Date.now(),d});const f=first.get(v);if(Date.now()-f.t<4000){f.d=d;return}if(d&&!f.d){f.d=true;go(v)}}),1000)})();
-</script></body>
+</script><script src="/upgrade.js" defer></script>
+</body>
 </html>
