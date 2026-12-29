@@ -1245,7 +1245,8 @@ document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.clas
 const vdone=id=>isDone(id)||(LSG('wp_')[id]||0)>=90||VW.some(v=>v.iid===id&&me&&v.uid===me.uid&&v.pct>=90);
 const seqOn=()=>!adm&&SET.seqLock!==false;
 const lxUnl=x=>{const u=x&&x.unl;return !!u&&(!!u.all||(Array.isArray(u.uids)&&!!me&&u.uids.includes(me.uid)))};
-const lxOk=x=>[x,...lxKids(x)].every(y=>y.kind!=='video'||vdone(y.id));
+const xqOk=y=>{const q=QZ.find(z=>z.id===y.id);return !q||!q.qs||!q.qs.length||q.closed||!me||RS.some(r=>r.id===y.id+'_'+me.uid)||!!manDone(q,y.id)};
+const lxOk=x=>[x,...lxKids(x)].every(y=>(y.kind!=='video'||vdone(y.id))&&xqOk(y));
 const lxTopOf=id=>{const it=ITM.find(z=>z.id===id);if(!it)return null;const tops=lxTop(ITM.filter(z=>z.sid===it.sid&&z.kind==='video'));return tops.find(t=>t.id===id||lxKids(t).some(k=>k.id===id))||null};
 const lxLocked=x=>{if(!seqOn()||lxUnl(x))return false;const tops=lxTop(ITM.filter(z=>z.sid===x.sid&&z.kind==='video')),i=tops.findIndex(t=>t.id===x.id);return i>0&&!lxOk(tops[i-1])};
 const quizBlock=id=>{if(!seqOn())return'';const it=ITM.find(z=>z.id===id);if(!it)return'';const top=lxTopOf(id);if(top&&lxLocked(top))return'المحاضرة دي لسه مقفولة، خلّص اللي قبلها الأول 🔒';if(it.kind==='video'&&!vdone(id))return'لازم تخلّص ٩٠٪ من فيديو المحاضرة الأول علشان الكويز يتفتح 🔒';return''};
@@ -1593,9 +1594,13 @@ const HM=`<svg class="hmk" viewBox="0 0 80 124" aria-hidden="true"><defs><linear
 <path d="M33 29Q38 26 42 29M46 29Q50 26 55 29" stroke="#4a2c12" stroke-width="1.5" fill="none"/><ellipse cx="44" cy="40" rx="2.6" ry="1.8" fill="#5a3318"/><path d="M38 45Q44 50 50 45" stroke="#5a3318" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg>`;
 const SPI=`<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><circle cx="40" cy="40" r="32"/><path d="M40 24l14 10-5 16H31l-5-16z"/><path d="M40 24V8M54 34l17-5M49 50l9 14M31 50l-9 14M26 34L9 29"/></svg>|<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3"><circle cx="40" cy="40" r="32"/><path d="M8 40h64M40 8v64M17 17c14 12 14 34 0 46M63 17c-14 12-14 34 0 46"/></svg>|<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M14 40h52M14 28v24M22 22v36M58 22v36M66 28v24"/></svg>|<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="40" cy="46" r="26"/><path d="M40 46V30M32 10h16M40 10v10M62 22l5-5"/></svg>|<svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="40" cy="50" r="18"/><path d="M28 34L22 8h12l6 14 6-14h12l-6 26"/><path d="M40 42l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z"/></svg>`.split('|');
 (function(){const g=$('#geo');if(!g)return;const C=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8','#ff9a5a'];let h='';for(let i=0;i<10;i++){const sz=44+Math.random()*34;h+=`<span class="sp" style="--c:${C[i%5]};--d:${2.2+Math.random()*2}s;--r:${i%3?'0s':(10+Math.random()*10)+'s'};--x:${(Math.random()-.5)*160}px;left:${Math.random()*92}%;top:${25+Math.random()*65}%;width:${sz}px;height:${sz}px;animation-delay:-${Math.random()*3}s">${SPI[i%5]}</span>`}g.insertAdjacentHTML('beforeend',h)})();
-function showThanks(id){const x=ITM.find(y=>y.id===id)||{};const o0=$('#thx');if(o0)o0.remove();const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'',msg=(SET.thanks&&SET.thanks.trim()?SET.thanks:'شكرًا لمتابعتك المحاضرة للآخر 🌟 كمّل بنفس الحماس، وإحنا فخورين بيك!').replace(/\{الاسم\}/g,fn);
-const C=['#ffc933','#3ddcff','#ff6ad5','#9ef0b8','#a58bff'];let cf='';for(let i=0;i<22;i++)cf+=`<i style="left:${Math.random()*100}%;background:${C[i%5]};animation-delay:-${Math.random()*3}s;animation-duration:${2.4+Math.random()*2}s"></i>`;
-const o=document.createElement('div');o.id='thx';o.innerHTML=`<div class="mcard thc"><div class="cfi">${cf}</div><div style="font-size:3.4rem">🏆</div><h2>برافو${fn?' يا '+esc(fn):''}!</h2><p>${esc(msg).replace(/\n/g,'<br>')}</p><small>${esc(x.title||'')}</small><button class="btn" id="thxc">تمام</button></div>`;document.body.appendChild(o);$('#thxc').onclick=()=>o.remove()}
+function showThanks(id){const x=ITM.find(y=>y.id===id)||{},fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'',pick=l=>l[Math.floor(Math.random()*l.length)];
+const hi=SET.thanks&&SET.thanks.trim()?SET.thanks.replace(/\{الاسم\}/g,fn):pick(['برافو! خلّصت المحاضرة 🎉','عاش! خطوة جديدة اتحققت 🌟','ممتاز! إنجاز يستاهل الفخر 🏆','أحسنت! كمّلت للآخر 👏']);
+const tip=pick(['كمّل وإنت سخن، المحاضرة الجاية هتبقى أسهل.','راجع أهم قانونين دلوقتي، هيثبتوا أكتر.','حل مثال بإيدك قبل ما تنسى.','القليل المستمر أقوى من الكتير المتقطع.','خد خمس دقايق راحة وارجع كمّل.','كل محاضرة بتقرّبك من هدفك، ما تقفش.']);
+const q=QZ.find(z=>z.id===id),need=q&&q.qs&&q.qs.length&&!(me&&RS.some(r=>r.id===id+'_'+me.uid));
+$('#thx')?.remove();const o=document.createElement('div');o.id='thx';o.setAttribute('role','status');
+o.innerHTML=`<b>${fn?esc(fn)+'، ':''}${esc(hi)}</b><p>💡 ${esc(tip)}</p>${need?'<p>📝 حل الكويز علشان المحاضرة اللي بعدها تفتح.</p>':''}<div><button type="button" class="btn sm">${need?'تمام':'حدّث المحاضرات'}</button></div>`;
+document.body.appendChild(o);o.querySelector('button').onclick=()=>{o.remove();if(!need)dispatchEvent(new HashChangeEvent('hashchange'))};setTimeout(()=>o.remove(),12000)}
 window.showThanks=showThanks;
 const thxBox=()=>`<div class="box"><h3>🏆 رسالة الشكر بعد إنهاء الفيديو/المحاضرة</h3><p class="empty" style="padding:0;text-align:start">بتظهر للطالب لما يخلّص المحاضرة. اكتب {الاسم} وهيتبدّل باسم الطالب. سيبها فاضية للرسالة الافتراضية.</p><textarea id="thxt" rows="3" maxlength="400">${esc(SET.thanks||'')}</textarea><div class="row"><button class="btn ghost sm" data-a="thxprev">👁️ جرّب الرسالة</button><button class="btn" data-a="savethx">💾 احفظ</button></div></div>`;
 const flagBox=()=>flagBoxA()+hcBox()+thxBox();
@@ -2357,6 +2362,71 @@ function xPanel(){
  box.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k,v=!SET[k];try{await saveSet({[k]:v});SET[k]=v;b.textContent=(v?'🚫 ':'✅ ')+XT.find(x=>x[0]===k)[1];xPanel();toast('اتحفظ')}catch(e){toast('الحفظ فشل')}});
 }
 new MutationObserver(xPanel).observe(document.body,{childList:true,subtree:true});
+
+/* ===== v17: رسالة التهنئة وثلج مربع المحاضرة ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>html body #thx{position:fixed!important;inset:auto 12px calc(16px + env(safe-area-inset-bottom,0px)) 12px!important;max-width:430px;margin:auto;z-index:9600;display:block!important;padding:14px 16px!important;border-radius:20px;background:#141a46!important;color:#fff;border:2px solid #ffd76a;box-shadow:0 14px 34px #0008;backdrop-filter:none!important;height:auto!important;line-height:1.8}#thx p{margin:4px 0}
+</style>`);
+/* ===== v20: ثلج يتكوّن بسرعة أعلى المربع وينزلق حتة حتة بهدوء ===== */
+(()=>{
+const S=new Set(),SAVE=new Map(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.head.insertAdjacentHTML('beforeend','<style>.xsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit;z-index:-1}.lxsnow{position:relative!important;isolation:isolate;padding-top:28px!important;padding-bottom:18px!important}</style>');
+const R=(a,b)=>a+Math.random()*(b-a);
+function add(H,i,v){for(let k=-3;k<=3;k++){const j=i+k;if(j>=0&&j<H.length)H[j]=Math.min(22,H[j]+v*(1-Math.abs(k)/4))}}
+function draw(o){const{c,g,o:st}=o,H=st.H,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h;const n=Math.ceil(w/4)+1;while(H.length<n)H.push(still?10+4*Math.sin(H.length/5):3)}
+ g.clearRect(0,0,w,h);
+ if(!still){
+  for(const f of o.F){f.y+=f.v;f.x+=Math.sin((f.y+f.p)/14)*.35;
+   if(f.y<=(H[f.x/4|0]||0)+f.r+1&&f.land){add(H,f.x/4|0,2.2);f.land=0;f.y=R(0,4)+(H[f.x/4|0]||0)}
+   if(f.y>h){f.y=-4;f.x=R(0,w);f.land=Math.random()<.8}}
+  // تكوين سريع
+  for(let n=0;n<3;n++)add(H,R(0,H.length)|0,.7);
+  // انزلاق حتة حتة
+  if(--st.wait<0){const i=R(0,H.length-12)|0,len=R(8,18)|0,part=H.slice(i,i+len),th=Math.max(...part);
+   if(th>13){st.ch.push({x:i*4,w:len*4,y:th*.4,t:th*.7,v:.08});for(let k=i;k<i+len&&k<H.length;k++)H[k]*=.3;st.wait=R(18,40)}}
+ }
+ g.shadowColor='#0006';g.shadowBlur=6;g.shadowOffsetY=3;
+ const G=g.createLinearGradient(0,0,0,24);G.addColorStop(0,'#fff');G.addColorStop(1,'#cfe6ff');g.fillStyle=G;
+ g.beginPath();g.moveTo(0,0);g.lineTo(0,H[0]||0);for(let i=1;i<H.length;i++)g.quadraticCurveTo((i-1)*4,H[i-1],(i-.5)*4,(H[i-1]+H[i])/2);g.lineTo(w,0);g.fill();
+ st.ch=st.ch.filter(k=>{k.v=Math.min(.55,k.v+.006);k.y+=k.v;const a=1-k.y/h;if(a<=0)return false;
+  g.globalAlpha=Math.min(1,a*1.6);g.fillStyle='#f4faff';const x=k.x,y=k.y,W=k.w,t=k.t;
+  g.beginPath();g.moveTo(x,y+t*.4);g.bezierCurveTo(x+W*.1,y-t*.5,x+W*.35,y,x+W*.5,y-t*.3);g.bezierCurveTo(x+W*.75,y-t*.5,x+W*.95,y,x+W,y+t*.4);g.bezierCurveTo(x+W*.8,y+t*1.2,x+W*.25,y+t*1.1,x,y+t*.4);g.fill();g.globalAlpha=1;return true});
+ g.shadowColor='transparent';g.fillStyle='#ffffffdd';for(const f of o.F){g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill()}
+}
+let last=0;(function loop(t){requestAnimationFrame(loop);if(document.hidden||t-last<33)return;last=t;
+ S.forEach(o=>{if(!o.c.isConnected)return S.delete(o);const r=o.c.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)draw(o)})})(0);
+new MutationObserver(()=>document.querySelectorAll('.lx').forEach(card=>{const s=card.querySelector(':scope>.lxd>summary')||card;if(s.querySelector(':scope>.xsnow'))return;
+ const key=s.textContent.trim().slice(0,80);s.classList.add('lxsnow');const c=document.createElement('canvas');c.className='xsnow';c.setAttribute('aria-hidden','true');s.appendChild(c);
+ if(!SAVE.has(key))SAVE.set(key,{H:[],ch:[],wait:40});
+ const o={c,g:c.getContext('2d'),o:SAVE.get(key),F:Array.from({length:22},()=>({x:R(0,360),y:R(0,90),r:R(.9,2.4),v:R(.5,1.3),p:R(0,99),land:0}))};
+ S.add(o);draw(o)})).observe(document.body,{childList:true,subtree:true});
+})();
+
+
+/* ===== v21: اسم المحاضرة + جليد على المقفول وبيدوب لما يتفتح ===== */
+(()=>{
+const ICICLES="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 30' preserveAspectRatio='none'%3E%3Cpath fill='%23e9f8ff' d='M0 0H200V6L190 8 186 24 181 8 165 6 160 17 155 6 132 8 127 29 121 7 103 6 98 15 93 6 70 9 65 26 60 8 42 6 37 19 32 6 14 8 9 22 4 7 0 6Z'/%3E%3C/svg%3E\")";
+document.head.insertAdjacentHTML('beforeend',`<style>
+html body .lecs .lx .lxt>b{display:block;font-size:1.3rem!important;font-weight:900!important;line-height:1.7;color:#fff!important;text-shadow:0 2px 0 #0a1230,0 0 14px #3ddcff99;border-bottom:3px solid #ffd76a;width:fit-content;max-width:100%;padding-bottom:2px}
+.xice,.xmelt{position:relative!important;overflow:hidden}
+.xice::after,.xmelt::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;border:3px solid #e9f8ffcc;background:${ICICLES} top/200px 30px repeat-x,linear-gradient(115deg,transparent 40%,#ffffff55 50%,transparent 60%) 0 0/300% 100%,radial-gradient(90% 70% at 0 100%,#e9f8ff77,transparent 60%),radial-gradient(90% 70% at 100% 100%,#e9f8ff66,transparent 60%),linear-gradient(#bfe9ff3d,#7cc4ff2e);box-shadow:inset 0 0 26px #dff4ffaa;animation:xshine 5s linear infinite}
+.xice .lxlk>*,.xice>h3,.xice>p{position:relative;z-index:2}.xice>h3,.xice>p{text-shadow:0 1px 6px #000a}
+.xice .lxlk .lxn{animation:xlock 2.5s ease-in-out infinite}
+.xmelt::after{animation:xmelt 2.6s ease-in forwards}
+@keyframes xshine{to{background-position:0 0,300% 0,0 0,0 0,0 0}}@keyframes xlock{50%{transform:rotate(-8deg) scale(1.1)}}
+@keyframes xmelt{30%{opacity:1;filter:brightness(1.5)}100%{opacity:0;transform:translateY(55%);filter:blur(6px)}}
+@media(prefers-reduced-motion:reduce){.xice::after,.xice .lxn{animation:none!important}.xmelt::after{display:none}}</style>`);
+let L={};try{L=JSON.parse(localStorage.getItem('xlocked'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('xlocked',JSON.stringify(L))}catch(e){}};
+function mark(el,key,locked){
+ if(locked){if(!el.classList.contains('xice'))el.classList.add('xice');if(!L[key]){L[key]=1;save()}}
+ else if(L[key]){delete L[key];save();el.classList.add('xmelt');setTimeout(()=>el.classList.remove('xmelt'),2700)}}
+new MutationObserver(()=>{
+ document.querySelectorAll('.lx:not([data-xi])').forEach(c=>{c.dataset.xi=1;const t=c.querySelector('.lxt>b');if(t)mark(c,location.hash+'|'+t.textContent,c.classList.contains('lxlocked'))});
+ document.querySelectorAll('#main .box:not([data-xi])>h3').forEach(h=>{if(/^الكويز (مقفول|اتقفل)$/.test(h.textContent.trim())){h.parentElement.dataset.xi=1;mark(h.parentElement,'q'+location.hash,true)}});
+ const q=document.querySelector('#main .qhero:not([data-xi])');if(q){q.dataset.xi=1;mark(q,'q'+location.hash,false)}
+}).observe(document.body,{childList:true,subtree:true});
+})();
 
 </script>
 <style>
@@ -3944,7 +4014,7 @@ window.fetch=function(...a){if(Date.now()-tap>1500)return f.apply(this,a);let on
 const put=()=>{const m=document.getElementById('menu'),r=m&&m.children.length?m.getBoundingClientRect():null;
  if(!r||!r.height||r.top<innerHeight/2||document.querySelector('#grd,#wlc,#lvgate,#pwagate,#waBox,.lvov.on,.stx.on')){c.style.display='none';return}
  Object.assign(c.style,{display:'block',left:r.left+8+'px',width:r.width-16+'px',top:r.top-10+'px'})};
-setInterval(put,500);addEventListener('resize',put);put()})();
+setInterval(put,500);addEventListener('resize',put);let f=0;addEventListener('scroll',()=>{if(!f)f=requestAnimationFrame(()=>{f=0;put()})},{passive:true,capture:true});put()})();
 </script><style id="v15">
 .scn .msg{inset-inline:auto;right:10px;left:auto;max-width:58%;top:12px;border-radius:50px;padding:12px 16px;line-height:1.6;border:2px solid #fff;background:linear-gradient(#fff,#eef6ff);color:#1b2560;box-shadow:0 8px 20px #0004;overflow:visible}
 .scn .msg::before,.scn .msg::after{content:'';position:absolute;background:#fff;border-radius:50%}.scn .msg::before{width:16px;height:16px;bottom:-18px;left:22px}.scn .msg::after{width:9px;height:9px;bottom:-32px;left:12px}
