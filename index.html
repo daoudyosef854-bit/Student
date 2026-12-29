@@ -1268,10 +1268,10 @@ async function gradeQ(id){const q=QZ.find(x=>x.id===id);let sc=0;if(!adm&&(RS.so
   let r={};try{r=await (await fetch('/api/quiz/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({qid:id,ans})})).json()}catch(e){r={error:'مفيش اتصال بالسيرفر'}}
   if(!r.ok){if($('#qs'))$('#qs').dataset.l='';return toast(r.error||'تعذّر التسليم، جرّب تاني')}
   sc=r.score;MT=r.total||MT;key=r.key||[]}
- q.qs.forEach((s,i)=>{if(s.t==='essay')return;document.querySelectorAll(`input[name=q${i}]`).forEach(r=>{r.disabled=true;const l=r.parentElement;if(+r.value===key[i])l.classList.add('ok');else if(r.checked)l.classList.add('no')})});
+ const wait=!adm&&q.qs.some((s,i)=>s.t==='essay'&&((($('#e'+i)||{}).value||'').trim()||(($('#en'+i)||{}).value||'').trim()||document.querySelector('#ph'+i+' img')||document.querySelector('#sph img')||(($('#sn')||{}).value||'').trim()));q.qs.forEach((s,i)=>{if(wait||s.t==='essay')return;document.querySelectorAll(`input[name=q${i}]`).forEach(r=>{r.disabled=true;const l=r.parentElement;if(+r.value===key[i])l.classList.add('ok');else if(r.checked)l.classList.add('no')})});
  $('#qs').hidden=true;const p=Math.round(sc/MT*100);
  $('#qr').innerHTML=`<div class="box res rise"><div class="qrg" style="--p:${p}"><b>${p}%</b></div><div class="big">${p>=50?'🎉':'💪'} ${sc} / ${MT}</div><p>${p>=85?'ممتاز! استمر':p>=50?'كويس، راجع الأسئلة اللي غلطت فيها':'محتاج مراجعة أكتر'}</p><p class="empty">محاولة واحدة فقط ✔</p></div>`;
- $('#qr').scrollIntoView({behavior:'smooth'});const r=LSG('res_');r[id]={s:sc,t:MT};LSS('res_',r);const d=LSG('done_');d[id]=1;LSS('done_',d);
+ if(wait)$('#qr').innerHTML=xWait();$('#qr').scrollIntoView({behavior:'smooth'});if(!wait){const r=LSG('res_');r[id]={s:sc,t:MT};LSS('res_',r)}const d=LSG('done_');d[id]=1;LSS('done_',d);
  if(!adm)pcol('results')[id+'_'+me.uid]={qid:id,uid:me.uid,name:MY.name||'',score:sc,total:MT,ts:Date.now()}}
 let qn=0;
 function addO(d,n,t,img,chk){const r=document.createElement('div');r.className='row orow';if(img)r.dataset.img=img;
@@ -1497,7 +1497,7 @@ function statsInner(){const uid=me&&me.uid,vids=ITM.filter(x=>x.kind==='video'),
  const by={};RS.forEach(r=>{if(r.total)(by[r.uid]=by[r.uid]||[]).push(r.score/r.total*100)});const av=a=>a.reduce((x,y)=>x+y,0)/a.length,A=Object.entries(by).map(([u,a])=>[u,av(a)]).sort((a,b)=>b[1]-a[1]),n=A.length,pos=A.findIndex(x=>x[0]===uid)+1,top=n&&pos?Math.round((n-pos)/Math.max(n-1,1)*100):0;
  const col=p=>p>=85?'#2fd08a':p>=50?'#ffc933':'#ff5d6c',pr=(p,t,sub)=>`<div class="prc"><div class="pr" style="--p:${p};--c:${col(p)}"><b>${p}%</b></div><strong>${t}</strong><small>${sub}</small></div>`;
  const qrows=sts.map(({q,s})=>{const it=ITM.find(x=>x.id===q.id)||{},fbs=s.as.filter(a=>a.fb||a.fbimg),st=s.pend?'<span class="bdg w">⏳ بانتظار تصحيح المقالي</span>':s.pct==null?'<span class="bdg">تم</span>':s.pct>=50?'<span class="bdg g">✅ ناجح</span>':'<span class="bdg r">❌ محتاج مراجعة</span>';
-  return `<div class="qcard"><div class="qct"><b>${esc(q.title||it.title||'كويز')}</b>${st}</div>${s.pct!=null&&!s.pend?`<div class="pbar2"><i style="width:${s.pct}%;background:${col(s.pct)}"></i></div>`:''}<div class="qcm">${s.mcN?`<span>🔘 الاختيارات: <b>${s.mc} / ${s.mcN}</b></span>`:''}${s.hasEs?`<span>✍️ المقالي: <b>${s.pend?'بانتظار التصحيح':s.esGot+(s.esMax?' / '+s.esMax:'')}</b></span>`:''}${s.pct!=null&&!s.pend?`<span>📊 النسبة: <b>${s.pct}%</b></span>`:''}</div>${fbs.map(a=>`<div class="fbn">💬 <b>ملاحظة المشرف${s.as.length>1?' (سؤال '+((a.qi||0)+1)+')':''}:</b> ${esc(a.fb||'')}${isImg(a.fbimg)?`<img class="qimg" src="${a.fbimg}" alt="">`:''}</div>`).join('')}</div>`}).join('');
+  return `<div class="qcard"><div class="qct"><b>${esc(q.title||it.title||'كويز')}</b>${st}</div>${s.pct!=null&&!s.pend?`<div class="pbar2"><i style="width:${s.pct}%;background:${col(s.pct)}"></i></div>`:''}<div class="qcm">${s.mcN&&!s.pend?`<span>🔘 الاختيارات: <b>${s.mc} / ${s.mcN}</b></span>`:''}${s.hasEs?`<span>✍️ المقالي: <b>${s.pend?'بانتظار التصحيح':s.esGot+(s.esMax?' / '+s.esMax:'')}</b></span>`:''}${s.pct!=null&&!s.pend?`<span>📊 النسبة: <b>${s.pct}%</b></span>`:''}</div>${fbs.map(a=>`<div class="fbn">💬 <b>ملاحظة المشرف${s.as.length>1?' (سؤال '+((a.qi||0)+1)+')':''}:</b> ${esc(a.fb||'')}${isImg(a.fbimg)?`<img class="qimg" src="${a.fbimg}" alt="">`:''}</div>`).join('')}</div>`}).join('');
  const lrows=lec.map(l=>`<div class="lrow"><span class="lst">${l.p>=90?'✅':l.p>0?'▶️':'⚪'}</span><div class="lmid"><b>${esc(l.x.title||'محاضرة')}</b><div class="pbar2"><i style="width:${l.p}%;background:${col(l.p<10?0:l.p)}"></i></div></div><em>${l.p>=90?'خلّصتها':l.p>0?l.p+'%'+(l.sec?' · وقفت عند '+fmt(l.sec):''):'لسه ما بدأتش'}</em></div>`).join('');
  return`<div class="prow">${pr(lecAvg,'سماع المحاضرات',done+' من '+lec.length+' محاضرة خلّصتها')}${pr(rate,'نسبة نجاحي في الكويزات',gd.length?pass+' ناجح من '+gd.length+' كويز':'لسه مفيش كويز متصحح')}${pr(avg,'متوسط درجاتي',gd.length?'على '+gd.length+' كويز':'—')}${pr(top,'ترتيبي بين الطلاب',pos?'تفوقت على '+top+'% (ترتيبي '+pos+' من '+n+')':'ابدأ أول كويز')}</div>
 <div class="box"><h3>📝 نتائج كويزاتي</h3>${qrows||'<p class="empty">لسه ما امتحنتش أي كويز.</p>'}</div>
@@ -1774,7 +1774,7 @@ const PGM='<div class="pg-mock"><span class="pg-ic">π</span><div><b>🎥 محا
 function pgHTML(den){return`<div class="pg-bg"><i></i><i></i><i></i></div><div class="pg-card"><div class="pg-bell"><span>${den?'🔕':'🔔'}</span><i></i><i></i></div><small class="pg-brand">منصة المنسق يوسف محمد</small>${den?`<h2>الإشعارات متقفلة على جهازك</h2><p>عشان توصلك المحاضرات والكويزات والإعلانات فورًا: افتح إعدادات المتصفح أو الموقع، اختار «الإشعارات» ثم «السماح»، وبعدها حدّث الصفحة.</p><button class="btn y pg-go" data-a="pgre">فعّلتها، تحقّق تاني</button>`:`<h2>فعّل الإشعارات عشان ما يفوتكش حاجة</h2><p>هتوصلك رسالة على جهازك أول ما تنزل محاضرة جديدة، أو كويز، أو إعلان، أو بث مباشر، أو يبدأ وضع الصيانة.</p>${PGM}<button class="btn y pg-go" data-a="pgon">🔔 تفعيل الإشعارات</button><small class="pg-note">اضغط «السماح» في الرسالة اللي هتظهر لك بعد الضغط</small>`}</div>`}
 function noPush(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),g=document.createElement('div');g.id='pgate';g.setAttribute('role','dialog');
  g.innerHTML=`<div class="pg-card"><div class="pg-bell"><span>🔔</span></div><small class="pg-brand">منصة المنسق يوسف محمد</small><h2>لازم تفعّل الإشعارات عشان تكمّل</h2><p>${ios?'على الآيفون: افتح الموقع في Safari، اضغط زر المشاركة، اختار «إضافة إلى الشاشة الرئيسية»، وافتح المنصة من الأيقونة الجديدة.':'المتصفح ده مش بيدعم الإشعارات. افتح رابط المنصة في Chrome.'}</p></div>`;document.body.appendChild(g);document.documentElement.classList.add('pg-lock')}
-function pushGate(){if($('#pgate'))return;const sup=PUSHOK();if(NET){if(!sup){noPush();return}if(Notification.permission==='granted'){pushSub().catch(()=>{});return}}
+function pushGate(){if(NET&&PUSHOK()&&Notification.permission==='granted')pushSub().catch(()=>{});return;const sup=PUSHOK();if(NET){if(!sup){noPush();return}if(Notification.permission==='granted'){pushSub().catch(()=>{});return}}
  const g=document.createElement('div');g.id='pgate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.innerHTML=pgHTML(NET&&Notification.permission==='denied');document.body.appendChild(g);document.documentElement.classList.add('pg-lock')}
 const pgClose=()=>{const g=$('#pgate');if(g){g.classList.add('out');setTimeout(()=>g.remove(),300)}document.documentElement.classList.remove('pg-lock')};
 addEventListener('click',async e=>{const a=e.target.closest&&e.target.closest('[data-a="pgon"],[data-a="pgre"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();
@@ -1820,7 +1820,7 @@ function uInfo(id){const u=USR.find(x=>x.id===id);if(!u)return;const V=ITM.filte
 const remSeen=id=>{try{return (JSON.parse(localStorage.getItem('rems')||'{}'))[id]}catch(e){return 0}},remMark=id=>{try{const o=JSON.parse(localStorage.getItem('rems')||'{}');o[id]=1;localStorage.setItem('rems',JSON.stringify(o))}catch(e){}};
 function msgTick(){document.querySelectorAll('.mnb').forEach(e=>{if(+e.dataset.e<Date.now())e.remove()});if(!me||adm)return;const now=Date.now();MSG.filter(m=>m.uid===me.uid&&(m.kind==='rem'?!remSeen(m.id):now-m.ts<12e4)&&!MSEEN.has(m.id)&&!document.querySelector('.mnb[data-id="'+m.id+'"]')).forEach(m=>{if(m.kind==='rem')remMark(m.id);const d=document.createElement('div');d.className='mnb';d.dataset.id=m.id;d.dataset.e=m.kind==='rem'?now+25000:m.ts+12e4;d.innerHTML=`<i>📩</i><div><b>رسالة من إدارة المنصة</b><p>${esc(m.text)}</p></div><button data-a="mxc" aria-label="إغلاق">✕</button>`;document.body.appendChild(d)})}
 setInterval(msgTick,4000);
-async function qReview(q,id,rd){let rv={};try{rv=await pj('/api/quiz/review',{qid:id})}catch(e){}const box=$('#qrv');if(!box||cur!=='quiz')return;const key=rv.key||null,ans=rv.ans||(rd&&rd.ans)||null,hasMc=q.qs.some(s=>s.t!=='essay');
+async function qReview(q,id,rd){const st=!adm&&me&&q.qs.some(s=>s.t==='essay')?qStat(q,me.uid):null;if(st&&st.pend){const b=$('#qrv');if(b)b.innerHTML=xWait();return}let rv={};try{rv=await pj('/api/quiz/review',{qid:id})}catch(e){}const box=$('#qrv');if(!box||cur!=='quiz')return;if(st&&!box.previousElementSibling?.classList.contains('xres'))box.insertAdjacentHTML('beforebegin',xFinal(st));const key=rv.key||null,ans=rv.ans||(rd&&rd.ans)||null,hasMc=q.qs.some(s=>s.t!=='essay');
  const sb0=SBM.find(x=>x.id===id+'_'+me.uid);box.innerHTML=`<h3 class="sech">📖 مراجعة إجاباتك <small>(للعرض فقط — مفيش تعديل)</small></h3>${sb0?`<div class="box qbx"><b>🗂️ ورقة إجاباتك ككل</b>${(sb0.imgs||[]).filter(isImg).map(v=>`<div class="gimw"><img class="gim" src="${v}" data-a="gz" alt=""></div>`).join('')}${sb0.note?`<div class="gnote">📝 ملاحظتك: ${esc(sb0.note)}</div>`:''}${sb0.rem?`<div class="gr">💬 تعليق المشرف على الورقة: ${esc(sb0.rem)}</div>`:''}</div>`:''}${!ans&&hasMc?'<p class="empty">اختياراتك القديمة مش محفوظة، لكن بتشوف الإجابات الصح.</p>':''}`+q.qs.map((s,i)=>{
   let body='';
   if(s.t==='essay'){const a=ANS.find(x=>x.id===id+'_'+i+'_'+me.uid);
@@ -2427,6 +2427,31 @@ new MutationObserver(()=>{
  const q=document.querySelector('#main .qhero:not([data-xi])');if(q){q.dataset.xi=1;mark(q,'q'+location.hash,false)}
 }).observe(document.body,{childList:true,subtree:true});
 })();
+
+/* ===== v22: شات الروبوت + الكويز والنتيجة + رسالة تحفيزية ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+html body .ms{padding:16px 12px!important;background:radial-gradient(circle at 20% 10%,#6a4cff22,transparent 45%),radial-gradient(circle at 90% 90%,#1fb5d822,transparent 45%),#0d1436!important}
+html body .ms .m{display:flex;gap:8px;margin:10px 0;animation:xpop .35s both}
+html body .ms .m>div{max-width:82%;padding:10px 14px;border-radius:20px;box-shadow:0 6px 18px #0004;line-height:1.8;color:#fff}
+html body .ms .m.them>div{background:#1c2654!important;border:1px solid #8b9cff44;border-start-start-radius:6px}
+html body .ms .m.me>div{background:linear-gradient(135deg,#6a4cff,#1397c4)!important;border-start-end-radius:6px}
+html body .ms .m p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}html body .ms .m small{display:block;opacity:.7;font-size:.72rem}
+.ms .bot{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#3ee6c4,#6a4cff);box-shadow:0 0 14px #3ee6c488;font-style:normal}
+#main .qhero{border-radius:26px!important;border:1px solid #ffd76a66;position:relative;overflow:hidden}
+#qr .res,.xres{text-align:center;padding:26px 18px!important;border-radius:28px!important;background:linear-gradient(160deg,#171f52,#31237a 60%,#0d6b66)!important;color:#fff;border:2px solid #ffd76a!important;box-shadow:0 18px 44px #0007;animation:xpop .6s both}
+#qr .res .qrg,.xres .qrg{width:170px;height:170px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#171f52 58%,#0000 59%),conic-gradient(#ffd76a calc(var(--p)*1%),#ffffff22 0);filter:drop-shadow(0 0 16px #ffd76a77)}
+#qr .res .qrg b,.xres .qrg b{font-size:2.2rem;color:#fff}#qr .res .big,.xres .big{font-size:1.7rem;font-weight:900}#qr .res p,.xres p{color:#e6ecff}
+#xmot{position:fixed;z-index:9500;inset:auto 12px calc(90px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;padding:14px 18px;border-radius:22px;background:linear-gradient(135deg,#6a4cff,#0f9d8a);color:#fff;font-weight:800;line-height:1.8;text-align:center;box-shadow:0 12px 30px #0007;border:1px solid #ffffff55;animation:xpop .5s both}
+@keyframes xpop{from{opacity:0;transform:translateY(16px) scale(.94)}}@media(prefers-reduced-motion:reduce){.ms .m,#qr .res,.xres,#xmot{animation:none!important}}</style>`);
+const xWait=()=>`<div class="box xres"><div style="font-size:3.5rem">⏳</div><div class="big">إجاباتك وصلت ✅</div><p>النتيجة هتظهر بعد تصحيح المقالي، وهيوصلك إشعار، وهتلاقيها في «حسابي».</p></div>`;
+const xFinal=s=>`<div class="box xres"><div class="qrg" style="--p:${s.pct||0}"><b>${s.pct||0}%</b></div><div class="big">${s.pct>=50?'🏆':'💪'} ${s.got} / ${s.max}</div><p>الاختياري: ${s.mc} من ${s.mcN} — المقالي: ${s.esGot} من ${s.esMax}</p></div>`;
+// رسالة تحفيزية خفيفة (الإشعارات نفسها بتروح للجهاز)
+let xmotDone=0;
+setInterval(()=>{if(!me){xmotDone=0;return}if(xmotDone||adm||$('#tour')||location.hash.startsWith('#/quiz'))return;xmotDone=1;
+ const l=['🌟 خطوة صغيرة كل يوم بتعمل فرق كبير','🚀 إنت أقرب لهدفك من امبارح','💪 الصعب النهارده هيبقى سهل بكرة','📚 محاضرة واحدة دلوقتي أحسن من عشرة ليلة الامتحان','🏆 المتفوق هو اللي كمّل لما غيره وقف','✨ ثق في نفسك، إنت تقدر'];
+ const d=document.createElement('div');d.id='xmot';d.setAttribute('role','status');d.textContent=l[Math.floor(Math.random()*l.length)];d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),6000)},2000);
+// إذن الإشعارات: سؤال المتصفح فقط مرة واحدة عند أول ضغطة، من غير أي لوحة
+addEventListener('click',()=>{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(p=>{if(p==='granted')pushSub().catch(()=>{})}).catch(()=>{})},{once:true});
 
 </script>
 <style>

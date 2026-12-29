@@ -146,7 +146,7 @@ function triggers(c, i, d, old) {
   if (c === 'answers' && d.score != null && (!old || old.score !== d.score)) {
     const qz = DB.c.quizzes[d.qid] || {}, all = Object.entries(DB.c.answers || {}).map(([k, a]) => k === i ? d : a).filter(a => a.qid === d.qid && a.uid === d.uid);
     if (all.length && all.every(a => a.score != null)) {
-      const sum = all.reduce((n, a) => n + (+a.score || 0), 0), mx = (qz.qs || []).reduce((n, s) => n + (+s.p || 0), 0), fb = all.map(a => a.fb).filter(Boolean)[0];
+      const r = DB.c.results[d.qid + '_' + d.uid], mcN = (qz.qs || []).filter(s => s.t !== 'essay').length, sum = all.reduce((n, a) => n + (+a.score || 0), 0) + (r ? +r.score || 0 : 0), mx = (qz.qs || []).reduce((n, s) => n + (+s.p || 0), 0) + mcN, fb = all.map(a => a.fb).filter(Boolean)[0];
       return notify('grade', BRAND + ' صحّح كويزك 🎓', '«' + String(qz.title || (DB.c.items[d.qid] || {}).title || 'الكويز').slice(0, 80) + '»\nدرجتك: ' + sum + (mx ? ' / ' + mx : '') + (fb ? '\n💬 ' + String(fb).slice(0, 120) : ''), '/#/q/' + d.qid, false, d.uid);
     }
     return;
@@ -464,7 +464,7 @@ const server = http.createServer(async (req, res) => {
   if (url === '/api/quiz/allow' && req.method === 'POST') {
   if (!isAdmin(req)) return json(res, 401, {});
   const b = await big(req) || {}, rid = String(b.rid || '');
-  if (rid) { delete DB.c.results[rid]; delete DB.qst[rid]; delete (DB.c.answers || {})[rid]; Object.keys(ver).forEach(c => ver[c]++); save(); return json(res, 200, { ok: true }); }
+  if (rid) { delete DB.c.results[rid]; delete DB.qst[rid]; for (const c of ['answers', 'subs']) for (const [k, v] of Object.entries(DB.c[c] || {})) if (v && v.qid + '_' + v.uid === rid) delete DB.c[c][k]; Object.keys(ver).forEach(c => ver[c]++); save(); return json(res, 200, { ok: true }); }
   const rows = [...new Set([...Object.keys(DB.c.results), ...Object.keys(DB.qst)])].map(k => { const qid = Object.keys(DB.c.quizzes).find(q => k.startsWith(q + '_')); if (!qid) return null; const id = k.slice(qid.length + 1); return { rid: k, name: (DB.c.users[id] || {}).name || 'طالب', title: DB.c.quizzes[qid].title || (DB.c.items[qid] || {}).title || 'كويز', done: !!DB.c.results[k], ts: (DB.c.results[k] || {}).ts || DB.qst[k] }; }).filter(Boolean).sort((a, b) => b.ts - a.ts).slice(0, 200);
   return json(res, 200, { ok: true, rows });
 }
