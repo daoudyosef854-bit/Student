@@ -3620,7 +3620,7 @@ window.waHook=(c,id,d,old,col)=>{try{
  t.value=msg;t.oninput=upd;upd();
  b.onclick=e=>{if(e.target===b||e.target.dataset.x!==undefined)b.remove();else if(e.target.dataset.c!==undefined)navigator.clipboard.writeText(t.value).then(()=>e.target.textContent='اتنسخت ✔')};
  document.body.appendChild(b);
- try{localStorage.setItem('waLast',msg)}catch(e){}window.waFab();
+ try{localStorage.setItem('waLast',msg);localStorage.setItem('waTs',Date.now())}catch(e){}window.waFab();
 }catch(e){console.warn(e)}};
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('bg-off',document.hidden));
 </script><style id="v5">
@@ -3678,8 +3678,8 @@ new MutationObserver(()=>{const btn=document.querySelector('[data-a=addq]');if(!
 </style>
 <script>
 /* زر واتساب لآخر رسالة (على جهاز اللي رفع المحتوى بس) */
-window.waFab=()=>{let m='';try{m=localStorage.getItem('waLast')||''}catch(e){}if(!m)return;let a=document.getElementById('waFab');
- if(!a){a=document.createElement('button');a.id='waFab';a.type='button';a.textContent='📲';a.title='إرسال آخر رسالة على واتساب';document.body.appendChild(a)}
+window.waFab=()=>{let m='',left=0;try{m=localStorage.getItem('waLast')||'';left=+localStorage.getItem('waTs')+3e5-Date.now()}catch(e){}if(!m||!(left>0)||!document.body.classList.contains('adm')){document.getElementById('waFab')?.remove();return}let a=document.getElementById('waFab');
+ if(!a){a=document.createElement('button');a.id='waFab';a.type='button';a.textContent='📲 ابعت على واتساب';a.title='إرسال آخر رسالة على واتساب';document.body.appendChild(a)}
  a.onclick=()=>{location.href='https://wa.me/?text='+encodeURIComponent(localStorage.getItem('waLast')||m)}};
 waFab();
 </script><style id="v8">

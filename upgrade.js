@@ -22,37 +22,48 @@ html body #main .nh .hud .hud-g b,html body #main .nh .hud .hud-g b em{color:#ff
 #tour li svg{width:38px;height:38px;flex:none;padding:8px;border-radius:12px;background:#eef0ff;color:#3b3fb5}#tour li small{display:block;color:#5b6190}
 #tour footer{text-align:center;margin:14px 0 10px;color:#8a6410;font-weight:700}#tour button,#imp button{width:100%;border:0;border-radius:999px;padding:13px;background:#1d2568;color:#fff;font:inherit;font-weight:700}
 #imp{background:#ffd66b;color:#171d4d;padding:10px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;font-weight:700}
-@media(prefers-reduced-motion:reduce){#tour{animation:none}}</style>`);
+@media(prefers-reduced-motion:reduce){#tour{animation:none}}
+body small{opacity:1!important;font-size:max(.82rem,12px)}
+#waFab{top:auto!important;bottom:110px!important;width:auto!important;height:auto!important;padding:12px 18px!important;border-radius:999px!important;background:#128c4a!important;color:#fff!important;font:800 .95rem system-ui!important;border:2px solid #fff!important}
+html body.adm #main .atabs{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+html body.adm #main .atab{min-height:0!important;padding:10px 4px!important;border-radius:16px!important;font-size:.82rem!important;margin:0!important}
+html body.adm #main .box{border-radius:20px!important;padding:16px!important;margin:12px 0!important}
+html body.adm #main .box :is(input:not([type=checkbox]),select,textarea,.btn){min-height:44px;border-radius:12px;font-size:.92rem}
+#spO header{background:#1d2568!important;color:#fff!important}#spO header *{color:#fff}
+#spO .ms{background:#eef0f8!important}
+#spO .m p{white-space:pre-line;line-height:1.9;font-size:1rem!important;border-radius:18px!important;padding:11px 15px!important;box-shadow:0 2px 8px #0000001a}
+#spO .m.them p{background:#fff!important;color:#14172b!important;border:1px solid #dde0ee}
+#spO .m.me p{background:linear-gradient(135deg,#3b45c4,#2a2f8f)!important;color:#fff!important}
+#spO .m small{color:#4d5270!important}
+#spO .ft input.in{background:#fff!important;color:#14172b!important;border:1px solid #c9cde4!important;border-radius:999px!important;font-size:1rem}
+</style>`);
 
-const draw=(d,c,t)=>`<path d="${d}" pathLength="100" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="100;100;0;0;100" keyTimes="0;${t};${t+.2};.92;1" dur="9s" repeatCount="indefinite"/></path>`;
-const write=(x,y,v,t,z=15)=>`<text x="${x}" y="${y}" direction="ltr" text-anchor="middle" fill="#fff" font-size="${z}" font-weight="700">${v}<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;${t};${t+.08};.92;1" dur="9s" repeatCount="indefinite"/></text>`;
-const steam=[0,1,2].map(i=>`<path d="M${303+i*8} 166q-6-8 0-15t0-13" fill="none" stroke="#fff" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;.7;0" dur="2.4s" begin="${i*.6}s" repeatCount="indefinite"/></path>`).join('');
-const scene=`<svg viewBox="0 0 360 225" role="img" aria-label="سبورة رياضيات ومكتب مذاكرة"><rect width="360" height="225" fill="#1b2259"/>
-<rect x="18" y="12" width="324" height="152" rx="12" fill="#0f5c56" stroke="#d9a75b" stroke-width="7"/>
-${write(180,38,'رياضيات ممتعة، ومستقبل أكبر',0,14)}
-${draw('M45 140H145M55 150V55','#bfe9df',.02)}${draw('M60 65Q100 205 140 65','#ffd66b',.14)}
-${draw('M175 140L215 68L245 140Z','#ff9bb3',.3)}${draw('M292 68a30 30 0 1 1-.1 0M292 98L318 83','#7be0ff',.46)}
-${write(105,70,'y = x²',.3)}${write(210,157,'a² + b² = c²',.5,13)}${write(295,150,'A = πr²',.66)}
-<rect y="188" width="360" height="37" fill="#c98a4b"/><rect y="188" width="360" height="6" fill="#e5ab6c"/>
-<g><rect x="28" y="176" width="70" height="12" rx="2" fill="#ff6b81"/><rect x="34" y="165" width="62" height="11" rx="2" fill="#ffd66b"/><rect x="31" y="154" width="60" height="11" rx="2" fill="#6ee7f9"/></g>
-<path d="M148 188l8-38h58l8 38z" fill="#dfe4ff"/><rect x="160" y="155" width="50" height="27" rx="2" fill="#3b3fb5"/><text x="185" y="175" text-anchor="middle" fill="#fff" font-size="18">∑<animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></text>
-<path d="M296 168h32v14q-2 8-16 8t-16-8z" fill="#fff"/><path d="M328 172q14 1 0 12" fill="none" stroke="#fff" stroke-width="3"/>${steam}
-<g transform="translate(250 182)"><g><path d="M0 0l7-10 30-22 7 9-30 22z" fill="#ffd66b"/><path d="M0 0l7-10 6 9z" fill="#47301c"/><animateTransform attributeName="transform" type="translate" values="-6 0;8 -2;-6 0" dur="1.4s" repeatCount="indefinite"/></g></g></svg>`;
+const card=(x,y,icon,t,c,d)=>`<g transform="translate(${x} ${y})"><g><rect x="-48" y="-36" width="96" height="76" rx="16" fill="#fff"/><circle cy="-15" r="13" fill="${c}"/><text y="-10" text-anchor="middle" font-size="15" font-weight="700" fill="#161d52" direction="ltr">${icon}</text><text y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#161d52">${t}</text><animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur="4s" begin="${d}s" repeatCount="indefinite"/></g></g>`;
+const scene=`<svg viewBox="0 0 360 225" role="img" aria-label="حساب وجبر ومثلثات"><defs><linearGradient id="ug" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2b348f"/><stop offset="1" stop-color="#0f6f80"/></linearGradient></defs><rect width="360" height="225" fill="url(#ug)"/>
+<path d="M180 80L65 160M180 80V165M180 80L295 160" stroke="#ffffff55" stroke-width="2" stroke-dasharray="3 7"><animate attributeName="stroke-dashoffset" values="20;0" dur="1.6s" repeatCount="indefinite"/></path>
+<g transform="translate(180 70)"><circle r="56" fill="none" stroke="#ffd66b" stroke-width="3" stroke-linecap="round" stroke-dasharray="90 262"><animateTransform attributeName="transform" type="rotate" values="0;360" dur="7s" repeatCount="indefinite"/></circle><circle r="44" fill="#161d52"/><path d="M-28-5L0-19L28-5L0 9Z" fill="#ffd66b"/><path d="M-16 2v12q16 11 32 0V2L0 10Z" fill="#e9b94a"/><path d="M23-3v20" stroke="#ff8fab" stroke-width="3"/></g>
+${card(65,170,'+ −','حساب','#ffd66b',0)}${card(180,175,'x²','جبر','#ff9bb3',.8)}${card(295,170,'△','مثلثات','#6ee7f9',1.6)}</svg>`;
 
-let me=null,imp=null;
+let me=null,imp=null,seen=false;
 function paint(){
   const s=Q('.nh .top1 .scn');
   if(s&&!s.dataset.up){s.dataset.up=1;s.innerHTML=scene;if(matchMedia('(prefers-reduced-motion:reduce)').matches){const v=Q('svg',s);v.setCurrentTime(4);v.pauseAnimations()}}
   document.querySelectorAll('.hud-g i:not([data-up])').forEach((e,k)=>{e.dataset.up=1;e.innerHTML=[IC.vid,IC.quiz,IC.up][k%3]});
-  document.querySelectorAll('#aU .li').forEach(l=>{const a=Q('[data-a="uinfo"]',l);if(a&&!Q('[data-imp]',l)){const b=document.createElement('button');b.className='btn sm';b.dataset.imp=a.dataset.id;b.textContent='دخول الحساب';a.closest('span').after(b)}});
+  document.querySelectorAll('#aU .li').forEach(l=>{const a=Q('[data-a="uinfo"]',l);if(a&&!Q('[data-imp]',l)){const b=document.createElement('button');b.className='btn sm';b.style.cssText='flex:1 0 100%;background:#ffd66b;color:#171d4d;font-weight:800';b.dataset.imp=a.dataset.id;b.textContent='🔑 دخول الحساب والتحكم فيه';l.style.flexWrap='wrap';a.closest('span').after(b)}});
+  const h=Q('.hud');
+  if(h&&!Q('#cmty'))h.insertAdjacentHTML('afterend','<a id="cmty" href="/community" style="display:block;margin:12px 0;padding:16px;border-radius:20px;background:#3b45c4;color:#fff;text-align:center;font-weight:800;text-decoration:none">👥 مجتمع المنصة: انشر وتفاعل مع زمايلك</a>');
+  document.querySelectorAll('#main .box>h3').forEach(e=>{if(e.textContent.includes('أنيميشن الموقع'))e.parentElement.style.display='none'});
+  if(window.waFab){const a=Q('#waFab');let l=0;try{l=+localStorage.getItem('waTs')+3e5-Date.now()}catch(e){}if(a&&(!(l>0)||!document.body.classList.contains('adm')))a.remove();else if(!a&&l>0&&document.body.classList.contains('adm'))window.waFab()}
   tour();
 }
+setInterval(()=>paint(),5000);
 function tour(){
-  if(!me||me==='admin1'||imp||Q('#tour')||Q('#wlc')||!Q('.hud'))return;
+  if(!me||me==='admin1'||imp||seen||Q('#tour')||Q('#wlc')||!Q('.hud'))return;
   const k='tour1_'+me;try{if(localStorage.getItem(k))return}catch(e){}
   const rows=[['vid','المحاضرات','افتح المواد واختار المحاضرة، وتقدمك بيتحفظ'],['quiz','الكويزات','حل بعد كل محاضرة وشوف مستواك'],['chat','الدردشة والدعم','اسأل زمايلك أو ابعت للإدارة'],['cal','الجدول','مواعيدك القادمة في مكان واحد'],['me','حسابي','بياناتك وصورتك']];
+  seen=true;try{localStorage.setItem(k,1)}catch(e){}post('/api/tour');
   document.body.insertAdjacentHTML('beforeend',`<div id="tour" role="dialog" aria-label="دليل المنصة"><h3>أهلاً بيك! ده دليلك السريع</h3><ul>${rows.map(r=>`<li>${IC[r[0]]}<div><b>${r[1]}</b><small>${r[2]}</small></div></li>`).join('')}</ul><footer>مع تحيات المنسق يوسف محمد</footer><button>فهمت، ابدأ</button></div>`);
-  Q('#tour button').onclick=()=>{try{localStorage.setItem(k,1)}catch(e){}Q('#tour').remove()};
+  Q('#tour button').onclick=()=>Q('#tour').remove();
 }
 async function post(u,b){
   let k='';try{k=localStorage.getItem('ak')||''}catch(e){}
@@ -66,7 +77,7 @@ addEventListener('click',async e=>{
 },true);
 let t=0;new MutationObserver(()=>{if(!t)t=requestAnimationFrame(()=>{t=0;paint()})}).observe(document.documentElement,{childList:true,subtree:true});
 async function who(){
-  try{const s=await(await fetch('/api/admin/state')).json();imp=s.imp;me=s.uid}catch(e){}
+  try{const s=await(await fetch('/api/admin/state')).json();imp=s.imp;me=s.uid;seen=seen||s.seen;const f=s.lfix;if(f&&localStorage.getItem('lfx'+s.uid)!=f.ts){localStorage.setItem('lfx'+s.uid,f.ts);for(const k of ['wp_','done_']){const o=JSON.parse(localStorage.getItem(k+s.uid)||'{}');delete o[f.iid];localStorage.setItem(k+s.uid,JSON.stringify(o))}}}catch(e){}
   if(imp&&!Q('#imp')){document.body.insertAdjacentHTML('beforeend',`<div id="imp">أنت داخل حساب ${E(imp)}، وأي حاجة تعملها هتتسجل باسمه<button>رجوع لحساب الأدمن</button></div>`);Q('#imp button').onclick=async()=>{const r=await post('/api/admin/back');if(r.ok)location.href='/';else alert('سجّل دخول الأدمن من جديد')}}
   paint();
 }

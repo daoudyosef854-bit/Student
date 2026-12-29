@@ -1,0 +1,66 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مجتمع المنصة</title>
+<style>
+:root{--bg:#eef0f5;--c:#fff;--t:#14172b;--m:#676c86;--l:#e3e5ee;--a:#3b45c4}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1122;--c:#1a1d35;--t:#eef0ff;--m:#a4a9c6;--l:#2d3154;--a:#8e96ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.6 system-ui,Tahoma,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--c);border-bottom:1px solid var(--l)}header h1{flex:1;margin:0;font-size:21px;color:var(--a)}
+main{max-width:600px;margin:auto;padding-bottom:40px}.card{background:var(--c);margin:8px 0;padding:12px 14px}
+button,input,textarea,label.b{font:inherit;color:inherit}button,label.b{border:0;background:none;cursor:pointer;padding:6px 10px;border-radius:8px}
+.pri{background:var(--a);color:#fff;font-weight:700}@media(prefers-color-scheme:dark){.pri{color:#10122a}}
+textarea,input[type=text]{width:100%;background:var(--bg);border:0;border-radius:20px;padding:10px 14px;resize:none}
+.h{display:flex;gap:10px;align-items:center}.h>div{flex:1}.av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700}
+small,.m{color:var(--m);font-size:12px}.tx{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}img{display:block;width:calc(100% + 28px);margin:8px -14px}
+.st{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--l)}
+.ac{display:flex;border-bottom:1px solid var(--l)}.ac button{flex:1;font-weight:600;color:var(--m)}.on{color:var(--a)!important}
+.rx{display:none;justify-content:space-around;font-size:26px;background:var(--bg);border-radius:30px;margin:6px 0}.rx.o{display:flex}
+.cm{display:flex;gap:8px;margin-top:10px}.cm.r{margin-inline-start:40px}.cm .av{width:30px;height:30px;font-size:13px}.bb{background:var(--bg);border-radius:16px;padding:6px 12px;overflow-wrap:anywhere}
+.by{margin-top:10px;text-align:center;font-weight:800;color:#a36b00;background:linear-gradient(90deg,transparent,#ffd66b55,transparent);padding:5px}@media(prefers-color-scheme:dark){.by{color:#ffd66b}}
+.sh{border:1px solid var(--l);border-radius:12px;padding:10px 14px}
+#bell{position:relative;font-size:22px}#bell b{position:absolute;top:0;right:0;background:#e0245e;color:#fff;font-size:11px;border-radius:9px;padding:0 5px}
+</style></head><body>
+<header><a href="/" aria-label="رجوع" style="text-decoration:none;color:inherit;font-size:22px">→</a><h1>مجتمع المنصة</h1><button id="bell" aria-label="الإشعارات">🔔</button></header>
+<main><div class="card" id="notes" hidden></div>
+<div class="card"><textarea id="tx" rows="2" placeholder="بتفكر في إيه؟"></textarea><div class="h"><div><label class="b">🖼️ صورة<input type="file" id="f" accept="image/*" hidden></label><small id="fn"></small></div><button class="pri" id="go">نشر</button></div></div>
+<div id="feed"><p class="card">جاري التحميل…</p></div></main>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let D,img='',last='',rep={};
+const av=n=>`<span class="av" style="background:hsl(${[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%360} 55% 45%)">${E(n[0]||'؟')}</span>`;
+const ago=t=>{const s=(Date.now()-t)/60000;return s<1?'دلوقتي':s<60?`من ${s|0} د`:s<1440?`من ${s/60|0} س`:new Date(t).toLocaleDateString('ar-EG')};
+const pic=f=>f?`<img src="/community-img/${E(f)}" alt="صورة المنشور" loading="lazy">`:'';
+function cm(p,c){return `<div class="cm ${c.parent?'r':''}">${av(c.name)}<div><div class="bb"><b>${E(c.name)}</b><div>${E(c.text)}</div></div><small>${ago(c.ts)}</small> <button class="m ${c.my?'on':''}" data-a="react" data-p="${p.id}" data-c="${c.id}">أعجبني ${c.n||''}</button><button class="m" data-a="reply" data-p="${p.id}" data-c="${c.id}">رد</button>${c.mine?`<button class="m" data-a="del" data-p="${p.id}" data-c="${c.id}">حذف</button>`:''}</div></div>`}
+function post(p){const top=p.comments.filter(c=>!c.parent);return `<article class="card" id="${p.id}"><div class="h">${av(p.name)}<div><b>${E(p.name)}</b>${p.shared?' <small>شارك منشور</small>':''}<br><small>${ago(p.ts)}</small></div>${p.mine?`<button data-a="del" data-p="${p.id}" aria-label="حذف المنشور">✕</button>`:''}</div>
+<div class="tx">${E(p.text)}</div>${pic(p.img)}${p.shared?`<div class="sh"><b>${E(p.shared.name)}</b><div class="tx">${E(p.shared.text)}</div>${pic(p.shared.img)}</div>`:''}
+<div class="st m"><span>${p.top} ${p.n||''}</span><span>${p.comments.length} تعليق، ${p.shares} مشاركة</span></div>
+<div class="ac"><button class="${p.my?'on':''}" data-a="rx">${p.my||'👍'} تفاعل</button><button data-a="focus">💬 تعليق</button><button data-a="share" data-p="${p.id}">↗ مشاركة</button></div>
+<div class="rx">${['👍','❤️','😂','😮','😢'].map(r=>`<button data-a="react" data-p="${p.id}" data-r="${r}">${r}</button>`).join('')}</div>
+${top.map(c=>cm(p,c)+p.comments.filter(x=>x.parent===c.id).map(x=>cm(p,x)).join('')).join('')}
+<div class="h" style="margin-top:10px"><div><input type="text" id="i${p.id}" maxlength="1000" placeholder="اكتب تعليق…"></div><button class="pri" data-a="send" data-p="${p.id}">إرسال</button></div><div class="by">✦ المنشئ يوسف محمد ✦</div></article>`}
+function draw(force){
+  const u=D.notes.filter(n=>!n.read).length;$('#bell').innerHTML='🔔'+(u?`<b>${u}</b>`:'');
+  $('#notes').innerHTML=D.notes.map(n=>`<p><a href="#${E(n.post)}" style="color:inherit;${n.read?'':'font-weight:700'}">${E(n.text)}</a> <small>${ago(n.ts)}</small></p>`).join('')||'<p class="m">لسه مفيش إشعارات</p>';
+  const k=JSON.stringify(D.posts),el=document.activeElement;
+  if(k===last||(!force&&el&&el.matches('#feed input')))return;last=k;
+  const keep={};document.querySelectorAll('#feed input').forEach(i=>keep[i.id]=i.value);
+  $('#feed').innerHTML=D.posts.map(post).join('')||'<p class="card">لسه مفيش منشورات. ابدأ أول واحد.</p>';
+  for(const i in keep){const e=document.getElementById(i);if(e)e.value=keep[i]}
+}
+async function api(body,force){
+  try{const r=await fetch('/api/community',body&&{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    if(r.status===401){location.href='/';return}const j=await r.json();if(!r.ok){alert(j.error||'حصلت مشكلة، جرّب تاني');return}
+    D=j;draw(force);return true}catch(e){if(body)alert('مفيش اتصال بالنت')}
+}
+$('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await createImageBitmap(f),k=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.8);$('#fn').textContent='تم اختيار الصورة'}catch(x){alert('الصورة دي مش مدعومة')}};
+$('#go').onclick=async()=>{const b=$('#go');b.disabled=true;if(await api({a:'post',text:$('#tx').value,img},true)){$('#tx').value=img=$('#fn').textContent=$('#f').value=''}b.disabled=false};
+$('#bell').onclick=()=>{const n=$('#notes');n.hidden=!n.hidden;if(!n.hidden)api({a:'read'})};
+$('#feed').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,p,c,r}=b.dataset,art=b.closest('article'),inp=art.querySelector('input');
+  if(a==='rx')art.querySelector('.rx').classList.toggle('o');
+  else if(a==='focus')inp.focus();
+  else if(a==='reply'){rep[p]=c;inp.placeholder='اكتب ردك…';inp.focus()}
+  else if(a==='send'){if(inp.value.trim()){b.disabled=true;const text=inp.value;inp.value='';if(await api({a:'comment',post:p,comment:rep[p],text},true))delete rep[p];else{inp.value=text;b.disabled=false}}}
+  else if(a==='share'){const t=prompt('اكتب حاجة مع المشاركة (اختياري)','');if(t!==null)api({a:'share',post:p,text:t},true)}
+  else if(a==='del'){if(confirm('تأكيد الحذف؟'))api({a:'del',post:p,comment:c},true)}
+  else api({a,post:p,comment:c,r},true)};
+api().then(()=>{const h=location.hash.slice(1),e=h&&document.getElementById(h);e&&e.scrollIntoView()});
+setInterval(()=>{if(!document.hidden)api()},10000);
+</script></body></html>

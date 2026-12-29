@@ -420,6 +420,7 @@ const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png'
 const OFFLINE = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مفيش إنترنت</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#0a1230;color:#fff;font:16px/1.8 Tahoma,sans-serif"><div style="padding:24px"><img src="/icon-192.png" alt="" width="96" height="96"><h2>مفيش إنترنت دلوقتي</h2><p>اتأكد من الشبكة وجرّب تاني.</p><button onclick="location.reload()" style="border:0;border-radius:14px;padding:12px 28px;font:700 1rem Tahoma;background:#ffc933;color:#1a1300">إعادة المحاولة</button></div>';
 // الصور: من أول مستوى لو مرفوعة هناك (الرفع من الموبايل)، وإلا من public/
 const pub = (f, sub) => { const top = path.join(__dirname, f); return fs.existsSync(top) ? top : path.join(__dirname, 'public', sub || '', f); };
+const community = require('./community-server')({ db: () => DB, DIR, who, json, big, save, notify, isBack });
 const voice = require('./voice-server')({ db: () => DB, DIR, who, isAdmin, json, save, addNotice, notify, inMaint });
 setImmediate(() => { server.requestTimeout = 6 * 3600e3; });
 const server = http.createServer(async (req, res) => {
@@ -534,7 +535,9 @@ const server = http.createServer(async (req, res) => {
   if (url === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(OFFLINE); }
   if (/^\/splash\/\d+x\d+\.png$/.test(url)) { return fs.readFile(pub(path.basename(url), 'splash'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
   if (ICONS[url]) { return fs.readFile(pub(ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
-  if (url === '/api/admin/state') { const uid = who(req); return json(res, 200, { uid, imp: isBack(req) && uid !== 'admin1' ? ((DB.c.users[uid] || {}).name || 'طالب') : null }); }
+  if (await community(req, res, url)) return;
+  if (url === '/api/admin/state') { const uid = who(req); DB.tour = DB.tour || {}; return json(res, 200, { uid, seen: !!DB.tour[uid], lfix: (DB.lfix || {})[uid], imp: isBack(req) && uid !== 'admin1' ? ((DB.c.users[uid] || {}).name || 'طالب') : null }); }
+  if (url === '/api/tour' && req.method === 'POST') { const uid = who(req); if (uid && !isBack(req)) { (DB.tour = DB.tour || {})[uid] = 1; save(); } return json(res, 200, {}); }
   if (url === '/api/admin/as' && req.method === 'POST') {
     if (!isAdmin(req)) return json(res, 401, {});
     const id = String((await body(req)).uid || ''), u = Object.prototype.hasOwnProperty.call(DB.c.users, id) && DB.c.users[id];
@@ -631,7 +634,39 @@ const server = http.createServer(async (req, res) => {
     if (!h.some(x => x.by === 'a' && now - x.ts < 1800000)) {
       const cat = [['الكويز', /كويز|اختبار|امتحان|درج/, 'اكتبلي اسم الكويز وإيه اللي ظهرلك بالظبط.'], ['البث المباشر', /بث|لايف|مباشر/, 'قولي هل المشكلة في الصوت ولا الصورة ولا الدخول.'], ['المحاضرة', /محاضر|فيديو|يوتيوب|الصوت/, 'اكتبلي اسم المحاضرة والدقيقة اللي وقف عندها.'], ['الملفات', /ملف|pdf|ملخص/i, 'اكتبلي اسم الملف والمادة.'], ['الحساب والدخول', /دخول|حساب|باسورد|كلمة السر/, 'متبعتش كلمة السر هنا، اوصف الرسالة اللي ظهرتلك بس.'], ['التطبيق والإشعارات', /تطبيق|إشعار|اشعار|تنزيل|تثبيت/, 'قولي نوع موبايلك أندرويد ولا آيفون.']].find(c => c[1].test(text));
       let r;
-      if (!h.some(x => x.by === 'b' && now - x.ts < 3600000)) r = (/السلام|مرحب|أهلا|اهلا|مساء|صباح/.test(text) ? 'وعليكم السلام ورحمة الله 🌷 ' : 'أهلًا بيك 🌷 ') + (cat ? 'فهمت إن المشكلة في «' + cat[0] + '». ' + cat[2] : 'اوصفلي المشكلة بالتفصيل، ولو تقدر ابعت صورة.') + ' وهيرد عليك يوسف محمد أول ما يفضى.';
+      const u = DB.c.users[uid] || {}, prev = [...h].reverse().find(x => x.by === 'b');
+      const digits = text.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), asked = prev && prev.t.includes('UID');
+      const code = asked && (/\d{4}/.exec(digits) || [])[0];
+      const SF = DB.sf = DB.sf || {}, st = SF[uid], title = id => (DB.c.items[id] || {}).title || 'بدون عنوان';
+      const pick = st && st.list && /^\s*[1-9]\s*$/.test(digits) && st.list[+digits - 1];
+      const tellAdmin = m => notify('msg', BRAND, (u.name || 'طالب') + ': ' + m, '/', false, 'admin1');
+      if (pick) {
+        const key = pick + '_' + uid, q = st.kind === 'الكويز';
+        DB.qr = DB.qr || {};
+        if (q && DB.qr[key]) { r = '⚠️ الكويز ده اتفتحلك قبل كده مرة.\nسيب رسالتك ويوسف محمد هيراجعها.'; tellAdmin('طلب فتح الكويز تاني: ' + title(pick)); }
+        else {
+          if (q) { DB.qr[key] = { ts: now, old: DB.c.results[key] }; delete DB.c.results[key]; }
+          else { delete DB.c.views[key]; (DB.lfix = DB.lfix || {})[uid] = { iid: pick, ts: now }; }
+          Object.keys(ver).forEach(c => ver[c]++);
+          r = q ? '✅ فتحتلك كويز «' + title(pick) + '» من جديد.\n\n🔄 اقفل المنصة وافتحها، وحل الكويز تاني.' : '✅ صفّرت تقدمك في «' + title(pick) + '».\n\n🔄 اقفل المنصة وافتحها وشغّل المحاضرة من الأول.\nلو لسه مش شغالة يبقى العيب في الفيديو نفسه، وبلغت المشرف.';
+          tellAdmin((q ? 'البوت فتح له كويز: ' : 'البوت صفّر له محاضرة: ') + title(pick));
+        }
+        delete SF[uid];
+      } else if (code) {
+        if (code !== String(u.code)) r = '⚠️ الكود مش مطابق لحسابك.\nهتلاقي الـ UID (4 أرقام) في صفحة «حسابي»، ابعته تاني.';
+        else {
+          for (const k of tries.keys()) if (u.phone && k.endsWith(u.phone)) tries.delete(k);
+          const push = Object.values(DB.push).some(x => x.u === uid);
+          if (push) notify('test', BRAND, 'تجربة إشعار من الدعم', '/', false, uid);
+          r = '🔎 فحصت حسابك\n\n✅ الحساب شغال\n' + (u.muted ? '🔇 الكتابة مقفولة من الإدارة\n' : '✅ الكتابة متاحة\n') + '✅ فكيت أي قفل بسبب محاولات دخول غلط\n' + (push ? '🔔 بعتلك إشعار تجربة دلوقتي' : '🔕 الإشعارات مش مفعلة على حسابك، فعّلها من المتصفح') + '\n\nلو المشكلة لسه موجودة:\n1. اقفل المنصة وافتحها تاني\n2. سيب رسالتك هنا، ويوسف محمد هيكملها معاك';
+          if (st) {
+            const ids = st.kind === 'الكويز' ? Object.keys(DB.c.results).filter(k => k.endsWith('_' + uid)).map(k => k.slice(0, -uid.length - 1)) : Object.keys(DB.c.items).filter(k => DB.c.items[k].kind === 'video').sort((a, b) => (DB.c.items[b].ts || 0) - (DB.c.items[a].ts || 0));
+            st.list = ids.slice(0, 9);
+            r = st.list.length ? '✅ الكود مظبوط.\n\nاختار ' + (st.kind === 'الكويز' ? 'الكويز' : 'المحاضرة') + ' اللي فيها المشكلة، وابعت رقمها:\n' + st.list.map((id, i) => (i + 1) + '. ' + title(id)).join('\n') : '✅ الكود مظبوط، بس مش لاقي ' + (st.kind === 'الكويز' ? 'كويز متسلّم' : 'محاضرات') + ' على حسابك. يوسف محمد هيراجعها.';
+          }
+        }
+      } else if (cat && !asked && (SF[uid] = cat[0] === 'الكويز' || cat[0] === 'المحاضرة' ? { kind: cat[0] } : null, true)) r = '👋 أهلًا بيك\n\n📌 المشكلة: ' + cat[0] + '\n📝 ' + cat[2] + '\n\n🆔 وابعتلي الـ UID بتاعك (4 أرقام من صفحة «حسابي») عشان أفحص حسابك.';
+      else if (!h.some(x => x.by === 'b' && now - x.ts < 3600000)) r = (/السلام|مرحب|أهلا|اهلا|مساء|صباح/.test(text) ? 'وعليكم السلام ورحمة الله 🌷 ' : 'أهلًا بيك 🌷 ') + (cat ? 'فهمت إن المشكلة في «' + cat[0] + '». ' + cat[2] : 'اوصفلي المشكلة بالتفصيل، ولو تقدر ابعت صورة.') + ' وهيرد عليك يوسف محمد أول ما يفضى.';
       else if (img) r = 'استلمت الصورة 📷 وضفتها للمحادثة، شكرًا ليك.';
       else if (/شكر|تمام|ماشي/.test(text)) r = 'العفو 🌷 خليك متابع، الرد هيوصلك بإشعار.';
       else r = cat ? 'تمام، سجلت إنها في «' + cat[0] + '». ' + cat[2] : ['وصلتني رسالتك ✅ استنى شوية لحد ما يوسف محمد يرد.', 'سجلت التفاصيل 📝 لو فيه أي حاجة تانية ابعتها.', 'شكرًا على صبرك 🙏 رسالتك قدام المشرف.'][h.length % 3];
