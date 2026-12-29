@@ -991,7 +991,7 @@ let AUTHANN=[];
 const authAnn=()=>'';const authAnn0=()=>`<div id="aan" class="aan">${AUTHANN.slice(0,3).map(annCard).join('')}</div>`;
 function loadAuthAnn(){fetch('/api/announce').then(r=>r.json()).then(j=>{AUTHANN=j.list||[];const e=$('#aan');if(e&&cur==='auth')e.outerHTML=authAnn()}).catch(()=>{})}
 function authView(){cur='auth';const lock=flagOn('nosignup'),up=mode==='up'&&!lock,mk=flagOn('monkey')&&mkLeft()>0;
- $('#app').innerHTML=`<div class="authw"><div class="aurora"><i></i><i></i><i></i></div><div class="abrand"><div class="abm">${CXS}</div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p></div>${authAnn()}<div class="box glass rise">
+ $('#app').innerHTML=`<div class="authw"><div class="aurora"><i></i><i></i><i></i></div><div class="abrand"><div class="abm"><canvas class="xnet"></canvas></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p></div>${authAnn()}<div class="box glass rise">
  <div class="tabs"><button class="btn ghost ${up?'':'on'}" data-a="tabin">تسجيل دخول</button>${lock?'':`<button class="btn ghost ${up?'on':''}" data-a="tabup">إنشاء حساب</button>`}</div>
  ${up?'<label>الاسم</label><input id="an" autocomplete="name">':''}<label>رقم التليفون</label><input id="ap" type="tel" inputmode="tel" autocomplete="username">
  <label>كلمة السر</label><input id="aw" type="password" autocomplete="${up?'new-password':'current-password'}">${up?'<label>تأكيد كلمة السر</label><input id="aw2" type="password" autocomplete="new-password">':''}
@@ -1457,7 +1457,7 @@ function hall(){
  <rect x="150" y="54" width="60" height="5" rx="2" fill="#c9a46a"/>${o}</svg>`}
 function oldHero(){const fn=(MY.name||'').trim().split(/\s+/)[0]||'بك',v=ITM.filter(x=>x.kind==='video').length,f=ITM.filter(x=>x.kind==='pdf').length,fs=SUB[0];
  return `<section class="hero2" ${https(SET.hero)?`style="--hb:url('${esc(SET.hero)}')"`:''}>${heroAnim()}<i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><span class="sym s1">∑</span><span class="sym s2">π</span><span class="sym s3">∫</span><span class="sym s4">√</span>
- <div class="h2in"><div class="h2t"><div class="chip2 rise"><span class="wv">👋</span> مرحباً <b>${esc(fn)}</b></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p><div class="h2cta">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة ←</a>`:''}<a class="btn ghost" href="#/chat">💬 محادثة الطلاب</a></div></div><div class="h2m mkscene"><div class="cxw">${CXS}</div></div></div>
+ <div class="h2in"><div class="h2t"><div class="chip2 rise"><span class="wv">👋</span> مرحباً <b>${esc(fn)}</b></div><h1>${esc(SET.title||DT)}</h1><p>${esc(SET.sub||'مقرراتك ومحاضراتك وملفاتك في مكان واحد')}</p><div class="h2cta">${fs?`<a class="btn y" href="#/s/${esc(fs.id)}">ابدأ المذاكرة ←</a>`:''}<a class="btn ghost" href="#/chat">💬 محادثة الطلاب</a></div></div><div class="h2m mkscene"><div class="cxw"><canvas class="xnet"></canvas></div></div></div>
  <div class="stats"><div><b data-to="${SUB.length}">0</b><small>مقرر</small></div><div><b data-to="${v}">0</b><small>محاضرة</small></div><div><b data-to="${f}">0</b><small>ملف</small></div></div></section>`}
 /* ===== v4: تقرير درجات الكويزات PDF ===== */
 const loadJs=u=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
@@ -1844,7 +1844,7 @@ const CXS=`<svg class="cx" viewBox="0 0 460 420"><defs><linearGradient id="cg1" 
 
 function welcomeX0(){if(!me)return;const k='wlx_'+me.uid;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
  const fn=((MY&&MY.name)||'').trim().split(/\s+/)[0]||'بك',hr=new Date().getHours(),gr=hr<12?'صباح الخير ☀️':hr<17?'يوم سعيد 🌤️':hr<21?'مساء الخير 🌆':'مساء النور 🌙',push=typeof NET!=='undefined'&&NET&&'Notification' in window&&Notification.permission==='default';
- const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art">${CXS}</div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
+ const w=document.createElement('div');w.id='wlc';w.innerHTML=`<div class="wl-bg"><i></i><i></i><i></i></div><div class="wl-in"><div class="wl-art"><canvas class="xnet"></canvas></div><small>${gr}</small><h1><span style="--i:0">أهلاً</span><span style="--i:1">بك</span><span style="--i:2">يا</span><span class="nm" style="--i:3">${esc(fn)}</span><span style="--i:4">👋</span></h1><p>${esc(SET.title||DT)} — مقرراتك ومحاضراتك وكويزاتك في مكان واحد</p><div class="wl-ch"><span>🎥 محاضرات</span><span>📝 كويزات</span><span>💬 دردشة</span><span>📅 جدول</span></div><div class="wl-bar"><i></i></div><div class="wl-bt"><button class="btn y" data-a="wlgo">يلا نبدأ ←</button></div></div>`;document.body.appendChild(w);
  const c=()=>{if(!w.parentNode||w.classList.contains('out'))return;w.classList.add('out');setTimeout(()=>w.remove(),700);if(typeof hiCard==='function')hiCard(fn)};w._c=c;setTimeout(c,7500)}
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a="wlgo"],[data-a="wlpush"]');if(!a)return;e.stopImmediatePropagation();e.preventDefault();const w=$('#wlc');if(a.dataset.a==='wlgo'){w&&w._c&&w._c()}else{enablePush();a.remove()}},true);
 function plot0(){const c=document.getElementById('w3');if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),W=c.width=700,H=c.height=360,still=matchMedia('(max-width:0px)').matches,TX=['y² = 4ax','x²/a² + y²/b² = 1','∫ f(x) dx','Σ n = n(n+1)/2','e^{iπ} + 1 = 0','sin²θ + cos²θ = 1'],P=[...Array(46)].map(()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6.28}));let t=0;
@@ -2232,6 +2232,132 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media (max-width:420px){.hav{width:54px;height:54px}.hc.r1 .hav{width:70px;height:70px}.qk b{font-size:.74rem}.hud-w h2{font-size:1.15rem}}
 @media (max-width:0px){.hud,.hud:before,.hud-av,.hud-av img,.hud-av b,.qk a,.fresh a,.fresh h2 span,.fresh .nw,.hon-i,.hq-cf u,.crown,.hc,.hc.r1 .hav,.hc.r1 .hav img,.hc.r1 .hav i{animation:none!important}}
 </style>`);
+function xParse(text){
+ const AB={a:0,b:1,c:2,d:3,e:4,'أ':0,'ا':0,'ب':1,'ج':2,'د':3,'ه':4},Q=[];let c=null,gap=0;
+ const norm=s=>s.replace(/\s+/g,' ').replace(/[.،]$/,'').trim().toLowerCase();
+ for(let l of String(text).replace(/\r/g,'').split('\n')){
+  l=l.replace(/\*\*|__|^\s*#+\s*/g,'').replace(/[\u200e\u200f]/g,'').trim();
+  if(!l||/^[-—=_]{3,}$/.test(l)){gap=1;continue}
+  let m;
+  if(c&&(m=l.match(/^(?:\*|✅)?\s*(?:ال)?(?:[إا]جابة|answer|الحل)(?:\s*الصحيحة)?\s*[:：\-]\s*(.*)$/i))){c.ans=m[1].replace(/[✅*]/g,'').trim();c.closed=1;gap=0;continue}
+  const qs=l.match(/^(?:(?:السؤال|سؤال|س)\s*\d*\s*[:：.)\-]|\d+\s*[.)\-](?!\d))\s*(.*)$/);
+  const ok=/^(\*(?!\*)|✅|✔)/.test(l)||/(\*|✅|✔️?)$/.test(l),v=l.replace(/^(\*|✅|✔️?)\s*|\s*(\*|✅|✔️?)$/g,'');
+  const op=v.match(/^\(?([A-Ea-eأابجده])ـ?\s*[).\-:]\s+(.+)$/)||v.match(/^\(?([A-Ea-eأابجده])ـ?\)\s*(.+)$/);
+  if(c&&!qs&&(op||ok||(!gap&&!c.closed&&!/[؟?:]$/.test(l)))){c.o.push(op?op[2].trim():v.replace(/^[-•]\s+/,''));if(ok)c.mk.push(c.o.length-1);gap=0;continue}
+  if(qs&&!qs[1]){c=null;continue}
+  if(c&&!c.q){c.q=l;gap=0;continue}
+  c={q:qs?qs[1]:l,o:[],mk:[],ans:'',closed:0};Q.push(c);gap=0;
+ }
+ const out=[];
+ for(const[i,x]of Q.entries()){
+  if(!x.o.length){out.push({t:'essay',q:x.q,o:[],img:''});continue}
+  let a=x.mk.length===1?x.mk[0]:-1;
+  if(x.ans){const t=x.ans.match(/^\(?([A-Ea-eأابجده])ـ?(?:\s*[).\-:]|$)/);let k=x.o.findIndex(o=>norm(o)===norm(x.ans));if(k<0&&t)k=AB[t[1].toLowerCase()];if(x.mk.length&&k!==a)a=-1;else a=k}
+  if(x.o.length<2||!(a>=0&&a<x.o.length))return{err:'راجع السؤال رقم '+(i+1)+': الإجابة الصح مش واضحة'};
+  out.push({t:'mc',q:x.q,o:x.o,a,img:''});
+ }
+ if(out.length>1&&out[0].t==='essay'&&/[:：]$/.test(out[0].q))out.shift();
+ return{qs:out};
+}
+
+(()=>{
+const P='اكتب الأسئلة بالشكل ده فقط، من غير مقدمات ولا تنسيق، وراجع صحة كل إجابة:\nس: نص السؤال\nأ) ...\nب) ...\nج) ...\nد) ...\nالإجابة: ب\n\nوسيب سطر فاضي بين الأسئلة. السؤال المقالي يتكتب من غير اختيارات.';
+document.head.insertAdjacentHTML('beforeend','<style>.fx,#bgs{display:none!important}.xpaste textarea{width:100%}#qb2 .opts>*:has(input:checked){outline:2px solid #2fd08a;border-radius:12px}</style>');
+new MutationObserver(()=>{const q=document.getElementById('qbox');if(!q||q.querySelector('.xpaste'))return;
+ q.querySelector('h3').insertAdjacentHTML('afterend','<div class="xpaste box"><b>📋 الصق أسئلة ChatGPT هنا</b><textarea rows="7"></textarea><div class="row"><button type="button" class="btn">صنّف وأضف</button><button type="button" class="btn ghost">نسخ برومبت ChatGPT</button></div></div>');
+ const bx=q.querySelector('.xpaste'),[add,cp]=bx.querySelectorAll('button');
+ cp.onclick=()=>navigator.clipboard.writeText(P).then(()=>toast('اتنسخ، الصقه في ChatGPT'));
+ add.onclick=()=>{const t=bx.querySelector('textarea'),r=xParse(t.value);if(r.err)return toast(r.err);if(!r.qs.length)return toast('الصق الأسئلة الأول');$('#qm').value='t';$('#qp').hidden=true;r.qs.forEach(x=>addQ(x));t.value='';toast('اتضاف '+r.qs.length+' سؤال، راجعهم واحفظ')}
+}).observe(document.body,{childList:true,subtree:true});
+})();
+/* ===== v12.2: تحدي رياضي سريع + أنيميشن شبكة تقنية ===== */
+(()=>{
+document.head.insertAdjacentHTML('beforeend',`<style>
+#xch{margin:14px 0;padding:20px;border-radius:22px;background:linear-gradient(135deg,#0d1436,#152a5c);color:#fff;border:1px solid #3ee6c466;text-align:center}
+#xch p{font-size:1.7rem;font-weight:800;margin:12px 0}#xch .xo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#xch button{padding:14px;border-radius:14px;border:1px solid #ffffff33;background:#ffffff10;color:#fff;font-size:1.2rem;cursor:pointer}#xch button.ok{background:#1d9a63}#xch button.no{background:#c93b4a}
+.xnet{width:100%;height:220px;display:block}</style>`);
+const R=n=>1+Math.floor(Math.random()*n);
+let streak=0;try{streak=+localStorage.getItem('xstreak')||0}catch(e){}
+function ask(){
+ const b=document.getElementById('xch');if(!b)return;const a=R(9)+1,x=R(12),c=R(15);let q,v;
+ [q,v]=[[`${a}س + ${c} = ${a*x+c} ، س = ؟`,x],[`${a} × ${x} − ${c} = ؟`,a*x-c],[`${a}² + ${c} = ؟`,a*a+c]][R(3)-1];
+ const o=new Set([v]);while(o.size<4)o.add(v+R(9)-5);
+ b.innerHTML=`<b>🧠 تحدي سريع — 🔥 ${streak} ورا بعض</b><p dir="rtl"><bdi>${q}</bdi></p><div class="xo">${[...o].sort(()=>Math.random()-.5).map(n=>`<button type="button" data-n="${n}"><bdi dir="ltr">${n}</bdi></button>`).join('')}</div>`;
+ let done=0;b.querySelectorAll('button').forEach(t=>t.onclick=()=>{if(done)return;done=1;const ok=+t.dataset.n===v;streak=ok?streak+1:0;try{localStorage.setItem('xstreak',streak)}catch(e){}
+  t.className=ok?'ok':'no';b.querySelector(`[data-n="${v}"]`).className='ok';setTimeout(ask,1600)})}
+function net(c){
+ const g=c.getContext('2d'),W=c.width=c.clientWidth||320,H=c.height=220,S='∑π∫√Δθ',P=Array.from({length:26},(_,i)=>({x:Math.random()*W,y:Math.random()*H,u:(Math.random()-.5)*.5,v:(Math.random()-.5)*.5,s:i<6?S[i]:''}));
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ (function draw(){if(!c.isConnected)return;g.clearRect(0,0,W,H);
+  P.forEach((p,i)=>{p.x+=p.u;p.y+=p.v;if(p.x<0||p.x>W)p.u*=-1;if(p.y<0||p.y>H)p.v*=-1;
+   for(const q of P.slice(i+1)){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<90){g.strokeStyle=`rgba(62,230,196,${1-d/90})`;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}}
+   g.fillStyle=p.s?'#ffd166':'#8b9cff';if(p.s){g.font='bold 22px sans-serif';g.fillText(p.s,p.x-7,p.y+7)}else{g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill()}});
+  if(!still)requestAnimationFrame(draw)})()}
+new MutationObserver(()=>{
+ const w=document.getElementById('wisbox');
+ if(w&&!document.getElementById('xch')){w.insertAdjacentHTML('afterend','<div id="xch"></div>');ask()}
+ document.querySelectorAll('canvas.xnet:not([data-on])').forEach(c=>{c.dataset.on=1;net(c)});
+}).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== v12: تحميل بلوجو، شكل الكويز والمؤقت والتصحيح، توليد من برومبت، حكم متحركة ===== */
+(()=>{
+document.head.insertAdjacentHTML('beforeend',`<style>
+.qhero{background:linear-gradient(135deg,#5b2bd1,#1f3ca8 60%,#0b8f7a);color:#fff;border-radius:22px;padding:22px;box-shadow:0 12px 30px #1f3ca855}
+#qs .box{border-radius:20px;border:1px solid #8b9cff55;padding:18px;margin-top:14px}
+#qs .opt{display:flex;gap:10px;align-items:center;border-radius:14px;padding:14px;margin:8px 0;border:2px solid #8b9cff44;cursor:pointer;transition:.15s}
+#qs .opt:has(input:checked){border-color:#ffd166;background:#ffd16622}
+html body #main .qtm{border-radius:22px!important;background:#141a46ee!important;color:#fff!important;border:2px solid #3ee6c4!important;box-shadow:0 10px 30px #0007!important}
+html body #main .qtm[data-s=w]{border-color:#ffc933!important}html body #main .qtm[data-s=r]{border-color:#ff5d6c!important}
+#grd{background:linear-gradient(160deg,#141a46,#221a55)!important;color:#fff}#grd .gbx{max-width:680px;margin:auto}
+#grd .gq,#grd .gtx{border-radius:18px;padding:16px;background:#ffffff12;font-size:1.1rem;line-height:1.9}#grd .gtx{border-inline-start:5px solid #3ee6c4}
+#grd .gpan{position:sticky;bottom:0;background:#1c2258;border:2px solid #ffd166;border-radius:22px;padding:14px}
+#grd .gqk{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#grd .gqk button{min-height:56px;border-radius:14px;font-size:1.15rem;font-weight:700}#grd .gqk button.on{background:#ffd166;color:#141a46}
+.xsh{position:absolute;font-size:30px;pointer-events:none;animation:xfloat 2.4s ease-in-out infinite alternate}
+.xai textarea,.xlib{width:100%}
+@media(prefers-reduced-motion:reduce){.xsh{animation:none}}</style>`);
+new MutationObserver(()=>{
+ const q=document.querySelector('#qbox');
+ if(q&&!q.querySelector('.xai')){q.querySelector('h3').insertAdjacentHTML('afterend','<div class="xai box"><b>✨ ولّد أسئلة من برومبت</b><textarea rows="3" placeholder="مثال: 6 أسئلة على اتزان جسم على مستوى مائل، متدرجة الصعوبة"></textarea><div class="row"><select class="xk"><option value="mc">اختيار من متعدد</option><option value="essay">مقالي</option><option value="mix">مختلط</option></select><input class="xn" type="number" min="1" max="15" value="5"><button type="button" class="btn">ولّد الأسئلة</button></div></div>');
+  const bx=q.querySelector('.xai'),b=bx.querySelector('button');
+  b.onclick=async()=>{const text=bx.querySelector('textarea').value.trim();if(text.length<8)return toast('اكتب طلبك الأول');b.disabled=true;b.textContent='بنولّد...';
+   try{const j=await adminReq('/api/quiz-gen',{prompt:1,text,kind:bx.querySelector('.xk').value,n:+bx.querySelector('.xn').value||5});if(!j.qs||!j.qs.length)throw new Error(j.error||'مفيش أسئلة');$('#qm').value='t';$('#qp').hidden=true;j.qs.forEach(x=>addQ(x));toast('اتولّد '+j.qs.length+' سؤال، راجعهم واضغط احفظ')}catch(e){toast(e.message||'فشل التوليد')}b.disabled=false;b.textContent='ولّد الأسئلة'}}
+}).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== v16: تحكم لوحة التحكم + إعادة محاولة الكويز + شكل الكويز والمؤقت ومنصة التتويج ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+html body #main .qtm{gap:18px!important;padding:16px!important}html body #main .qtr{width:108px!important;height:108px!important;filter:drop-shadow(0 0 12px var(--c,#2fd08a))}
+html body #main #qtt{font-size:1.45rem!important;font-variant-numeric:tabular-nums}
+#main .qbx{border-radius:22px!important;border:1px solid #8b9cff55!important;border-inline-start:6px solid #7c5cff!important;padding:18px!important;margin:14px 0!important;box-shadow:0 10px 26px #0003}
+#main .qbx>b{display:block;font-size:1.15rem;line-height:1.9;margin-bottom:8px}
+#main .qbx label:has(input[type=radio]){display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;margin:8px 0;border:2px solid #8b9cff44;border-radius:16px;cursor:pointer}
+#main .qbx label:has(input:checked){border-color:#2fd08a;background:#2fd08a22}
+#topL ol{grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:end}
+#topL li:nth-child(-n+3){flex-direction:column!important;justify-content:flex-end;text-align:center!important;border:2px solid #ffd76a!important;border-radius:20px 20px 6px 6px!important;padding:12px 4px!important;min-width:0}
+#topL li:nth-child(-n+3) b{white-space:normal;flex:none;font-size:.9rem}
+#topL li:nth-child(1){order:2;min-height:190px;background:linear-gradient(#ffd76a55,#c98a0033)!important}
+#topL li:nth-child(2){order:1;min-height:155px;border-color:#dfe6f5!important}#topL li:nth-child(3){order:3;min-height:130px;border-color:#e59a62!important}
+#topL li:nth-child(n+4){order:4;grid-column:1/-1}
+#xctl .li b{flex:1 1 140px}body.xnoch #xch,body.xnonet .xnet,body.xnotop #topL{display:none!important}</style>`);
+const XT=[['hideCh','التحدي السريع','xnoch'],['hideNet','الأنيميشن المتحرك','xnonet'],['hideTop','منصة التتويج','xnotop']];
+async function xLoad(box){
+ try{const j=await adminReq('/api/quiz/allow',{});const L=box.querySelector('#xatt');
+  L.innerHTML=(j.rows||[]).map(r=>`<div class="li"><b>${esc(r.name)}</b><span>${esc(r.title)} — ${r.done?'سلّم':'بدأ ولم يسلّم'}</span><button type="button" class="btn sm" data-rid="${esc(r.rid)}">اسمح له يدخل تاني</button></div>`).join('')||'<p class="empty">لسه مفيش محاولات.</p>';
+  L.querySelectorAll('[data-rid]').forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='اضغط تاني للتأكيد (هيتمسح حله القديم)';return}
+   try{await adminReq('/api/quiz/allow',{rid:b.dataset.rid});toast('اتفتحله الكويز من جديد ✅');xLoad(box)}catch(e){toast('حصل خطأ، جرّب تاني')}})}catch(e){box.querySelector('#xatt').innerHTML='<p class="empty">تعذّر التحميل.</p>'}
+}
+function xPanel(){
+ XT.forEach(([k,,c])=>document.body.classList.toggle(c,!!(SET&&SET[k])));
+ const m=document.querySelector('#main>main')||document.querySelector('#main');
+ if(!adm||!location.hash.startsWith('#/admin')||!m||document.getElementById('xctl'))return;
+ m.insertAdjacentHTML('afterbegin',`<div class="box" id="xctl"><h3>🎛️ التحكم السريع</h3><div class="row">${XT.map(([k,n])=>`<button type="button" class="btn ghost" data-k="${k}">${SET[k]?'🚫':'✅'} ${n}</button>`).join('')}</div><h3>🔓 محاولات الكويز</h3><button type="button" class="btn sm" id="xref">عرض / تحديث</button><div id="xatt"></div></div>`);
+ const box=document.getElementById('xctl');box.querySelector('#xref').onclick=()=>xLoad(box);
+ box.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k,v=!SET[k];try{await saveSet({[k]:v});SET[k]=v;b.textContent=(v?'🚫 ':'✅ ')+XT.find(x=>x[0]===k)[1];xPanel();toast('اتحفظ')}catch(e){toast('الحفظ فشل')}});
+}
+new MutationObserver(xPanel).observe(document.body,{childList:true,subtree:true});
+
 </script>
 <style>
 .chat{border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px #1b2a7833;background:var(--panel)}

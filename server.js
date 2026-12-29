@@ -68,22 +68,22 @@ const body = req => new Promise(r => { let s = ''; req.on('data', c => { s += c;
 const isAdmin = req => who(req) === 'admin1' || (!!ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY);
 const view = () => { const m = live(); return { on: cfg.presenceOn, count: m.size, users: cfg.presenceOn ? [...m].slice(0, 40).map(([id, v]) => ({ id, name: v.name })) : [] }; };
 
-async function genQuiz(text, n) {
+async function genQuiz(text, n, kind) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
       model: AI_MODEL, max_tokens: 4000,
-      system: 'أنت مدرّس رياضيات. اكتب أسئلة اختيار من متعدد بالعربية من نص المحاضرة فقط، لكل سؤال 4 اختيارات وإجابة صحيحة واحدة. رجّع JSON فقط بدون أي شرح: {"qs":[{"q":"...","o":["","","",""],"a":0}]} حيث a رقم الإجابة الصحيحة من 0 إلى 3.',
-      messages: [{ role: 'user', content: 'عدد الأسئلة: ' + n + '\n\nنص المحاضرة:\n' + text }],
+      system: kind ? 'أنت مدرّس رياضيات. اكتب أسئلة بالعربية حسب طلب المعلم، وتأكد من صحة الحل. النوع المطلوب: ' + ({ mc: 'اختيار من متعدد', essay: 'مقالي', mix: 'مختلط' }[kind] || 'اختيار من متعدد') + '. رجّع JSON فقط: {"qs":[{"t":"mc","q":"","o":["","","",""],"a":0},{"t":"essay","q":""}]}' : 'أنت مدرّس رياضيات. اكتب أسئلة اختيار من متعدد بالعربية من نص المحاضرة فقط، لكل سؤال 4 اختيارات وإجابة صحيحة واحدة. رجّع JSON فقط بدون أي شرح: {"qs":[{"q":"...","o":["","","",""],"a":0}]} حيث a رقم الإجابة الصحيحة من 0 إلى 3.',
+      messages: [{ role: 'user', content: 'عدد الأسئلة: ' + n + (kind ? '\n\nطلب المعلم:\n' : '\n\nنص المحاضرة:\n') + text }],
     }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error((j.error && j.error.message) || 'AI error');
   const raw = (j.content || []).map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
   const qs = (JSON.parse(raw).qs || [])
-    .filter(x => x && x.q && Array.isArray(x.o) && x.o.length === 4 && x.a >= 0 && x.a <= 3)
-    .map(x => ({ q: String(x.q), o: x.o.map(String), a: +x.a, img: '' }));
+    .filter(x => x && x.q && (x.t === 'essay' || (Array.isArray(x.o) && x.o.length === 4 && x.a >= 0 && x.a <= 3)))
+    .map(x => x.t === 'essay' ? { t: 'essay', q: String(x.q), o: [], img: '' } : { q: String(x.q), o: x.o.map(String), a: +x.a, img: '' });
   if (!qs.length) throw new Error('مفيش أسئلة صالحة');
   return qs;
 }
@@ -420,7 +420,6 @@ const ICONS = { '/icon-192.png': 'icon-192.png', '/icon-512.png': 'icon-512.png'
 const OFFLINE = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مفيش إنترنت</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#0a1230;color:#fff;font:16px/1.8 Tahoma,sans-serif"><div style="padding:24px"><img src="/icon-192.png" alt="" width="96" height="96"><h2>مفيش إنترنت دلوقتي</h2><p>اتأكد من الشبكة وجرّب تاني.</p><button onclick="location.reload()" style="border:0;border-radius:14px;padding:12px 28px;font:700 1rem Tahoma;background:#ffc933;color:#1a1300">إعادة المحاولة</button></div>';
 // الصور: من أول مستوى لو مرفوعة هناك (الرفع من الموبايل)، وإلا من public/
 const pub = (f, sub) => { const top = path.join(__dirname, f); return fs.existsSync(top) ? top : path.join(__dirname, 'public', sub || '', f); };
-const community = require('./community-server')({ db: () => DB, DIR, who, json, big, save, notify, isBack });
 const voice = require('./voice-server')({ db: () => DB, DIR, who, isAdmin, json, save, addNotice, notify, inMaint });
 setImmediate(() => { server.requestTimeout = 6 * 3600e3; });
 const server = http.createServer(async (req, res) => {
@@ -462,7 +461,14 @@ const server = http.createServer(async (req, res) => {
     ver.results = Math.max(Date.now(), ver.results + 1); save();
     return json(res, 200, { ok: true, score, total: total || 1, key });
   }
-  if (url === '/api/quiz/start' && req.method === 'POST') {
+  if (url === '/api/quiz/allow' && req.method === 'POST') {
+  if (!isAdmin(req)) return json(res, 401, {});
+  const b = await big(req) || {}, rid = String(b.rid || '');
+  if (rid) { delete DB.c.results[rid]; delete DB.qst[rid]; delete (DB.c.answers || {})[rid]; Object.keys(ver).forEach(c => ver[c]++); save(); return json(res, 200, { ok: true }); }
+  const rows = [...new Set([...Object.keys(DB.c.results), ...Object.keys(DB.qst)])].map(k => { const qid = Object.keys(DB.c.quizzes).find(q => k.startsWith(q + '_')); if (!qid) return null; const id = k.slice(qid.length + 1); return { rid: k, name: (DB.c.users[id] || {}).name || 'طالب', title: DB.c.quizzes[qid].title || (DB.c.items[qid] || {}).title || 'كويز', done: !!DB.c.results[k], ts: (DB.c.results[k] || {}).ts || DB.qst[k] }; }).filter(Boolean).sort((a, b) => b.ts - a.ts).slice(0, 200);
+  return json(res, 200, { ok: true, rows });
+}
+if (url === '/api/quiz/start' && req.method === 'POST') {
     const uid = who(req), u = uid && DB.c.users[uid];
     if (!uid || !u || u.banned) return json(res, 401, { ok: false, error: 'سجّل الدخول الأول' });
     if (uid === 'admin1') return json(res, 200, { ok: true, limit: 0, left: 0 });
@@ -535,7 +541,6 @@ const server = http.createServer(async (req, res) => {
   if (url === '/offline.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(OFFLINE); }
   if (/^\/splash\/\d+x\d+\.png$/.test(url)) { return fs.readFile(pub(path.basename(url), 'splash'), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
   if (ICONS[url]) { return fs.readFile(pub(ICONS[url]), (e, buf) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' }); res.end(buf); }); }
-  if (await community(req, res, url)) return;
   if (url === '/api/admin/state') { const uid = who(req); DB.tour = DB.tour || {}; return json(res, 200, { uid, seen: !!DB.tour[uid], lfix: (DB.lfix || {})[uid], imp: isBack(req) && uid !== 'admin1' ? ((DB.c.users[uid] || {}).name || 'طالب') : null }); }
   if (url === '/api/tour' && req.method === 'POST') { const uid = who(req); if (uid && !isBack(req)) { (DB.tour = DB.tour || {})[uid] = 1; save(); } return json(res, 200, {}); }
   if (url === '/api/admin/as' && req.method === 'POST') {
@@ -630,7 +635,19 @@ const server = http.createServer(async (req, res) => {
     const h = DB.chats[uid] = DB.chats[uid] || [], now = Date.now();
     if (h.filter(x => x.by === 's' && now - x.ts < 600000).length >= 20) return json(res, 429, {});
     h.push({ by: 's', t: text, img, ts: now });
-    // البوت يرد طول ما المشرف مش في المحادثة (آخر رد له من أكتر من ٣٠ دقيقة)
+    // فتح المحاضرة بطلب الطالب من غير شرط الـ٩٠٪
+DB.unlTry = DB.unlTry || {};
+const nz = x => String(x || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+if ((/فتح/.test(text) && /محاضر|فيديو|درس/.test(text)) || (DB.unlTry[uid] && text && !/شكر|تمام|ماشي/.test(text))) {
+  const t = nz(text), found = Object.values(DB.c.items).filter(v => v && v.kind === 'video' && nz(v.title).length > 2 && t.includes(nz(v.title)));
+  const best = found.sort((a, b) => nz(b.title).length - nz(a.title).length)[0];
+  let m;
+  if (best) { const u = best.unl || { uids: [] }; best.unl = { all: !!u.all, uids: [...new Set([...(u.uids || []), uid])] }; delete DB.unlTry[uid]; m = 'تم تنفيذ طلبك ✅ فتحتلك «' + best.title + '». حدّث الصفحة وادخل عليها.'; }
+  else { const n = DB.unlTry[uid] = (DB.unlTry[uid] || 0) + 1; m = n >= 3 ? 'انتظر المنشئ بصبر 🙏' : 'اكتبلي اسم المحاضرة بالظبط زي ما هو ظاهر عندك.'; if (n >= 3) delete DB.unlTry[uid]; }
+  h.push({ by: 'b', t: m, ts: now + 1 }); save(); notify('msg', BRAND, 'طلب فتح محاضرة من ' + ((DB.c.users[uid] || {}).name || 'طالب') + ': ' + m, '/', false, 'admin1');
+  return json(res, 200, { ok: true });
+}
+// البوت يرد طول ما المشرف مش في المحادثة (آخر رد له من أكتر من ٣٠ دقيقة)
     if (!h.some(x => x.by === 'a' && now - x.ts < 1800000)) {
       const cat = [['الكويز', /كويز|اختبار|امتحان|درج/, 'اكتبلي اسم الكويز وإيه اللي ظهرلك بالظبط.'], ['البث المباشر', /بث|لايف|مباشر/, 'قولي هل المشكلة في الصوت ولا الصورة ولا الدخول.'], ['المحاضرة', /محاضر|فيديو|يوتيوب|الصوت/, 'اكتبلي اسم المحاضرة والدقيقة اللي وقف عندها.'], ['الملفات', /ملف|pdf|ملخص/i, 'اكتبلي اسم الملف والمادة.'], ['الحساب والدخول', /دخول|حساب|باسورد|كلمة السر/, 'متبعتش كلمة السر هنا، اوصف الرسالة اللي ظهرتلك بس.'], ['التطبيق والإشعارات', /تطبيق|إشعار|اشعار|تنزيل|تثبيت/, 'قولي نوع موبايلك أندرويد ولا آيفون.']].find(c => c[1].test(text));
       let r;
@@ -645,7 +662,7 @@ const server = http.createServer(async (req, res) => {
         DB.qr = DB.qr || {};
         if (q && DB.qr[key]) { r = '⚠️ الكويز ده اتفتحلك قبل كده مرة.\nسيب رسالتك ويوسف محمد هيراجعها.'; tellAdmin('طلب فتح الكويز تاني: ' + title(pick)); }
         else {
-          if (q) { DB.qr[key] = { ts: now, old: DB.c.results[key] }; delete DB.c.results[key]; }
+          if (q) { DB.qr[key] = { ts: now, old: DB.c.results[key] }; delete DB.c.results[key]; delete DB.qst[key]; }
           else { delete DB.c.views[key]; (DB.lfix = DB.lfix || {})[uid] = { iid: pick, ts: now }; }
           Object.keys(ver).forEach(c => ver[c]++);
           r = q ? '✅ فتحتلك كويز «' + title(pick) + '» من جديد.\n\n🔄 اقفل المنصة وافتحها، وحل الكويز تاني.' : '✅ صفّرت تقدمك في «' + title(pick) + '».\n\n🔄 اقفل المنصة وافتحها وشغّل المحاضرة من الأول.\nلو لسه مش شغالة يبقى العيب في الفيديو نفسه، وبلغت المشرف.';
@@ -768,8 +785,8 @@ const server = http.createServer(async (req, res) => {
     if (!AI_KEY) return json(res, 501, { error: 'ضيف ANTHROPIC_API_KEY في Variables على Railway' });
     const b = await body(req);
     const text = String(b.text || '').slice(0, 12000), n = Math.min(15, Math.max(1, +b.n || 5));
-    if (text.length < 40) return json(res, 400, { error: 'النص قصير' });
-    try { return json(res, 200, { qs: await genQuiz(text, n) }); } catch (e) { return json(res, 502, { error: 'فشل التوليد: ' + e.message }); }
+    if (text.length < (b.prompt ? 8 : 40)) return json(res, 400, { error: 'النص قصير' });
+    try { return json(res, 200, { qs: await genQuiz(text, n, b.prompt ? String(b.kind || 'mc') : '') }); } catch (e) { return json(res, 502, { error: 'فشل التوليد: ' + e.message }); }
   }
 
   fs.stat(INDEX, (err, st) => {

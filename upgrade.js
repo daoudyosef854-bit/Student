@@ -51,14 +51,14 @@ function paint(){
   document.querySelectorAll('.hud-g i:not([data-up])').forEach((e,k)=>{e.dataset.up=1;e.innerHTML=[IC.vid,IC.quiz,IC.up][k%3]});
   document.querySelectorAll('#aU .li').forEach(l=>{const a=Q('[data-a="uinfo"]',l);if(a&&!Q('[data-imp]',l)){const b=document.createElement('button');b.className='btn sm';b.style.cssText='flex:1 0 100%;background:#ffd66b;color:#171d4d;font-weight:800';b.dataset.imp=a.dataset.id;b.textContent='🔑 دخول الحساب والتحكم فيه';l.style.flexWrap='wrap';a.closest('span').after(b)}});
   const h=Q('.hud');
-  if(h&&!Q('#cmty'))h.insertAdjacentHTML('afterend','<a id="cmty" href="/community" style="display:block;margin:12px 0;padding:16px;border-radius:20px;background:#3b45c4;color:#fff;text-align:center;font-weight:800;text-decoration:none">👥 مجتمع المنصة: انشر وتفاعل مع زمايلك</a>');
   document.querySelectorAll('#main .box>h3').forEach(e=>{if(e.textContent.includes('أنيميشن الموقع'))e.parentElement.style.display='none'});
   if(window.waFab){const a=Q('#waFab');let l=0;try{l=+localStorage.getItem('waTs')+3e5-Date.now()}catch(e){}if(a&&(!(l>0)||!document.body.classList.contains('adm')))a.remove();else if(!a&&l>0&&document.body.classList.contains('adm'))window.waFab()}
   tour();
 }
 setInterval(()=>paint(),5000);
+setInterval(()=>tour(),400);
 function tour(){
-  if(!me||me==='admin1'||imp||seen||Q('#tour')||Q('#wlc')||!Q('.hud'))return;
+  if(!me||me==='admin1'||imp||seen||Q('#tour'))return;
   const k='tour1_'+me;try{if(localStorage.getItem(k))return}catch(e){}
   const rows=[['vid','المحاضرات','افتح المواد واختار المحاضرة، وتقدمك بيتحفظ'],['quiz','الكويزات','حل بعد كل محاضرة وشوف مستواك'],['chat','الدردشة والدعم','اسأل زمايلك أو ابعت للإدارة'],['cal','الجدول','مواعيدك القادمة في مكان واحد'],['me','حسابي','بياناتك وصورتك']];
   seen=true;try{localStorage.setItem(k,1)}catch(e){}post('/api/tour');
@@ -83,3 +83,5 @@ async function who(){
 }
 who();setInterval(()=>{if(!me)who()},4000);
 })();
+
+;document.head.insertAdjacentHTML('beforeend','<style>#tour{position:fixed!important;inset:0!important;z-index:100002!important;max-width:none!important;width:auto!important;height:auto!important;margin:0!important;transform:none!important;overflow:auto;border-radius:0!important;background:linear-gradient(160deg,#141a46,#2b2170)!important;color:#fff!important;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))!important}#tour button{width:100%;min-height:54px}</style>');
