@@ -772,7 +772,7 @@ let nq = [], nshown = new Set(), nov = null, nbusy = false;
 function nmodal() { if (nov) return nov; nov = document.createElement('div'); nov.className = 'lvn'; nov.innerHTML = '<div class="lvnc" id="lvnc"><i id="lvni"></i><h3 id="lvnt"></h3><p id="lvnx"></p><div class="a"><button class="ok" id="lvnok"></button><button class="go" id="lvngo" style="display:none">افتح</button></div><small id="lvns"></small></div>'; document.body.appendChild(nov); return nov }
 function nnext() {
   if (nbusy || !nq.length) return; const n = nq.shift(); nbusy = true; api('/api/notices/seen', { id: n.id }); try { const k = 'lvs_' + ME.uid, a = JSON.parse(localStorage.getItem(k) || '[]'); a.push(n.id); localStorage.setItem(k, JSON.stringify(a.slice(-200))) } catch (e) { } nmodal(); nov.classList.add('on');
-  Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : n.kind === 'grade' ? 'grade' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
+  Q('#lvnc').className = 'lvnc ' + (n.kind === 'warn' || n.kind === 'rem' ? 'warn' : n.kind === 'live' ? 'live' : n.kind === 'grade' ? 'grade' : ''); Q('#lvni').textContent = NI[n.kind] || '🔔'; if (/مبروك/.test(n.text || '')) { Q('#lvnc').classList.add('honor'); Q('#lvni').textContent = '🏆'; } Q('#lvnt').textContent = (n.title || '').replace(/^\S+\s/, m => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m) ? '' : m); Q('#lvnx').textContent = n.text || '';
   let sg = Q('#lvnby'); if (!sg) { sg = document.createElement('div'); sg.id = 'lvnby'; Q('#lvnx').after(sg) } sg.textContent = (n.by ? 'مشرف المنصة: ' + n.by + '، ' : '') + new Date(n.ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   Q('#lvns').textContent = nq.length ? 'متبقي ' + nq.length + ' إشعار' : ''; const ok = Q('#lvnok'), go = Q('#lvngo'); let c = 2; ok.disabled = true; ok.textContent = 'تمام، فهمت ✅ (' + c + ')';
   const iv = setInterval(() => { c--; if (c <= 0) { clearInterval(iv); ok.disabled = false; ok.textContent = 'تمام، فهمت ✅' } else ok.textContent = 'تمام، فهمت ✅ (' + c + ')' }, 1000);
@@ -782,6 +782,8 @@ function nnext() {
 }
 function welcome() {
   if (document.getElementById('wlc')) return;
+  const wk = 'wlc_' + ME.uid; try { if (localStorage.getItem(wk)) return; localStorage.setItem(wk, '1') } catch (e) { }
+  api('/api/notices/seen', { id: 'welcome' });
   const d = document.createElement('div'); d.id = 'wlc'; d.dir = 'rtl';
   d.innerHTML = '<div><h2>🌟 أهلًا بيك في المنصة</h2><p>دي تعليمات سريعة تساعدك:</p><ul>' + ['📚 ادخل «المواد» واختار المادة وتابع المحاضرات بالترتيب.', '🎬 كمّل المحاضرة للآخر عشان تتحسب لك.', '📝 الكويز محاولة واحدة.. اتأكد من النت قبل ما تبدأ، وراجع قبل التسليم.', '🔔 فعّل الإشعارات عشان يوصلك كل جديد.', '🔒 حسابك ليك لوحدك، ما تشاركش كلمة السر.', '💬 لو عندك مشكلة كلّمنا من زر الدعم.', '🏆 ذاكر واجتهد، واسمك ممكن ينوّر منصة الأوائل.'].map(t => '<li>' + t + '</li>').join('') + '</ul><p class="sig">مع تحيات أ/ يوسف محمد</p><button type="button">يلا نبدأ 🚀</button></div>';
   d.querySelector('button').onclick = () => { api('/api/notices/seen', { id: 'welcome' }); d.remove(); };
